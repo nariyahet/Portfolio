@@ -90,7 +90,7 @@
 
     // --- Particle Starfield (background depth) ---
     const starGeometry = new THREE.BufferGeometry();
-    const starCount = 1500;
+    const starCount = 1000;
     const starPositions = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       starPositions[i * 3] = (Math.random() - 0.5) * 200;
@@ -103,7 +103,7 @@
     scene.add(stars);
 
     // Floating dust particles near center
-    const dustCount = 800;
+    const dustCount = 300;
     const dustGeo = new THREE.BufferGeometry();
     const dustPositions = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i++) {
@@ -191,16 +191,6 @@
           contactForm.reset();
         });
       }
-
-      // Resume button interaction
-      const resumeBtn = document.getElementById('resumeBtn');
-      if (resumeBtn) {
-        resumeBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          alert('📄 Het — Web Developer Resume\nSkills: Three.js, React, Node, Creative Coding.\nExperience: 4+ years in interactive web & 3D experiences.\nContact me for a full portfolio & CV.');
-        });
-      }
-
       // Smooth scroll for all anchor links
       document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
@@ -213,5 +203,5 @@
           }
         });
       });
-    })();
+    });
   
