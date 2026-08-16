@@ -1,9 +1,8 @@
 import * as THREE from "three";
 
 const container = document.getElementById("canvas-container");
-if (!container) {
-  console.error("Canvas container not found.");
-} else {
+
+if (container) {
   const scene = new THREE.Scene();
 
   scene.background = new THREE.Color(0x050b1a);
@@ -26,7 +25,6 @@ if (!container) {
 
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
 
   container.appendChild(renderer.domElement);
 
@@ -35,7 +33,6 @@ if (!container) {
 
   const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
   dirLight.position.set(2, 3, 4);
-  dirLight.castShadow = true;
   scene.add(dirLight);
 
   const fillLight = new THREE.PointLight(0x4466cc, 0.5);
@@ -60,8 +57,6 @@ if (!container) {
   });
 
   const torusKnot = new THREE.Mesh(knotGeometry, knotMaterial);
-
-  torusKnot.castShadow = true;
   scene.add(torusKnot);
 
   const edgesGeometry = new THREE.EdgesGeometry(knotGeometry);
@@ -93,9 +88,7 @@ if (!container) {
     const angle = (i / orbCount) * Math.PI * 2;
 
     sphere.position.x = Math.cos(angle) * orbRadius;
-
     sphere.position.z = Math.sin(angle) * orbRadius;
-
     sphere.position.y = Math.sin(angle * 2) * 0.3;
 
     orbGroup.add(sphere);
@@ -121,7 +114,6 @@ if (!container) {
     const angle = (i / cubeCount) * Math.PI * 2;
 
     cube.position.x = Math.cos(angle) * 2.2;
-
     cube.position.z = Math.sin(angle) * 2.2;
 
     cubeRingGroup.add(cube);
@@ -132,7 +124,6 @@ if (!container) {
   const starGeometry = new THREE.BufferGeometry();
 
   const starCount = 1000;
-
   const starPositions = new Float32Array(starCount * 3);
 
   for (let i = 0; i < starCount; i++) {
@@ -162,7 +153,6 @@ if (!container) {
   const dustGeometry = new THREE.BufferGeometry();
 
   const dustCount = 300;
-
   const dustPositions = new Float32Array(dustCount * 3);
 
   for (let i = 0; i < dustCount; i++) {
@@ -193,8 +183,15 @@ if (!container) {
 
   gridHelper.position.y = -1.6;
 
-  gridHelper.material.transparent = true;
-  gridHelper.material.opacity = 0.2;
+  if (Array.isArray(gridHelper.material)) {
+    gridHelper.material.forEach((material) => {
+      material.transparent = true;
+      material.opacity = 0.2;
+    });
+  } else {
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.2;
+  }
 
   scene.add(gridHelper);
 
@@ -251,7 +248,7 @@ if (!container) {
 
   window.addEventListener("resize", onWindowResize);
 
-  console.log("🚀 Het Portfolio 3D background loaded successfully.");
+  console.log("3D portfolio background loaded successfully.");
 }
 
 const contactForm = document.getElementById("contactForm");
@@ -264,26 +261,58 @@ if (contactForm) {
 
     const email = document.getElementById("email")?.value.trim();
 
+    const project = document.getElementById("project")?.value.trim();
+
     const message = document.getElementById("message")?.value.trim();
 
     if (!name || !email) {
-      alert("❌ Please enter your name and email address.");
+      alert("Please enter your name and email address.");
       return;
     }
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailPattern.test(email)) {
-      alert("⚠️ Please enter a valid email address.");
+      alert("Please enter a valid email address.");
       return;
     }
 
-    /* Success */
-    alert(
-      `✨ Thank you, ${name}!\n\nYour message has been received. I'll get back to you soon.`,
-    );
+    console.log({
+      name,
+      email,
+      project,
+      message,
+    });
+
+    alert(`Thank you, ${name}!\n\nYour project inquiry has been received.`);
 
     contactForm.reset();
+  });
+}
+
+const menuToggle = document.getElementById("menuToggle");
+
+const navLinksContainer = document.getElementById("navLinks");
+
+if (menuToggle && navLinksContainer) {
+  menuToggle.addEventListener("click", () => {
+    const isOpen = navLinksContainer.classList.toggle("open");
+
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+
+    menuToggle.innerHTML = isOpen
+      ? '<i class="fas fa-times"></i>'
+      : '<i class="fas fa-bars"></i>';
+  });
+
+  navLinksContainer.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      navLinksContainer.classList.remove("open");
+
+      menuToggle.setAttribute("aria-expanded", "false");
+
+      menuToggle.innerHTML = '<i class="fas fa-bars"></i>';
+    });
   });
 }
 
@@ -312,25 +341,27 @@ const sections = document.querySelectorAll("section");
 
 const navLinks = document.querySelectorAll(".nav-links a");
 
-const observer = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        navLinks.forEach((link) => {
-          link.classList.remove("active");
+if (sections.length && navLinks.length) {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          navLinks.forEach((link) => {
+            link.classList.remove("active");
 
-          if (link.getAttribute("href") === `#${entry.target.id}`) {
-            link.classList.add("active");
-          }
-        });
-      }
-    });
-  },
-  {
-    threshold: 0.35,
-  },
-);
+            if (link.getAttribute("href") === `#${entry.target.id}`) {
+              link.classList.add("active");
+            }
+          });
+        }
+      });
+    },
+    {
+      threshold: 0.35,
+    },
+  );
 
-sections.forEach((section) => {
-  observer.observe(section);
-});
+  sections.forEach((section) => {
+    observer.observe(section);
+  });
+}
