@@ -128,9 +128,7 @@ if (container) {
 
   for (let i = 0; i < starCount; i++) {
     starPositions[i * 3] = (Math.random() - 0.5) * 200;
-
     starPositions[i * 3 + 1] = (Math.random() - 0.5) * 100;
-
     starPositions[i * 3 + 2] = (Math.random() - 0.5) * 80 - 40;
   }
 
@@ -157,9 +155,7 @@ if (container) {
 
   for (let i = 0; i < dustCount; i++) {
     dustPositions[i * 3] = (Math.random() - 0.5) * 6;
-
     dustPositions[i * 3 + 1] = (Math.random() - 0.5) * 4;
-
     dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 5;
   }
 
@@ -203,23 +199,17 @@ if (container) {
     time += 0.012;
 
     torusKnot.rotation.x = Math.sin(time * 0.3) * 0.2;
-
     torusKnot.rotation.y = time * 0.5;
-
     torusKnot.rotation.z = Math.cos(time * 0.2) * 0.1;
 
     orbGroup.rotation.y = time * 0.4;
-
     orbGroup.rotation.x = Math.sin(time * 0.2) * 0.2;
 
     cubeRingGroup.rotation.y = -time * 0.35;
-
     cubeRingGroup.rotation.z = Math.sin(time * 0.5) * 0.1;
 
     movingLight.position.x = Math.sin(time * 0.7) * 2.2;
-
     movingLight.position.z = Math.cos(time * 0.5) * 2.5;
-
     movingLight.position.y = Math.sin(time * 1.2) * 1.2;
 
     stars.rotation.y += 0.0005;
@@ -247,8 +237,6 @@ if (container) {
   }
 
   window.addEventListener("resize", onWindowResize);
-
-  console.log("3D portfolio background loaded successfully.");
 }
 
 const contactForm = document.getElementById("contactForm");
@@ -258,11 +246,8 @@ if (contactForm) {
     event.preventDefault();
 
     const name = document.getElementById("name")?.value.trim();
-
     const email = document.getElementById("email")?.value.trim();
-
     const project = document.getElementById("project")?.value.trim();
-
     const message = document.getElementById("message")?.value.trim();
 
     if (!name || !email) {
@@ -291,7 +276,6 @@ if (contactForm) {
 }
 
 const menuToggle = document.getElementById("menuToggle");
-
 const navLinksContainer = document.getElementById("navLinks");
 
 if (menuToggle && navLinksContainer) {
@@ -338,7 +322,6 @@ document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
 });
 
 const sections = document.querySelectorAll("section");
-
 const navLinks = document.querySelectorAll(".nav-links a");
 
 if (sections.length && navLinks.length) {
@@ -366,31 +349,26 @@ if (sections.length && navLinks.length) {
   });
 }
 
-
-
-/* =========================================================
-   CINEMATIC PREMIUM MOTION SYSTEM
-   Scroll-driven storytelling + magnetic interactions +
-   smooth motion layered over the existing Three.js scene.
-   ========================================================= */
-
 (() => {
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
 
   if (reduceMotion || !window.gsap || !window.ScrollTrigger) return;
 
   const { gsap } = window;
   const { ScrollTrigger } = window;
+
   gsap.registerPlugin(ScrollTrigger);
 
-  // ---------------------------------------------------------
-  // Global smoothness
-  // ---------------------------------------------------------
-  gsap.config({ nullTargetWarn: false });
+  gsap.config({
+    nullTargetWarn: false,
+  });
 
-  // Scroll progress with a subtle gradient trail.
   const progress = document.createElement("div");
+
   progress.className = "cinematic-progress";
+
   document.body.appendChild(progress);
 
   gsap.to(progress, {
@@ -399,64 +377,87 @@ if (sections.length && navLinks.length) {
     scrollTrigger: {
       start: 0,
       end: "max",
-      scrub: 0.35
-    }
+      scrub: 0.35,
+    },
   });
 
-  // Cursor light + two-layer trailing cursor.
   if (window.matchMedia("(pointer: fine)").matches) {
     const cursor = document.createElement("div");
+
     cursor.className = "cinematic-cursor";
+
     const cursorCore = document.createElement("div");
+
     cursorCore.className = "cinematic-cursor-core";
+
     cursor.appendChild(cursorCore);
+
     document.body.appendChild(cursor);
 
     let x = innerWidth / 2;
     let y = innerHeight / 2;
+
     let tx = x;
     let ty = y;
 
-    window.addEventListener("pointermove", (e) => {
-      x = e.clientX;
-      y = e.clientY;
-    }, { passive: true });
+    window.addEventListener(
+      "pointermove",
+      (event) => {
+        x = event.clientX;
+        y = event.clientY;
+      },
+      {
+        passive: true,
+      },
+    );
 
     gsap.ticker.add(() => {
       tx += (x - tx) * 0.12;
       ty += (y - ty) * 0.12;
+
       cursor.style.transform = `translate3d(${tx}px,${ty}px,0)`;
     });
 
-    const interactive = document.querySelectorAll("a, button, .btn, .project-card, .service-card");
-    interactive.forEach((el) => {
-      el.addEventListener("mouseenter", () => cursor.classList.add("is-active"));
-      el.addEventListener("mouseleave", () => cursor.classList.remove("is-active"));
+    const interactive = document.querySelectorAll(
+      "a, button, .btn, .project-card, .service-card",
+    );
+
+    interactive.forEach((element) => {
+      element.addEventListener("mouseenter", () => {
+        cursor.classList.add("is-active");
+      });
+
+      element.addEventListener("mouseleave", () => {
+        cursor.classList.remove("is-active");
+      });
     });
   }
 
-  // ---------------------------------------------------------
-  // Hero: cinematic entrance
-  // ---------------------------------------------------------
   const hero = document.querySelector("#home");
   const heroContent = document.querySelector(".hero-content");
 
   if (heroContent) {
     const items = [...heroContent.children];
 
-    gsap.set(items, { opacity: 0, y: 70, filter: "blur(10px)" });
+    gsap.set(items, {
+      opacity: 0,
+      y: 70,
+      filter: "blur(10px)",
+    });
 
-    gsap.timeline({ delay: 0.2 })
+    gsap
+      .timeline({
+        delay: 0.2,
+      })
       .to(items, {
         opacity: 1,
         y: 0,
         filter: "blur(0px)",
         duration: 1.15,
         stagger: 0.13,
-        ease: "expo.out"
+        ease: "expo.out",
       });
 
-    // Gentle hero breathing.
     gsap.to(heroContent, {
       y: -18,
       ease: "none",
@@ -464,34 +465,50 @@ if (sections.length && navLinks.length) {
         trigger: hero,
         start: "top top",
         end: "bottom top",
-        scrub: 1.2
-      }
+        scrub: 1.2,
+      },
     });
   }
 
-  // Existing Three.js scene becomes part of the story.
   const canvas = document.querySelector("#canvas-container");
+
   if (canvas && hero) {
     const sceneTl = gsap.timeline({
       scrollTrigger: {
         trigger: hero,
         start: "top top",
         end: "bottom top",
-        scrub: 1.3
-      }
+        scrub: 1.3,
+      },
     });
 
     sceneTl
-      .to(canvas, { yPercent: 16, scale: 1.10, rotateZ: 1.2, ease: "none" }, 0)
-      .to(canvas, { opacity: 0.36, ease: "none" }, 0.28);
+      .to(
+        canvas,
+        {
+          yPercent: 16,
+          scale: 1.1,
+          rotateZ: 1.2,
+          ease: "none",
+        },
+        0,
+      )
+      .to(
+        canvas,
+        {
+          opacity: 0.36,
+          ease: "none",
+        },
+        0.28,
+      );
   }
 
-  // ---------------------------------------------------------
-  // Section transitions
-  // ---------------------------------------------------------
   document.querySelectorAll("section:not(#home)").forEach((section) => {
-    gsap.fromTo(section,
-      { opacity: 0.72 },
+    gsap.fromTo(
+      section,
+      {
+        opacity: 0.72,
+      },
       {
         opacity: 1,
         duration: 0.8,
@@ -499,19 +516,27 @@ if (sections.length && navLinks.length) {
           trigger: section,
           start: "top 90%",
           end: "top 45%",
-          scrub: 0.8
-        }
-      }
+          scrub: 0.8,
+        },
+      },
     );
 
     const title = section.querySelector(".section-title");
+
     if (title) {
       const line = document.createElement("span");
+
       line.className = "cinematic-title-line";
+
       title.appendChild(line);
 
-      gsap.fromTo(title,
-        { y: 55, opacity: 0, clipPath: "inset(0 0 100% 0)" },
+      gsap.fromTo(
+        title,
+        {
+          y: 55,
+          opacity: 0,
+          clipPath: "inset(0 0 100% 0)",
+        },
         {
           y: 0,
           opacity: 1,
@@ -521,9 +546,9 @@ if (sections.length && navLinks.length) {
           scrollTrigger: {
             trigger: title,
             start: "top 84%",
-            toggleActions: "play none none reverse"
-          }
-        }
+            toggleActions: "play none none reverse",
+          },
+        },
       );
 
       gsap.to(line, {
@@ -533,15 +558,20 @@ if (sections.length && navLinks.length) {
         scrollTrigger: {
           trigger: title,
           start: "top 80%",
-          toggleActions: "play none none reverse"
-        }
+          toggleActions: "play none none reverse",
+        },
       });
     }
 
     const subtitle = section.querySelector(".section-subtitle");
+
     if (subtitle) {
-      gsap.fromTo(subtitle,
-        { y: 25, opacity: 0 },
+      gsap.fromTo(
+        subtitle,
+        {
+          y: 25,
+          opacity: 0,
+        },
         {
           y: 0,
           opacity: 1,
@@ -550,23 +580,30 @@ if (sections.length && navLinks.length) {
           scrollTrigger: {
             trigger: subtitle,
             start: "top 88%",
-            toggleActions: "play none none reverse"
-          }
-        }
+            toggleActions: "play none none reverse",
+          },
+        },
       );
     }
   });
 
-  // ---------------------------------------------------------
-  // Cards: stagger + depth + hover tilt
-  // ---------------------------------------------------------
-  const grids = document.querySelectorAll(".services-grid, .projects-grid, .why-grid");
+  const grids = document.querySelectorAll(
+    ".services-grid, .projects-grid, .why-grid",
+  );
 
   grids.forEach((grid) => {
-    const cards = grid.querySelectorAll(".service-card, .project-card, .why-card");
+    const cards = grid.querySelectorAll(
+      ".service-card, .project-card, .why-card",
+    );
 
-    gsap.fromTo(cards,
-      { opacity: 0, y: 90, rotateX: 12, scale: 0.91 },
+    gsap.fromTo(
+      cards,
+      {
+        opacity: 0,
+        y: 90,
+        rotateX: 12,
+        scale: 0.91,
+      },
       {
         opacity: 1,
         y: 0,
@@ -578,69 +615,84 @@ if (sections.length && navLinks.length) {
         scrollTrigger: {
           trigger: grid,
           start: "top 82%",
-          toggleActions: "play none none reverse"
-        }
-      }
+          toggleActions: "play none none reverse",
+        },
+      },
     );
   });
 
   if (window.matchMedia("(pointer: fine)").matches) {
-    document.querySelectorAll(".project-card, .service-card, .why-card").forEach((card) => {
-      card.addEventListener("pointermove", (event) => {
-        const r = card.getBoundingClientRect();
-        const px = (event.clientX - r.left) / r.width - 0.5;
-        const py = (event.clientY - r.top) / r.height - 0.5;
+    document
+      .querySelectorAll(".project-card, .service-card, .why-card")
+      .forEach((card) => {
+        card.addEventListener("pointermove", (event) => {
+          const r = card.getBoundingClientRect();
 
-        gsap.to(card, {
-          rotateY: px * 10,
-          rotateX: py * -10,
-          y: -10,
-          scale: 1.018,
-          duration: 0.42,
-          ease: "power3.out",
-          overwrite: true
+          const px = (event.clientX - r.left) / r.width - 0.5;
+          const py = (event.clientY - r.top) / r.height - 0.5;
+
+          gsap.to(card, {
+            rotateY: px * 10,
+            rotateX: py * -10,
+            y: -10,
+            scale: 1.018,
+            duration: 0.42,
+            ease: "power3.out",
+            overwrite: true,
+          });
+        });
+
+        card.addEventListener("pointerleave", () => {
+          gsap.to(card, {
+            rotateY: 0,
+            rotateX: 0,
+            y: 0,
+            scale: 1,
+            duration: 0.7,
+            ease: "elastic.out(1, 0.45)",
+            overwrite: true,
+          });
         });
       });
-
-      card.addEventListener("pointerleave", () => {
-        gsap.to(card, {
-          rotateY: 0,
-          rotateX: 0,
-          y: 0,
-          scale: 1,
-          duration: 0.7,
-          ease: "elastic.out(1, 0.45)",
-          overwrite: true
-        });
-      });
-    });
   }
 
-  // ---------------------------------------------------------
-  // Project image / icon cinematic sheen
-  // ---------------------------------------------------------
   document.querySelectorAll(".project-card, .service-card").forEach((card) => {
     const sheen = document.createElement("span");
+
     sheen.className = "cinematic-sheen";
+
     card.appendChild(sheen);
 
     card.addEventListener("mouseenter", () => {
-      gsap.fromTo(sheen,
-        { xPercent: -140, opacity: 0 },
-        { xPercent: 140, opacity: 1, duration: 0.9, ease: "power2.out" }
+      gsap.fromTo(
+        sheen,
+        {
+          xPercent: -140,
+          opacity: 0,
+        },
+        {
+          xPercent: 140,
+          opacity: 1,
+          duration: 0.9,
+          ease: "power2.out",
+        },
       );
     });
   });
 
-  // ---------------------------------------------------------
-  // Skills: orbit-like stagger
-  // ---------------------------------------------------------
   const skillList = document.querySelector(".skill-list");
+
   if (skillList) {
     const skills = skillList.querySelectorAll(".skill-tag");
 
-    gsap.fromTo(skills,
-      { opacity: 0, y: 24, scale: 0.82, rotate: -4 },
+    gsap.fromTo(
+      skills,
+      {
+        opacity: 0,
+        y: 24,
+        scale: 0.82,
+        rotate: -4,
+      },
       {
         opacity: 1,
         y: 0,
@@ -652,19 +704,17 @@ if (sections.length && navLinks.length) {
         scrollTrigger: {
           trigger: skillList,
           start: "top 86%",
-          toggleActions: "play none none reverse"
-        }
-      }
+          toggleActions: "play none none reverse",
+        },
+      },
     );
   }
 
-  // ---------------------------------------------------------
-  // Magnetic buttons
-  // ---------------------------------------------------------
   if (window.matchMedia("(pointer: fine)").matches) {
     document.querySelectorAll(".btn").forEach((button) => {
       button.addEventListener("pointermove", (event) => {
         const r = button.getBoundingClientRect();
+
         const x = event.clientX - (r.left + r.width / 2);
         const y = event.clientY - (r.top + r.height / 2);
 
@@ -673,7 +723,7 @@ if (sections.length && navLinks.length) {
           y: y * 0.18,
           duration: 0.3,
           ease: "power3.out",
-          overwrite: true
+          overwrite: true,
         });
       });
 
@@ -683,26 +733,28 @@ if (sections.length && navLinks.length) {
           y: 0,
           duration: 0.65,
           ease: "elastic.out(1, 0.4)",
-          overwrite: true
+          overwrite: true,
         });
       });
     });
   }
 
-  // ---------------------------------------------------------
-  // Navigation: glass-like scroll state
-  // ---------------------------------------------------------
   const header = document.querySelector("header");
+
   if (header) {
     ScrollTrigger.create({
       start: 40,
       end: 999999,
       onEnter: () => header.classList.add("is-scrolled"),
-      onLeaveBack: () => header.classList.remove("is-scrolled")
+      onLeaveBack: () => header.classList.remove("is-scrolled"),
     });
   }
 
-  // Refresh after layout settles.
-  window.addEventListener("load", () => ScrollTrigger.refresh());
-  setTimeout(() => ScrollTrigger.refresh(), 700);
+  window.addEventListener("load", () => {
+    ScrollTrigger.refresh();
+  });
+
+  setTimeout(() => {
+    ScrollTrigger.refresh();
+  }, 700);
 })();
