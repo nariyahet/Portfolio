@@ -595,6 +595,31 @@ section {
   margin-right: 0;
 }
 
+.demo-login {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.demo-login strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.demo-login p {
+  margin: 3px 0;
+}
+
+.demo-login span {
+  font-family: monospace;
+  word-break: break-word;
+}
+
 .project-card:first-child {
   border-color: rgba(96, 165, 250, 0.4);
 }
