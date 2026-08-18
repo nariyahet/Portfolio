@@ -446,7 +446,7 @@ section {
 
 .projects-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.8rem;
 }
 
@@ -517,34 +517,96 @@ section {
 }
 
 .tech-stack span {
-  padding: 0.25rem 0.7rem;
-  color: #cbd5e1;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  color: #bfdbfe;
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(96, 165, 250, 0.25);
   border-radius: 999px;
   font-size: 0.7rem;
+  font-weight: 600;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.tech-stack span:hover {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(96, 165, 250, 0.5);
+  transform: translateY(-2px);
 }
 
 .project-links {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
+  margin-top: auto;
 }
 
 .project-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   color: #93c5fd;
   text-decoration: none;
   font-size: 0.88rem;
   font-weight: 600;
-  transition: color 0.2s ease;
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .project-links a:hover {
   color: #c4b5fd;
+  transform: translateX(3px);
 }
 
 .project-links a i {
-  margin-right: 0.35rem;
+  margin-right: 0;
+}
+
+.project-card:first-child {
+  border-color: rgba(96, 165, 250, 0.4);
+}
+
+.project-card:first-child .project-icon {
+  background:
+    radial-gradient(
+      circle at center,
+      rgba(96, 165, 250, 0.25),
+      transparent 65%
+    ),
+    linear-gradient(145deg, rgba(37, 99, 235, 0.2), rgba(124, 58, 237, 0.15));
+}
+
+.project-card:nth-child(2) .project-icon {
+  background:
+    radial-gradient(circle at center, rgba(34, 197, 94, 0.2), transparent 65%),
+    linear-gradient(145deg, rgba(16, 185, 129, 0.15), rgba(59, 130, 246, 0.12));
+}
+
+.project-card:nth-child(3) .project-icon {
+  background:
+    radial-gradient(
+      circle at center,
+      rgba(168, 85, 247, 0.22),
+      transparent 65%
+    ),
+    linear-gradient(145deg, rgba(124, 58, 237, 0.18), rgba(236, 72, 153, 0.1));
+}
+
+.project-card:nth-child(4) .project-icon {
+  background:
+    radial-gradient(circle at center, rgba(45, 212, 191, 0.2), transparent 65%),
+    linear-gradient(145deg, rgba(20, 184, 166, 0.15), rgba(59, 130, 246, 0.12));
+}
+
+.project-card:nth-child(5) .project-icon {
+  background:
+    radial-gradient(circle at center, rgba(245, 158, 11, 0.2), transparent 65%),
+    linear-gradient(145deg, rgba(234, 88, 12, 0.15), rgba(124, 58, 237, 0.1));
 }
 
 .why-grid {
@@ -911,6 +973,14 @@ textarea:focus-visible {
 
   .project-info {
     padding: 1.2rem;
+  }
+
+  .project-info h3 {
+    font-size: 1.15rem;
+  }
+
+  .project-info p {
+    font-size: 0.85rem;
   }
 
   .contact-item {
