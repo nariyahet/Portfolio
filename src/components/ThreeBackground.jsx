@@ -7,6 +7,13 @@ function ThreeBackground() {
   useEffect(() => {
     const container = containerRef.current;
 
+    if (!container) return;
+
+    const isMobile = window.innerWidth <= 768;
+    const isLowPowerDevice =
+      isMobile ||
+      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050b1a);
 
@@ -14,18 +21,25 @@ function ThreeBackground() {
       45,
       window.innerWidth / window.innerHeight,
       0.1,
-      60
+      60,
     );
 
     camera.position.set(0, 1.5, 12);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true
+      antialias: !isLowPowerDevice,
+      alpha: true,
+      powerPreference: "high-performance",
     });
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const getPixelRatio = () => {
+      if (isMobile) return 1;
+      return Math.min(window.devicePixelRatio || 1, 1.5);
+    };
+
+    renderer.setPixelRatio(getPixelRatio());
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     container.appendChild(renderer.domElement);
 
@@ -59,75 +73,89 @@ function ThreeBackground() {
       "async function login() {}",
       "router.get('/projects')",
       "npm run build",
-      "import React from 'react';"
+      "import React from 'react';",
     ];
 
-    const colors = [
-      "#60a5fa",
-      "#a78bfa",
-      "#38bdf8",
-      "#c084fc",
-      "#93c5fd"
-    ];
+    const colors = ["#60a5fa", "#a78bfa", "#38bdf8", "#c084fc", "#93c5fd"];
+
+    const spriteResources = [];
 
     function createSprite(text, color) {
       const canvas = document.createElement("canvas");
-      canvas.width = 700;
-      canvas.height = 100;
+
+      canvas.width = isMobile ? 500 : 700;
+      canvas.height = isMobile ? 72 : 100;
 
       const ctx = canvas.getContext("2d");
 
+      if (!ctx) return null;
+
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const width = canvas.width;
+      const height = canvas.height;
 
       ctx.fillStyle = "rgba(8, 15, 32, 0.72)";
       ctx.beginPath();
-      ctx.roundRect(10, 10, 680, 80, 18);
+
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(8, 8, width - 16, height - 16, isMobile ? 12 : 18);
+      } else {
+        ctx.rect(8, 8, width - 16, height - 16);
+      }
+
       ctx.fill();
 
       ctx.strokeStyle = "rgba(96,165,250,0.22)";
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      ctx.font = "22px monospace";
+      ctx.font = `${isMobile ? 17 : 22}px monospace`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
       ctx.shadowColor = color;
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = isMobile ? 7 : 12;
       ctx.fillStyle = color;
 
-      ctx.fillText(text, 350, 50);
+      ctx.fillText(text, width / 2, height / 2);
 
       const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
       texture.needsUpdate = true;
 
       const material = new THREE.SpriteMaterial({
         map: texture,
         transparent: true,
         opacity: 0.8,
-        depthWrite: false
+        depthWrite: false,
       });
 
       const sprite = new THREE.Sprite(material);
 
-      sprite.scale.set(3.8, 0.55, 1);
+      sprite.scale.set(isMobile ? 3.2 : 3.8, isMobile ? 0.45 : 0.55, 1);
+
+      spriteResources.push({
+        texture,
+        material,
+      });
 
       return sprite;
     }
 
     snippets.forEach((text, index) => {
       const angle = (index / snippets.length) * Math.PI * 2;
-      const radius = 4.5 + Math.sin(index * 1.4) * 0.7;
 
-      const sprite = createSprite(
-        text,
-        colors[index % colors.length]
-      );
+      const radius = 4.5 + Math.sin(index * 1.4) * (isMobile ? 0.45 : 0.7);
+
+      const sprite = createSprite(text, colors[index % colors.length]);
+
+      if (!sprite) return;
 
       sprite.position.set(
         Math.cos(angle) * radius,
-        Math.sin(index * 1.7) * 2.7,
-        Math.sin(angle) * radius
+        Math.sin(index * 1.7) * (isMobile ? 2.2 : 2.7),
+        Math.sin(angle) * radius,
       );
 
       sprite.userData = {
@@ -135,11 +163,13 @@ function ThreeBackground() {
         radius,
         baseY: sprite.position.y,
         speed: 0.0005 + Math.random() * 0.0005,
-        phase: Math.random() * 10
+        phase: Math.random() * 10,
       };
 
       codeGroup.add(sprite);
     });
+
+    const coreGeometry = new THREE.IcosahedronGeometry(0.75, isMobile ? 1 : 2);
 
     const coreMaterial = new THREE.MeshStandardMaterial({
       color: 0x3b82f6,
@@ -147,63 +177,73 @@ function ThreeBackground() {
       emissiveIntensity: 1.5,
       wireframe: true,
       transparent: true,
-      opacity: 0.9
+      opacity: 0.9,
     });
 
-    const core = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.75, 2),
-      coreMaterial
-    );
+    const core = new THREE.Mesh(coreGeometry, coreMaterial);
 
     codeGroup.add(core);
 
-    for (let i = 0; i < 3; i++) {
+    const ringObjects = [];
+    const ringCount = isMobile ? 2 : 3;
+
+    for (let i = 0; i < ringCount; i++) {
       const ringMaterial = new THREE.MeshBasicMaterial({
         color: i % 2 === 0 ? 0x60a5fa : 0xa78bfa,
         transparent: true,
         opacity: 0.2,
-        wireframe: true
+        wireframe: true,
       });
 
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(1.15, 0.018, 10, 80),
-        ringMaterial
+      const ringGeometry = new THREE.TorusGeometry(
+        1.15,
+        0.018,
+        isMobile ? 8 : 10,
+        isMobile ? 48 : 64,
       );
+
+      const ring = new THREE.Mesh(ringGeometry, ringMaterial);
 
       ring.rotation.x = Math.PI / 2 + i * 0.6;
       ring.rotation.z = i * 0.8;
 
+      ringObjects.push({
+        mesh: ring,
+        geometry: ringGeometry,
+        material: ringMaterial,
+      });
+
       codeGroup.add(ring);
     }
 
-    const particleCount = 1800;
+    const particleCount = isMobile ? 600 : isLowPowerDevice ? 900 : 1200;
 
     const particleGeometry = new THREE.BufferGeometry();
+
     const positions = new Float32Array(particleCount * 3);
 
     for (let i = 0; i < particleCount; i++) {
       positions[i * 3] = (Math.random() - 0.5) * 50;
+
       positions[i * 3 + 1] = (Math.random() - 0.5) * 30;
+
       positions[i * 3 + 2] = (Math.random() - 0.5) * 30;
     }
 
     particleGeometry.setAttribute(
       "position",
-      new THREE.BufferAttribute(positions, 3)
+      new THREE.BufferAttribute(positions, 3),
     );
 
     const particleMaterial = new THREE.PointsMaterial({
       color: 0x60a5fa,
-      size: 0.045,
+      size: isMobile ? 0.055 : 0.045,
       transparent: true,
       opacity: 0.55,
-      depthWrite: false
+      depthWrite: false,
     });
 
-    const particles = new THREE.Points(
-      particleGeometry,
-      particleMaterial
-    );
+    const particles = new THREE.Points(particleGeometry, particleMaterial);
 
     scene.add(particles);
 
@@ -213,122 +253,143 @@ function ThreeBackground() {
     let targetY = 0;
 
     const handleMouseMove = (event) => {
-      mouseX =
-        (event.clientX / window.innerWidth - 0.5) * 2;
+      if (isMobile) return;
 
-      mouseY =
-        (event.clientY / window.innerHeight - 0.5) * 2;
+      mouseX = (event.clientX / window.innerWidth - 0.5) * 2;
+
+      mouseY = (event.clientY / window.innerHeight - 0.5) * 2;
     };
 
-    window.addEventListener("mousemove", handleMouseMove);
+    if (!isMobile) {
+      window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    }
+
+    let resizeTimeout;
 
     const handleResize = () => {
-      camera.aspect =
-        window.innerWidth / window.innerHeight;
+      clearTimeout(resizeTimeout);
 
-      camera.updateProjectionMatrix();
+      resizeTimeout = setTimeout(() => {
+        camera.aspect = window.innerWidth / window.innerHeight;
 
-      renderer.setSize(
-        window.innerWidth,
-        window.innerHeight
-      );
+        camera.updateProjectionMatrix();
 
-      renderer.setPixelRatio(
-        Math.min(window.devicePixelRatio, 2)
-      );
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        renderer.setPixelRatio(
+          Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.5),
+        );
+      }, 100);
     };
 
-    window.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize, { passive: true });
 
     let animationId;
+    let isPageVisible = true;
 
-    const animate = (time) => {
+    const handleVisibilityChange = () => {
+      isPageVisible = document.visibilityState === "visible";
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    const clock = new THREE.Clock();
+
+    const animate = () => {
       animationId = requestAnimationFrame(animate);
 
-      targetX += (mouseX - targetX) * 0.025;
-      targetY += (mouseY - targetY) * 0.025;
+      if (!isPageVisible) return;
+
+      const elapsed = clock.getElapsedTime();
+
+      const time = elapsed * 1000;
+
+      if (!isMobile) {
+        targetX += (mouseX - targetX) * 0.025;
+
+        targetY += (mouseY - targetY) * 0.025;
+      }
 
       codeGroup.rotation.y += 0.0008;
 
-      codeGroup.rotation.x =
-        Math.sin(time * 0.00015) * 0.04 +
-        targetY * 0.025;
+      codeGroup.rotation.x = Math.sin(time * 0.00015) * 0.04 + targetY * 0.025;
 
-      codeGroup.rotation.z =
-        targetX * 0.02;
+      codeGroup.rotation.z = targetX * 0.02;
 
-      codeGroup.children.forEach((child) => {
+      for (let i = 0; i < codeGroup.children.length; i++) {
+        const child = codeGroup.children[i];
+
         if (child.isSprite && child.userData.angle !== undefined) {
           const data = child.userData;
 
           child.position.y =
-            data.baseY +
-            Math.sin(
-              time * data.speed + data.phase
-            ) *
-              0.35;
+            data.baseY + Math.sin(time * data.speed + data.phase) * 0.35;
 
           child.material.opacity =
-            0.6 +
-            Math.sin(
-              time * 0.001 + data.phase
-            ) *
-              0.15;
+            0.6 + Math.sin(time * 0.001 + data.phase) * 0.15;
         }
+      }
 
-        if (
-          child.isMesh &&
-          child.geometry.type === "IcosahedronGeometry"
-        ) {
-          child.rotation.x += 0.004;
-          child.rotation.y += 0.006;
-        }
+      core.rotation.x += 0.004;
+      core.rotation.y += 0.006;
 
-        if (
-          child.isMesh &&
-          child.geometry.type === "TorusGeometry"
-        ) {
-          child.rotation.x += 0.002;
-          child.rotation.y += 0.004;
-        }
-      });
+      for (let i = 0; i < ringObjects.length; i++) {
+        const ring = ringObjects[i].mesh;
+
+        ring.rotation.x += 0.002;
+        ring.rotation.y += 0.004;
+      }
 
       particles.rotation.y += 0.00008;
       particles.rotation.x += 0.00003;
 
-      camera.position.x +=
-        (targetX * 0.8 - camera.position.x) * 0.015;
+      if (!isMobile) {
+        camera.position.x += (targetX * 0.8 - camera.position.x) * 0.015;
 
-      camera.position.y +=
-        (-targetY * 0.5 + 1.5 - camera.position.y) *
-        0.015;
-
-      camera.lookAt(0, 0, 0);
+        camera.position.y += (-targetY * 0.5 + 1.5 - camera.position.y) * 0.015;
+      }
 
       renderer.render(scene, camera);
     };
 
-    animate(0);
+    animate();
 
     return () => {
       cancelAnimationFrame(animationId);
 
-      window.removeEventListener(
-        "mousemove",
-        handleMouseMove
-      );
+      clearTimeout(resizeTimeout);
 
-      window.removeEventListener(
-        "resize",
-        handleResize
-      );
+      window.removeEventListener("resize", handleResize);
 
-      renderer.dispose();
+      if (!isMobile) {
+        window.removeEventListener("mousemove", handleMouseMove);
+      }
+
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+
+      spriteResources.forEach(({ texture, material }) => {
+        texture.dispose();
+        material.dispose();
+      });
+
+      coreGeometry.dispose();
+      coreMaterial.dispose();
+
+      ringObjects.forEach(({ geometry, material }) => {
+        geometry.dispose();
+        material.dispose();
+      });
 
       particleGeometry.dispose();
       particleMaterial.dispose();
 
-      container.removeChild(renderer.domElement);
+      renderer.dispose();
+
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
+      }
+
+      scene.clear();
     };
   }, []);
 
