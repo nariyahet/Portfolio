@@ -7,7 +7,9 @@ function Projects() {
       <div className="projects-container">
         <div className="projects-heading">
           <span className="section-label">MY WORK</span>
+
           <h2>Featured Projects</h2>
+
           <p>
             A selection of projects I have designed and developed using modern
             web technologies.
@@ -18,16 +20,33 @@ function Projects() {
           {projects.map((project) => (
             <article className="project-card" key={project.id}>
               <div className="project-image">
-                <img
-                  src={project.image}
-                  alt={`${project.title} project preview`}
-                  onError={(event) => {
-                    event.currentTarget.style.display = "none";
-                    event.currentTarget.parentElement.classList.add(
-                      "image-fallback",
-                    );
-                  }}
-                />
+                <div className="project-preview">
+                  <div className="preview-topbar">
+                    <span className="preview-dot red" />
+                    <span className="preview-dot yellow" />
+                    <span className="preview-dot green" />
+
+                    <div className="preview-address">
+                      {project.title.toLowerCase().replace(/\s+/g, "-")}
+                    </div>
+                  </div>
+
+                  <div className="preview-content">
+                    <div className="preview-glow" />
+
+                    <span className="preview-label">
+                      {project.technologies[0]}
+                    </span>
+
+                    <strong>{project.title}</strong>
+
+                    <div className="preview-lines">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                  </div>
+                </div>
 
                 <div className="project-number">
                   {String(project.id).padStart(2, "0")}
