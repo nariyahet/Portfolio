@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import About from "./components/About";
@@ -7,13 +9,15 @@ import Services from "./components/Services";
 import Experience from "./components/Experience";
 import Contact from "./components/Contact";
 import Footer from "./components/Footer";
-import ThreeBackground from "./components/ThreeBackground";
+
+const ThreeBackground = lazy(() => import("./components/ThreeBackground"));
 
 function App() {
   return (
-
-   <>
-      <ThreeBackground />
+    <>
+      <Suspense fallback={null}>
+        <ThreeBackground />
+      </Suspense>
 
       <div className="content">
         <Navbar />
