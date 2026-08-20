@@ -22,6 +22,7 @@
   },
   "homepage": "https://github.com/nariyahet/Portfolio#readme",
   "dependencies": {
+    "nodemailer": "^9.0.5",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "three": "^0.185.1"

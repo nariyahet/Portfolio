@@ -3,6 +3,7 @@ import "../styles/sections.css";
 
 function Contact() {
   const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -12,15 +13,17 @@ function Contact() {
     const email = form.email.value.trim();
     const message = form.message.value.trim();
 
+    setStatus("");
+
     if (!name || !email || !message) {
-      alert("Please fill in all fields.");
+      setStatus("Please fill in all fields.");
       return;
     }
 
     try {
       setSending(true);
 
-      const response = await fetch("http://localhost:5000/api/contact", {
+      const response = await fetch("/api/contact", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -38,12 +41,14 @@ function Contact() {
         throw new Error(data.message || "Failed to send message.");
       }
 
-      alert("Message sent successfully! 🚀");
+      setStatus("Message sent successfully! 🚀");
       form.reset();
     } catch (error) {
       console.error("Contact form error:", error);
-      alert(
-        error.message || "Unable to send your message. Please try again later.",
+
+      setStatus(
+        error.message ||
+          "Unable to send your message. Please try again later.",
       );
     } finally {
       setSending(false);
@@ -61,8 +66,8 @@ function Contact() {
           </h2>
 
           <p>
-            Have a project in mind or looking for a developer? Send me a message
-            and let's build something great together.
+            Have a project in mind or looking for a developer? Send me a
+            message and let's build something great together.
           </p>
         </div>
 
@@ -73,7 +78,9 @@ function Contact() {
 
               <div>
                 <span>Email</span>
-                <a href="mailto:nariyahet49@gmail.com">nariyahet49@gmail.com</a>
+                <a href="mailto:nariyahet49@gmail.com">
+                  nariyahet49@gmail.com
+                </a>
               </div>
             </div>
 
@@ -85,7 +92,7 @@ function Contact() {
                 <a
                   href="https://github.com/nariyahet"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                 >
                   github.com/nariyahet
                 </a>
@@ -100,7 +107,7 @@ function Contact() {
                 <a
                   href="https://www.linkedin.com/in/het-nariya-ba4842340/"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                 >
                   LinkedIn Profile
                 </a>
@@ -120,28 +127,33 @@ function Contact() {
           <form className="contact-form" onSubmit={handleSubmit}>
             <div className="form-group">
               <label htmlFor="name">Your Name</label>
+
               <input
                 id="name"
                 name="name"
                 type="text"
                 placeholder="Enter your name"
+                autoComplete="name"
                 required
               />
             </div>
 
             <div className="form-group">
               <label htmlFor="email">Email Address</label>
+
               <input
                 id="email"
                 name="email"
                 type="email"
                 placeholder="Enter your email"
+                autoComplete="email"
                 required
               />
             </div>
 
             <div className="form-group">
               <label htmlFor="message">Message</label>
+
               <textarea
                 id="message"
                 name="message"
@@ -151,8 +163,26 @@ function Contact() {
               ></textarea>
             </div>
 
-            <button type="submit" className="contact-submit" disabled={sending}>
+            {status && (
+              <p
+                className={`contact-status ${
+                  status.includes("successfully")
+                    ? "success"
+                    : "error"
+                }`}
+                role="status"
+              >
+                {status}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="contact-submit"
+              disabled={sending}
+            >
               {sending ? "Sending..." : "Send Message"}
+
               {!sending && <span>↗</span>}
             </button>
           </form>
@@ -163,3 +193,4 @@ function Contact() {
 }
 
 export default Contact;
+
