@@ -1,0 +1,11 @@
+@media (max-width: 900px) {
+  .section-container {
+    width: 92%;
+  }
+}
+
+@media (max-width: 600px) {
+  .section-container {
+    width: 90%;
+  }
+}

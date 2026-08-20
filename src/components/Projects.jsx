@@ -1,0 +1,78 @@
+import projects from "../data/projects";
+import "../styles/projects.css";
+
+function Projects() {
+  return (
+    <section className="projects-section" id="projects">
+      <div className="projects-container">
+        <div className="projects-heading">
+          <span className="section-label">MY WORK</span>
+          <h2>Featured Projects</h2>
+          <p>
+            A selection of projects I have designed and developed using modern
+            web technologies.
+          </p>
+        </div>
+
+        <div className="projects-grid">
+          {projects.map((project) => (
+            <article className="project-card" key={project.id}>
+              <div className="project-image">
+                <img
+                  src={project.image}
+                  alt={`${project.title} project preview`}
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                    event.currentTarget.parentElement.classList.add(
+                      "image-fallback",
+                    );
+                  }}
+                />
+
+                <div className="project-number">
+                  {String(project.id).padStart(2, "0")}
+                </div>
+              </div>
+
+              <div className="project-content">
+                <h3>{project.title}</h3>
+
+                <p>{project.description}</p>
+
+                <div className="project-tech">
+                  {project.technologies.map((technology) => (
+                    <span key={technology}>{technology}</span>
+                  ))}
+                </div>
+
+                <div className="project-actions">
+                  <a
+                    href={project.liveDemo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="project-btn primary"
+                  >
+                    Live Demo
+                    <span>↗</span>
+                  </a>
+
+                  <a
+                    href={project.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="project-btn secondary"
+                  >
+                    GitHub
+                    <span>↗</span>
+                  </a>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default Projects;
