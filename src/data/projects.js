@@ -3,12 +3,15 @@ const projects = [
     id: 1,
     title: "SmartBilling",
     description:
-      "A modern billing and invoice management application for creating products, managing customers, generating invoices, and downloading professional bills.",
+      "A full-stack billing and invoice management system built with React.js, Node.js, Express.js and MySQL. Includes secure authentication, product management, billing, invoice generation and a responsive dashboard.",
     image: "/projects/smartbilling.png",
-    technologies: ["React.js", "Node.js", "MySQL", "JavaScript"],
+    technologies: ["React.js", "Node.js", "Express.js", "MySQL"],
     liveDemo: "https://smartbilling-sigma.vercel.app/",
     github: "https://github.com/nariyahet/SmartBilling",
+    demoEmail: "demo@smartbilling.com",
+    demoPassword: "Demo@12345",
   },
+
   {
     id: 2,
     title: "Nexify",
@@ -19,6 +22,7 @@ const projects = [
     liveDemo: "https://nariyahet.github.io/Nexify/",
     github: "https://github.com/nariyahet/Nexify",
   },
+
   {
     id: 3,
     title: "Dashboard",
@@ -29,6 +33,7 @@ const projects = [
     liveDemo: "https://nariyahet.github.io/Dashboard-/",
     github: "https://github.com/nariyahet/Dashboard-",
   },
+
   {
     id: 4,
     title: "Tic-Tac-Toe",
@@ -39,6 +44,7 @@ const projects = [
     liveDemo: "https://nariyahet.github.io/Tic-Tac-Toe/",
     github: "https://github.com/nariyahet/Tic-Tac-Toe",
   },
+
   {
     id: 5,
     title: "Stone Paper Scissors",
@@ -49,6 +55,7 @@ const projects = [
     liveDemo: "https://nariyahet.github.io/Stone-Paper-Scissors-Game/",
     github: "https://github.com/nariyahet/Stone-Paper-Scissors-Game",
   },
+
   {
     id: 6,
     title: "Currency Converter",

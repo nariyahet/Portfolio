@@ -64,6 +64,20 @@ function Projects() {
                   ))}
                 </div>
 
+                {project.demoEmail && project.demoPassword && (
+                  <div className="demo-credentials">
+                    <div className="demo-credential">
+                      <span>Demo Email</span>
+                      <strong>{project.demoEmail}</strong>
+                    </div>
+
+                    <div className="demo-credential">
+                      <span>Demo Password</span>
+                      <strong>{project.demoPassword}</strong>
+                    </div>
+                  </div>
+                )}
+
                 <div className="project-actions">
                   <a
                     href={project.liveDemo}
