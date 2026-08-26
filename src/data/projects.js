@@ -4,7 +4,7 @@ const projects = [
     title: "SmartBilling",
     description:
       "A full-stack billing and invoice management system built with React.js, Node.js, Express.js and MySQL. Includes secure authentication, product management, billing, invoice generation and a responsive dashboard.",
-    image: "/projects/smartbilling.png",
+    image: "/projects/smartBilling.png",
     technologies: ["React.js", "Node.js", "Express.js", "MySQL"],
     liveDemo: "https://smartbilling-sigma.vercel.app/",
     github: "https://github.com/nariyahet/SmartBilling",
@@ -14,6 +14,19 @@ const projects = [
 
   {
     id: 2,
+    title: "Real Estate Management System",
+    description:
+      "A full-stack real estate management platform built with React.js, Node.js, Express.js and MySQL. Includes secure authentication, property management, agent operations, admin APIs, search and filtering, CRUD operations and a responsive interface.",
+    image: "/projects/realEstate.png",
+    technologies: ["React.js", "Node.js", "Express.js", "MySQL"],
+    liveDemo: "https://real-estate-eight-ochre.vercel.app/",
+    github: "https://github.com/nariyahet/real-estate",
+    demoEmail: "demo@realestate.com",
+    demoPassword:"Demo@123",
+  },
+
+  {
+    id: 3,
     title: "Nexify",
     description:
       "A modern responsive web project with a clean interface, interactive sections, and a professional user experience.",
@@ -24,7 +37,7 @@ const projects = [
   },
 
   {
-    id: 3,
+    id: 4,
     title: "Dashboard",
     description:
       "A responsive dashboard interface designed to present data, statistics, and important information in a clean and organized layout.",
@@ -35,7 +48,7 @@ const projects = [
   },
 
   {
-    id: 4,
+    id: 5,
     title: "Tic-Tac-Toe",
     description:
       "A responsive interactive Tic-Tac-Toe game with a simple interface and smooth gameplay experience.",
@@ -46,7 +59,7 @@ const projects = [
   },
 
   {
-    id: 5,
+    id: 6,
     title: "Stone Paper Scissors",
     description:
       "An interactive Stone Paper Scissors game built with JavaScript featuring real-time player and computer choices with score tracking.",
@@ -57,7 +70,7 @@ const projects = [
   },
 
   {
-    id: 6,
+    id: 7,
     title: "Currency Converter",
     description:
       "A responsive currency conversion application that provides a simple interface for converting currencies.",
