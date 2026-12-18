@@ -1,5 +1,32 @@
 import "../styles/sections.css";
 
+const experiencePillars = [
+  {
+    id: "01",
+    label: "PROJECT-BASED EXPERIENCE",
+    title: "01. Independent Software Development",
+    description:
+      "Independently designed, developed, and tested multiple web applications and software projects. Worked across frontend development, backend APIs, database integration, authentication, and responsive UI development.",
+    technologies: ["HTML", "CSS", "JavaScript", "Git", "GitHub"],
+  },
+  {
+    id: "02",
+    label: "FULL-STACK ARCHITECTURE",
+    title: "02. Full Stack Project Development",
+    description:
+      "Built practical applications using React.js, Node.js, Express.js, and MySQL. Implemented application features, REST APIs, database operations, authentication, and complete frontend-backend integration.",
+    technologies: ["React.js", "Node.js", "Express.js", "MySQL"],
+  },
+  {
+    id: "03",
+    label: "TESTING & ITERATION",
+    title: "03. Problem Solving & Implementation",
+    description:
+      "Worked independently on debugging, testing, improving application performance, and implementing new features across self-developed projects.",
+    technologies: ["JavaScript", "React.js", "Node.js", "Git", "GitHub"],
+  },
+];
+
 function Experience() {
   return (
     <section className="experience-section" id="experience">
@@ -7,86 +34,64 @@ function Experience() {
         <div className="experience-heading">
           <span className="section-label">MY JOURNEY</span>
 
-          <h2>Experience & Education</h2>
+          <h2>Development Experience</h2>
 
           <p>
-            My journey in software development, building projects and
-            continuously improving my technical skills.
+            Building real-world projects through independent learning,
+            experimentation, and hands-on development.
           </p>
         </div>
 
         <div className="experience-timeline">
-          <div className="experience-item">
-            <div className="experience-dot"></div>
+          {experiencePillars.map((item) => (
+            <div className="experience-item" key={item.id}>
+              <div className="experience-dot" aria-hidden="true"></div>
 
-            <div className="experience-card">
-              <span className="experience-date">CURRENT</span>
+              <article className="experience-card">
+                <span className="experience-date">{item.label}</span>
 
-              <h3>Software Developer</h3>
+                <h3>{item.title}</h3>
 
-              <h4>Independent Developer</h4>
+                <p>{item.description}</p>
 
-              <p>
-                Building responsive web applications and full-stack projects
-                using modern frontend, backend, and database technologies.
-              </p>
-
-              <div className="experience-tech">
-                <span>React.js</span>
-                <span>Node.js</span>
-                <span>MySQL</span>
-                <span>JavaScript</span>
-              </div>
+                <div className="experience-tech">
+                  {item.technologies.map((tech) => (
+                    <span key={tech}>{tech}</span>
+                  ))}
+                </div>
+              </article>
             </div>
+          ))}
+        </div>
+
+        <div className="education-block">
+          <div className="education-header">
+            <span className="section-label">ACADEMIC BACKGROUND</span>
+            <h3>Education</h3>
           </div>
 
-          <div className="experience-item">
-            <div className="experience-dot"></div>
+          <article className="education-card">
+            <div className="education-card-top">
+              <div>
+                <span className="experience-date">DEGREE</span>
+                <h4>Bachelor of Computer Applications (BCA)</h4>
+              </div>
 
-            <div className="experience-card">
-              <span className="experience-date">EDUCATION</span>
+              <span className="education-status">Completed | 2026</span>
+            </div>
 
-              <h3>Bachelor of Computer Applications</h3>
+            <div className="education-meta">
+              <div className="education-meta-item">
+                <span className="education-meta-label">Duration</span>
+                <span className="education-meta-value">2023 – 2026</span>
+              </div>
 
-              <h4>Bhagwan Mahavir College of Computer Application</h4>
-
-              <p>
-                Studying computer applications with a focus on programming,
-                software development, databases, and web technologies.
-              </p>
-
-              <div className="experience-tech">
-                <span>Programming</span>
-                <span>Web Development</span>
-                <span>Database</span>
+              <div className="education-meta-item">
+                <span className="education-meta-label">Status</span>
+                <span className="education-meta-value">Completed | 2026</span>
               </div>
             </div>
-          </div>
-
-          <div className="experience-item">
-            <div className="experience-dot"></div>
-
-            <div className="experience-card">
-              <span className="experience-date">PROJECT EXPERIENCE</span>
-
-              <h3>Full Stack Projects</h3>
-
-              <h4>Personal & Freelance-Oriented Projects</h4>
-
-              <p>
-                Developed practical projects including billing software,
-                dashboards, games, utility applications, and responsive
-                websites.
-              </p>
-
-              <div className="experience-tech">
-                <span>HTML</span>
-                <span>CSS</span>
-                <span>JavaScript</span>
-                <span>Git/GitHub</span>
-              </div>
-            </div>
-          </div>
+          </article>
         </div>
       </div>
     </section>

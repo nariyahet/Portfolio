@@ -517,6 +517,104 @@
   font-weight: 600;
 }
 
+.education-block {
+  margin-top: 64px;
+}
+
+.education-header {
+  margin-bottom: 24px;
+}
+
+.education-header .section-label {
+  margin-bottom: 8px;
+}
+
+.education-header h3 {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.2;
+  font-weight: 750;
+}
+
+.education-card {
+  padding: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition:
+    transform 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.education-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(124, 140, 255, 0.4);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+}
+
+.education-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.education-card-top h4 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1.35rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.education-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border: 1px solid rgba(124, 140, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(124, 140, 255, 0.12);
+  color: #bdc4ff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.education-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.education-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.education-meta-label {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.education-meta-value {
+  color: #ffffff;
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
 .contact-section {
   position: relative;
   overflow: hidden;
@@ -1030,6 +1128,23 @@
 
   .experience-card h3 {
     font-size: 1.2rem;
+  }
+
+  .education-block {
+    margin-top: 48px;
+  }
+
+  .education-card {
+    padding: 21px;
+  }
+
+  .education-card-top h4 {
+    font-size: 1.15rem;
+  }
+
+  .education-meta {
+    grid-template-columns: 1fr;
+    gap: 14px;
   }
 
   .contact-form {
