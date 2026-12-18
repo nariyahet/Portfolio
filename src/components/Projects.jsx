@@ -8,7 +8,7 @@ function Projects() {
         <div className="projects-heading">
           <span className="section-label">MY WORK</span>
 
-          <h2>Featured Projects</h2>
+          <h1>Featured Projects</h1>
 
           <p>
             A selection of projects I have designed and developed using modern
@@ -54,7 +54,7 @@ function Projects() {
               </div>
 
               <div className="project-content">
-                <h3>{project.title}</h3>
+                <h2>{project.title}</h2>
 
                 <p>{project.description}</p>
 

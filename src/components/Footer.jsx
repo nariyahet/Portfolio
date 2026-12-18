@@ -1,15 +1,21 @@
+import { ROUTES } from "../config/routes";
+import { Link } from "../context/RouterContext";
 import "../styles/sections.css";
 
 function Footer() {
   const currentYear = new Date().getFullYear();
 
+  const handleBackToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <footer className="footer">
       <div className="footer-container">
         <div className="footer-brand">
-          <a href="#home" className="footer-logo">
+          <Link to="/" className="footer-logo" aria-label="Het Nariya Home">
             HN
-          </a>
+          </Link>
 
           <p>
             Software Developer & Full Stack Developer building modern,
@@ -17,15 +23,13 @@ function Footer() {
           </p>
         </div>
 
-        <div className="footer-links">
-          <a href="#home">Home</a>
-          <a href="#about">About</a>
-          <a href="#skills">Skills</a>
-          <a href="#projects">Projects</a>
-          <a href="#services">Services</a>
-          <a href="#experience">Experience</a>
-          <a href="#contact">Contact</a>
-        </div>
+        <nav className="footer-links" aria-label="Footer navigation">
+          {ROUTES.map((route) => (
+            <Link key={route.path} to={route.path}>
+              {route.label}
+            </Link>
+          ))}
+        </nav>
 
         <div className="footer-socials">
           <a
@@ -51,9 +55,13 @@ function Footer() {
       <div className="footer-bottom">
         <p>© {currentYear} Het Nariya. All rights reserved.</p>
 
-        <a href="#home" className="back-to-top">
+        <button
+          type="button"
+          className="back-to-top footer-top-btn"
+          onClick={handleBackToTop}
+        >
           Back to top ↑
-        </a>
+        </button>
       </div>
     </footer>
   );

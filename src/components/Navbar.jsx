@@ -1,107 +1,74 @@
 import { useEffect, useState } from "react";
+import { ROUTES } from "../config/routes";
+import { Link, useRouter } from "../context/RouterContext";
 
 function Navbar() {
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState("home");
+  const { currentPath } = useRouter();
 
   useEffect(() => {
-    const sections = document.querySelectorAll("main section[id]");
+    setOpen(false);
+  }, [currentPath]);
 
-    const handleScroll = () => {
-      let current = "home";
-
-      sections.forEach((section) => {
-        const top = section.offsetTop - 140;
-
-        if (window.scrollY >= top) {
-          current = section.id;
-        }
-      });
-
-      setActive(current);
-    };
-
+  useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth > 850) {
         setOpen(false);
       }
     };
 
-    window.addEventListener("scroll", handleScroll);
-    window.addEventListener("resize", handleResize);
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
 
-    handleScroll();
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
 
-  const handleClick = (id) => {
-    setOpen(false);
-
-    const section = document.getElementById(id);
-
-    if (section) {
-      section.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }
-  };
-
-  const navItems = [
-    ["home", "Home"],
-    ["about", "About"],
-    ["skills", "Skills"],
-    ["projects", "Projects"],
-    ["services", "Services"],
-    ["experience", "Experience"],
-    ["contact", "Contact"],
-  ];
-
   return (
     <header className="site-header">
-      <nav className="navbar-container">
-        <a
-          href="#home"
+      <nav className="navbar-container" aria-label="Main navigation">
+        <Link
+          to="/"
           className="navbar-logo"
-          onClick={(e) => {
-            e.preventDefault();
-            handleClick("home");
-          }}
+          onClick={() => setOpen(false)}
         >
           <span>&lt;</span>Het<span> /&gt;</span>
-        </a>
+        </Link>
 
         <ul className={`navbar-links ${open ? "open" : ""}`}>
-          {navItems.map(([id, label]) => (
-            <li key={id}>
-              <a
-                href={`#${id}`}
-                className={active === id ? "active" : ""}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleClick(id);
-                }}
-              >
-                {label}
-              </a>
-            </li>
-          ))}
+          {ROUTES.map((route) => {
+            const isActive = currentPath === route.path;
+
+            return (
+              <li key={route.path}>
+                <Link
+                  to={route.path}
+                  className={isActive ? "active" : ""}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  {route.label}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
 
-        <a
-          href="#contact"
+        <Link
+          to="/contact"
           className="navbar-cta"
-          onClick={(e) => {
-            e.preventDefault();
-            handleClick("contact");
-          }}
+          onClick={() => setOpen(false)}
         >
           Let's Talk
-        </a>
+        </Link>
 
         <button
           type="button"

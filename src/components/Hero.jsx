@@ -1,3 +1,5 @@
+import { Link } from "../context/RouterContext";
+
 function Hero() {
   const downloadResume = async () => {
     try {
@@ -49,15 +51,15 @@ function Hero() {
           </p>
 
           <div className="btn-group">
-            <a href="#projects" className="btn btn-primary">
+            <Link to="/projects" className="btn btn-primary">
               <i className="fas fa-code"></i>
               View My Work
-            </a>
+            </Link>
 
-            <a href="#contact" className="btn btn-outline">
+            <Link to="/contact" className="btn btn-outline">
               <i className="fas fa-paper-plane"></i>
               Let's Work Together
-            </a>
+            </Link>
 
             <a
               href="/resume/Het_Nariya_Resume.pdf"

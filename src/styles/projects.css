@@ -25,6 +25,7 @@
   text-transform: uppercase;
 }
 
+.projects-heading h1,
 .projects-heading h2 {
   margin: 0 0 16px;
   color: #ffffff;
@@ -160,6 +161,7 @@
   padding: 27px;
 }
 
+.project-content h2,
 .project-content h3 {
   margin: 0 0 12px;
   color: #ffffff;
@@ -304,6 +306,7 @@
     margin-bottom: 35px;
   }
 
+  .projects-heading h1,
   .projects-heading h2 {
     font-size: 2rem;
   }
@@ -324,6 +327,7 @@
     padding: 21px;
   }
 
+  .project-content h2,
   .project-content h3 {
     font-size: 1.25rem;
   }

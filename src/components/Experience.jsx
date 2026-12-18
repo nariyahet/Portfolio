@@ -34,7 +34,7 @@ function Experience() {
         <div className="experience-heading">
           <span className="section-label">MY JOURNEY</span>
 
-          <h2>Development Experience</h2>
+          <h1>Development Experience</h1>
 
           <p>
             Building real-world projects through independent learning,
@@ -50,7 +50,7 @@ function Experience() {
               <article className="experience-card">
                 <span className="experience-date">{item.label}</span>
 
-                <h3>{item.title}</h3>
+                <h2>{item.title}</h2>
 
                 <p>{item.description}</p>
 

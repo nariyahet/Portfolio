@@ -8,7 +8,7 @@ function Services() {
         <div className="services-heading">
           <span className="section-label">WHAT I DO</span>
 
-          <h2>Services</h2>
+          <h1>Services</h1>
 
           <p>
             I build modern digital experiences, web applications, and creative
@@ -27,7 +27,7 @@ function Services() {
                 </span>
               </div>
 
-              <h3>{service.title}</h3>
+              <h2>{service.title}</h2>
 
               <p>{service.description}</p>
 

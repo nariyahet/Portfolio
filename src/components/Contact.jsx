@@ -61,9 +61,9 @@ function Contact() {
         <div className="section-heading">
           <span className="section-label">GET IN TOUCH</span>
 
-          <h2>
+          <h1>
             Let's <span>Work Together</span>
-          </h2>
+          </h1>
 
           <p>
             Have a project in mind or looking for a developer? Send me a

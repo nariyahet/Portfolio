@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://portfolio-eight-gules-gh94k7igj6.vercel.app/sitemap.xml

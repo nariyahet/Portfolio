@@ -2,7 +2,7 @@ function About() {
   return (
     <section id="about">
       <div className="container">
-        <h2 className="section-title">About Me</h2>
+        <h1 className="section-title">About Me</h1>
 
         <p className="section-subtitle">
           I build practical, scalable and user-focused web applications with

@@ -1,20 +1,43 @@
 import { lazy, Suspense } from "react";
 
+import { RouterProvider, useRouter } from "./context/RouterContext";
+import PageSEO from "./components/PageSEO";
 import Navbar from "./components/Navbar";
-import Hero from "./components/Hero";
-import About from "./components/About";
-import Skills from "./components/Skills";
-import Projects from "./components/Projects";
-import Services from "./components/Services";
-import Experience from "./components/Experience";
-import Contact from "./components/Contact";
 import Footer from "./components/Footer";
+
+import HomePage from "./pages/HomePage";
+import AboutPage from "./pages/AboutPage";
+import SkillsPage from "./pages/SkillsPage";
+import ProjectsPage from "./pages/ProjectsPage";
+import ServicesPage from "./pages/ServicesPage";
+import ExperiencePage from "./pages/ExperiencePage";
+import ContactPage from "./pages/ContactPage";
+import NotFoundPage from "./pages/NotFoundPage";
 
 const ThreeBackground = lazy(() => import("./components/ThreeBackground"));
 
+const PAGE_MAP = {
+  "/": HomePage,
+  "/about": AboutPage,
+  "/skills": SkillsPage,
+  "/projects": ProjectsPage,
+  "/services": ServicesPage,
+  "/experience": ExperiencePage,
+  "/contact": ContactPage,
+};
+
+function AppRoutes() {
+  const { currentPath } = useRouter();
+  const ActivePage = PAGE_MAP[currentPath] || NotFoundPage;
+
+  return <ActivePage />;
+}
+
 function App() {
   return (
-    <>
+    <RouterProvider>
+      <PageSEO />
+
       <Suspense fallback={null}>
         <ThreeBackground />
       </Suspense>
@@ -22,14 +45,8 @@ function App() {
       <div className="content">
         <Navbar />
 
-        <main>
-          <Hero />
-          <About />
-          <Skills />
-          <Projects />
-          <Services />
-          <Experience />
-          <Contact />
+        <main className="page-main">
+          <AppRoutes />
         </main>
 
         <Footer />
@@ -39,7 +56,7 @@ function App() {
       <div className="cinematic-cursor">
         <div className="cinematic-cursor-core" />
       </div>
-    </>
+    </RouterProvider>
   );
 }
 
