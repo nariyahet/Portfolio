@@ -63,36 +63,6 @@ function Experience() {
             </div>
           ))}
         </div>
-
-        <div className="education-block">
-          <div className="education-header">
-            <span className="section-label">ACADEMIC BACKGROUND</span>
-            <h3>Education</h3>
-          </div>
-
-          <article className="education-card">
-            <div className="education-card-top">
-              <div>
-                <span className="experience-date">DEGREE</span>
-                <h4>Bachelor of Computer Applications (BCA)</h4>
-              </div>
-
-              <span className="education-status">Completed | 2026</span>
-            </div>
-
-            <div className="education-meta">
-              <div className="education-meta-item">
-                <span className="education-meta-label">Duration</span>
-                <span className="education-meta-value">2023 – 2026</span>
-              </div>
-
-              <div className="education-meta-item">
-                <span className="education-meta-label">Status</span>
-                <span className="education-meta-value">Completed | 2026</span>
-              </div>
-            </div>
-          </article>
-        </div>
       </div>
     </section>
   );
