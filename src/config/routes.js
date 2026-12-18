@@ -1,3 +1,5 @@
+import { getProjectBySlug } from "../data/projects";
+
 export const SITE_ORIGIN = "https://portfolio-eight-gules-gh94k7igj6.vercel.app";
 
 export const ROUTES = [
@@ -30,7 +32,7 @@ export const ROUTES = [
     label: "Projects",
     title: "Projects | Het Nariya",
     description:
-      "Browse featured web and full-stack projects built by Het Nariya, including SmartBilling, Real Estate Management System, Nexify, and more.",
+      "Browse featured web and full-stack projects built by Het Nariya, including SmartBilling, Real Estate Management System, Currency Converter, and more.",
     shortDescription: "Full-stack systems, live demos, and source code.",
   },
   {
@@ -76,5 +78,26 @@ export function normalizePath(pathname) {
 
 export function getRouteMeta(pathname) {
   const normalized = normalizePath(pathname);
-  return ROUTES.find((route) => route.path === normalized) || null;
+  const exactMatch = ROUTES.find((route) => route.path === normalized);
+
+  if (exactMatch) {
+    return exactMatch;
+  }
+
+  if (normalized.startsWith("/projects/")) {
+    const slug = normalized.slice("/projects/".length);
+    if (!slug.includes("/")) {
+      const project = getProjectBySlug(slug);
+      if (project) {
+        return {
+          path: `/projects/${project.slug}`,
+          label: project.title,
+          title: `${project.title} | Projects — Het Nariya`,
+          description: project.description,
+        };
+      }
+    }
+  }
+
+  return null;
 }

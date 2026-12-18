@@ -12,7 +12,9 @@ import ProjectsPage from "./pages/ProjectsPage";
 import ServicesPage from "./pages/ServicesPage";
 import ExperiencePage from "./pages/ExperiencePage";
 import ContactPage from "./pages/ContactPage";
+import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import { getProjectBySlug } from "./data/projects";
 
 const ThreeBackground = lazy(() => import("./components/ThreeBackground"));
 
@@ -28,9 +30,20 @@ const PAGE_MAP = {
 
 function AppRoutes() {
   const { currentPath } = useRouter();
-  const ActivePage = PAGE_MAP[currentPath] || NotFoundPage;
+  const ActivePage = PAGE_MAP[currentPath];
 
-  return <ActivePage />;
+  if (ActivePage) {
+    return <ActivePage />;
+  }
+
+  if (currentPath.startsWith("/projects/")) {
+    const slug = currentPath.slice("/projects/".length);
+    if (!slug.includes("/") && getProjectBySlug(slug)) {
+      return <ProjectDetailsPage slug={slug} />;
+    }
+  }
+
+  return <NotFoundPage />;
 }
 
 function App() {

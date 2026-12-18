@@ -45,7 +45,11 @@ function Navbar() {
 
         <ul className={`navbar-links ${open ? "open" : ""}`}>
           {ROUTES.map((route) => {
-            const isActive = currentPath === route.path;
+            const isActive =
+              route.path === "/"
+                ? currentPath === "/"
+                : currentPath === route.path ||
+                  currentPath.startsWith(`${route.path}/`);
 
             return (
               <li key={route.path}>
