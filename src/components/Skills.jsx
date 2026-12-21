@@ -65,13 +65,7 @@ function Skills() {
                 key={skill.name}
               >
                 <div className="skill-card-top">
-                  <div>
-                    <span className="skill-index">
-                      {String(originalIndex + 1).padStart(2, "0")}
-                    </span>
-
-                    <h2>{skill.name}</h2>
-                  </div>
+                  <h2>{skill.name}</h2>
 
                   <span className="skill-category">{skill.category}</span>
                 </div>

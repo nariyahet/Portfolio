@@ -30,9 +30,8 @@ function ProjectPreviewFallback({ project }) {
   );
 }
 
-function ProjectCard({ project, index }) {
+function ProjectCard({ project }) {
   const detailsPath = `/projects/${project.slug}`;
-  const displayNumber = String(index + 1).padStart(2, "0");
 
   return (
     <article className="project-card">
@@ -50,8 +49,6 @@ function ProjectCard({ project, index }) {
         ) : (
           <ProjectPreviewFallback project={project} />
         )}
-
-        <div className="project-number">{displayNumber}</div>
       </Link>
 
       <div className="project-content">

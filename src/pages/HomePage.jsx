@@ -22,22 +22,19 @@ function HomePage() {
           </div>
 
           <div className="home-explore-grid">
-            {exploreRoutes.map((route, index) => (
+            {exploreRoutes.map((route) => (
               <Link
                 key={route.path}
                 to={route.path}
                 className="home-explore-card"
               >
                 <div className="home-explore-top">
-                  <span className="home-explore-index">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
+                  <h3>{route.label}</h3>
                   <span className="home-explore-arrow" aria-hidden="true">
                     ↗
                   </span>
                 </div>
 
-                <h3>{route.label}</h3>
                 <p>{route.shortDescription}</p>
               </Link>
             ))}

@@ -21,10 +21,6 @@ function Services() {
             <article className="service-card" key={service.id}>
               <div className="service-top">
                 <div className="service-icon">{service.icon}</div>
-
-                <span className="service-number">
-                  {String(service.id).padStart(2, "0")}
-                </span>
               </div>
 
               <h2>{service.title}</h2>

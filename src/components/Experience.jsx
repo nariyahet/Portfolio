@@ -4,7 +4,7 @@ const experiencePillars = [
   {
     id: "01",
     label: "PROJECT-BASED EXPERIENCE",
-    title: "01. Independent Software Development",
+    title: "Independent Software Development",
     description:
       "Independently designed, developed, and tested multiple web applications and software projects. Worked across frontend development, backend APIs, database integration, authentication, and responsive UI development.",
     technologies: ["HTML", "CSS", "JavaScript", "Git", "GitHub"],
@@ -12,7 +12,7 @@ const experiencePillars = [
   {
     id: "02",
     label: "FULL-STACK ARCHITECTURE",
-    title: "02. Full Stack Project Development",
+    title: "Full Stack Project Development",
     description:
       "Built practical applications using React.js, Node.js, Express.js, and MySQL. Implemented application features, REST APIs, database operations, authentication, and complete frontend-backend integration.",
     technologies: ["React.js", "Node.js", "Express.js", "MySQL"],
@@ -20,7 +20,7 @@ const experiencePillars = [
   {
     id: "03",
     label: "TESTING & ITERATION",
-    title: "03. Problem Solving & Implementation",
+    title: "Problem Solving & Implementation",
     description:
       "Worked independently on debugging, testing, improving application performance, and implementing new features across self-developed projects.",
     technologies: ["JavaScript", "React.js", "Node.js", "Git", "GitHub"],

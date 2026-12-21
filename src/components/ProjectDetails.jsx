@@ -54,7 +54,6 @@ function ProjectDetails({ project }) {
 
         <div className="case-study-sections">
           <article className="case-study-card">
-            <span className="case-study-step">01</span>
             <h2>Project Overview</h2>
             <p>{project.overview}</p>
             <div className="case-study-overview-grid">
@@ -74,19 +73,16 @@ function ProjectDetails({ project }) {
           </article>
 
           <article className="case-study-card">
-            <span className="case-study-step">02</span>
             <h2>Problem Statement</h2>
             <p>{project.problemStatement}</p>
           </article>
 
           <article className="case-study-card">
-            <span className="case-study-step">03</span>
             <h2>Technologies Used</h2>
             <ProjectTechnology project={project} />
           </article>
 
           <article className="case-study-card">
-            <span className="case-study-step">04</span>
             <h2>Key Features</h2>
             <ul className="case-study-feature-list">
               {project.features.map((feature) => (
@@ -96,7 +92,6 @@ function ProjectDetails({ project }) {
           </article>
 
           <article className="case-study-card">
-            <span className="case-study-step">05</span>
             <h2>Challenges &amp; Solutions</h2>
             <div className="case-study-challenges">
               {project.challenges.map((item) => (
@@ -109,14 +104,12 @@ function ProjectDetails({ project }) {
           </article>
 
           <article className="case-study-card">
-            <span className="case-study-step">06</span>
             <h2>Project Screenshots</h2>
             <ProjectGallery project={project} />
           </article>
 
           <div className="case-study-cta-grid">
             <article className="case-study-card case-study-cta-card">
-              <span className="case-study-step">07</span>
               <h2>Live Demo</h2>
               <p>
                 Explore the deployed {project.title} application directly in your
@@ -139,7 +132,6 @@ function ProjectDetails({ project }) {
             </article>
 
             <article className="case-study-card case-study-cta-card">
-              <span className="case-study-step">08</span>
               <h2>GitHub Repository</h2>
               <p>
                 Inspect the source code, commit history, and implementation
