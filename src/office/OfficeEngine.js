@@ -1,0 +1,713 @@
+import * as THREE from "three";
+import projects from "../data/projects";
+import { OFFICE_ZONES } from "./config/officeZones";
+import { resolveQualitySettings } from "./config/qualitySettings";
+import { createOfficeScene } from "./scene/createOfficeScene";
+import { CameraRig } from "./controllers/CameraRig";
+import { ScrollController } from "./controllers/ScrollController";
+import { KeyboardController } from "./controllers/KeyboardController";
+import { InteractionManager } from "./controllers/InteractionManager";
+import { AnimationController } from "./controllers/AnimationController";
+
+export class OfficeEngine {
+  constructor(container, callbacks = {}) {
+    this.container = container;
+    this.callbacks = callbacks;
+    this.disposed = false;
+    this.paused = false;
+    this.isTabVisible = document.visibilityState !== "hidden";
+    this.quality = resolveQualitySettings();
+
+    this.gateOverride = null; // null = auto proximity, true = manual open, false = manual closed
+    this.wasNearGate = false;
+    this.prevVisitorZ = OFFICE_ZONES[0].visitorPos[2];
+    this.prevDistToGate = Math.hypot(0, this.prevVisitorZ - 14);
+    this.gateOpenAmount = 0;
+    this.receptionOpen = false;
+    this.selectedProjectSlug = null;
+    this.activePanel = null;
+    this.activeHint = null;
+    this.pendingArrivalPanel = null;
+    this.prevRecState = "seated";
+
+    this.tourStatus = "idle"; // "idle" | "running" | "paused" | "completed"
+    this.tourStep = 0;
+    this.tourTimer = 0;
+
+    this.visitorTarget = new THREE.Vector3(...OFFICE_ZONES[0].visitorPos);
+
+    this.lastReportedState = {
+      zoneIndex: 0,
+      mode: "scroll",
+      progressPct: 0,
+      paused: false,
+      qualityTier: this.quality.tier,
+      gateOpen: false,
+      nearReception: false,
+      receptionOpen: false,
+      selectedProjectSlug: null,
+      activePanel: null,
+      activeHint: null,
+      tourStatus: "idle",
+      tourStep: 0,
+      receptionistState: "seated",
+      receptionistLabel: "",
+    };
+
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: this.quality.antialias,
+        alpha: false,
+        powerPreference: "high-performance",
+      });
+    } catch (error) {
+      if (this.callbacks.onWebGLError) {
+        this.callbacks.onWebGLError(error);
+      }
+      return;
+    }
+
+    this.renderer.setPixelRatio(this.quality.pixelRatio);
+    this.renderer.setSize(
+      container.clientWidth || window.innerWidth,
+      container.clientHeight || window.innerHeight,
+    );
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.shadowMap.enabled = this.quality.shadows;
+    if (this.quality.shadows) {
+      this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    }
+
+    container.appendChild(this.renderer.domElement);
+
+    const width = container.clientWidth || window.innerWidth;
+    const height = container.clientHeight || window.innerHeight;
+
+    this.camera = new THREE.PerspectiveCamera(48, width / height, 0.2, 160);
+
+    const built = createOfficeScene(this.quality);
+    this.scene = built.scene;
+    this.zoneMarkers = built.zoneMarkers;
+    this.exterior = built.exterior;
+    this.interior = built.interior;
+    this.characters = built.characters;
+    this.disposeScene = built.dispose;
+    this.animationController = new AnimationController(
+      this.characters,
+      this.quality,
+    );
+
+    this.cameraRig = new CameraRig(
+      this.camera,
+      this.renderer.domElement,
+      this.quality,
+      () => this.emitState(),
+    );
+
+    this.scrollController = new ScrollController(container, this.cameraRig);
+    this.keyboardController = new KeyboardController(this.cameraRig, {
+      onEscape: () => {
+        if (this.selectedProjectSlug) {
+          this.setSelectedProject(null);
+          return true;
+        }
+        if (this.activePanel) {
+          this.setActivePanel(null);
+          return true;
+        }
+        if (this.receptionOpen) {
+          this.setReceptionOpen(false);
+          return true;
+        }
+        if (this.callbacks.onEscape && this.paused) {
+          this.callbacks.onEscape();
+          return true;
+        }
+        return false;
+      },
+      onInteract: () => {
+        this.triggerProximityAction();
+      },
+    });
+
+    this.interactionManager = new InteractionManager(
+      this.renderer.domElement,
+      this.camera,
+      built.interactiveObjects,
+      (payload) => this.handleSceneInteraction(payload),
+    );
+
+    this.handleResize = () => {
+      if (this.disposed || !this.renderer) return;
+      const nextW = this.container.clientWidth || window.innerWidth;
+      const nextH = this.container.clientHeight || window.innerHeight;
+      if (nextW === 0 || nextH === 0) return;
+
+      this.camera.aspect = nextW / nextH;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(nextW, nextH);
+      this.renderer.render(this.scene, this.camera);
+    };
+
+    this.handleVisibilityChange = () => {
+      this.isTabVisible = document.visibilityState === "visible";
+      if (this.isTabVisible) {
+        this.lastFrameTime = performance.now();
+      }
+    };
+
+    window.addEventListener("resize", this.handleResize, { passive: true });
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
+
+    // Initial synchronous frame + state sync
+    this.renderer.render(this.scene, this.camera);
+    this.emitState(true);
+
+    this.lastFrameTime = performance.now();
+    this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  handleSceneInteraction(payload) {
+    if (payload.interactionType === "zone") {
+      this.goToZone(payload.zoneIndex);
+      return;
+    }
+
+    if (payload.interactionType === "gate") {
+      this.toggleGate();
+      return;
+    }
+
+    if (payload.interactionType === "reception") {
+      this.goToZone(1);
+      this.setReceptionOpen(true);
+      return;
+    }
+
+    if (payload.interactionType === "panel" && payload.panelId) {
+      const zoneMatch = OFFICE_ZONES.findIndex((z) => z.panelId === payload.panelId);
+      if (zoneMatch >= 0) {
+        this.goToZone(zoneMatch);
+      }
+      this.setActivePanel(payload.panelId);
+      return;
+    }
+
+    if (payload.interactionType === "project" && payload.projectSlug) {
+      const projectsZoneIdx = OFFICE_ZONES.findIndex((z) => z.id === "projects");
+      this.goToZone(projectsZoneIdx >= 0 ? projectsZoneIdx : 4);
+      this.setSelectedProject(payload.projectSlug);
+    }
+  }
+
+  computeProximityHint(vPos) {
+    const recPos = this.characters.receptionist.root.position;
+    const candidates = [
+      {
+        id: "gate",
+        x: 0,
+        z: 14,
+        radius: 4.2,
+        title: "Security Gate",
+        actionText: "Press E or Click to Toggle Gate",
+        payload: { interactionType: "gate" },
+      },
+      {
+        id: "guard",
+        x: -3.9,
+        z: 13.3,
+        radius: 4.6,
+        title: "Security Guard",
+        actionText: "Press E or Click to Greet & Toggle Gate",
+        payload: { interactionType: "gate" },
+      },
+      {
+        id: "reception",
+        x: 0,
+        z: 5.8,
+        radius: 3.8,
+        title: "Reception Desk",
+        actionText: "Press E or Click for Reception Concierge",
+        payload: { interactionType: "reception" },
+      },
+      {
+        id: "receptionist",
+        x: recPos.x,
+        z: recPos.z,
+        radius: 3.1,
+        title: "Receptionist",
+        actionText: "Press E or Click to Talk",
+        payload: { interactionType: "reception" },
+      },
+      {
+        id: "about",
+        x: -7.4,
+        z: 6.4,
+        radius: 5.0,
+        title: "About Me Display",
+        actionText: "Press E or Click to Read About Het Nariya",
+        payload: { interactionType: "panel", panelId: "about" },
+      },
+      {
+        id: "skills",
+        x: -7.8,
+        z: -1.5,
+        radius: 6.6,
+        title: "Engineering Workstations",
+        actionText: "Press E or Click to Inspect Skills & Stack",
+        payload: { interactionType: "panel", panelId: "skills" },
+      },
+      {
+        id: "services-experience",
+        x: 8.6,
+        z: -7.8,
+        radius: 7.2,
+        title: "Services & Experience Lounge",
+        actionText: "Press E or Click to View Services & Experience",
+        payload: { interactionType: "panel", panelId: "services-experience" },
+      },
+      {
+        id: "contact",
+        x: 0,
+        z: -13.0,
+        radius: 4.8,
+        title: "Executive Office & Contact",
+        actionText: "Press E or Click to Open Contact Panel",
+        payload: { interactionType: "panel", panelId: "contact" },
+      },
+    ];
+
+    if (this.interior?.kioskCoords) {
+      projects.slice(0, 6).forEach((project, idx) => {
+        const coords = this.interior.kioskCoords[idx];
+        if (!coords) return;
+        candidates.push({
+          id: `project-${project.slug}`,
+          x: coords[0],
+          z: coords[1],
+          radius: 5.4,
+          title: `${project.title} Kiosk`,
+          actionText: "Press E or Click to Inspect Project",
+          payload: { interactionType: "project", projectSlug: project.slug },
+        });
+      });
+    }
+
+    let best = null;
+    let bestScore = Infinity;
+
+    for (const item of candidates) {
+      const dist = Math.hypot(vPos.x - item.x, vPos.z - item.z);
+      if (dist <= item.radius) {
+        const score = dist / item.radius;
+        if (score < bestScore) {
+          bestScore = score;
+          best = item;
+        }
+      }
+    }
+
+    if (!best) return null;
+    return {
+      id: best.id,
+      title: best.title,
+      actionText: best.actionText,
+      payload: best.payload,
+    };
+  }
+
+  triggerProximityAction() {
+    if (!this.activeHint?.payload) return false;
+    this.handleSceneInteraction(this.activeHint.payload);
+    return true;
+  }
+
+  loop(timestamp) {
+    if (this.disposed) return;
+
+    this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));
+
+    if (!this.isTabVisible || this.paused) {
+      return;
+    }
+
+    const rawDelta = (timestamp - this.lastFrameTime) / 1000;
+    this.lastFrameTime = timestamp;
+    const deltaSeconds = Math.min(Math.max(rawDelta, 0.001), 0.05);
+    const elapsedSeconds = timestamp * 0.001;
+
+    this.keyboardController.update(deltaSeconds);
+    this.cameraRig.update(deltaSeconds);
+
+    const activeIndex = this.cameraRig.getActiveZoneIndex();
+    const activeZone = OFFICE_ZONES[activeIndex] || OFFICE_ZONES[0];
+
+    // Visitor follows active zone waypoint in scroll mode, or approaches camera target in free mode
+    if (this.cameraRig.mode === "scroll") {
+      this.visitorTarget.set(...activeZone.visitorPos);
+    } else {
+      this.visitorTarget.set(
+        Math.max(-12, Math.min(12, this.cameraRig.controls.target.x)),
+        0.16,
+        Math.max(-14, Math.min(18, this.cameraRig.controls.target.z)),
+      );
+    }
+
+    // Gate proximity check (auto-opens on approach/threshold; manual toggle overrides until next approach/cross)
+    const vPos = this.characters.visitor.root.position;
+    const distToGate = Math.hypot(vPos.x - 0, vPos.z - 14);
+    const nearGate = distToGate < 4.2;
+
+    const enteredApproach = !this.wasNearGate && nearGate;
+    const crossedThreshold =
+      Math.abs(vPos.x) < 4.5 &&
+      ((this.prevVisitorZ >= 14.0 && vPos.z < 14.0) ||
+        (this.prevVisitorZ <= 14.0 && vPos.z > 14.0));
+    const movingCloserWhileClosed =
+      this.gateOverride === false &&
+      distToGate < 3.2 &&
+      distToGate < this.prevDistToGate - 0.015;
+
+    if (enteredApproach || crossedThreshold || movingCloserWhileClosed) {
+      this.gateOverride = null;
+    }
+
+    this.wasNearGate = nearGate;
+    this.prevVisitorZ = vPos.z;
+    this.prevDistToGate = distToGate;
+
+    const shouldOpenGate =
+      this.gateOverride !== null ? this.gateOverride : nearGate;
+    const targetGateAmount = shouldOpenGate ? 1 : 0;
+    const gateStep = this.quality.prefersReducedMotion
+      ? 1
+      : Math.min(1, deltaSeconds * 4.5);
+    this.gateOpenAmount += (targetGateAmount - this.gateOpenAmount) * gateStep;
+
+    this.exterior.leftGatePivot.rotation.y = this.gateOpenAmount * 1.45;
+    this.exterior.rightGatePivot.rotation.y = -this.gateOpenAmount * 1.45;
+
+    const distToReception = Math.hypot(vPos.x - 0, vPos.z - 7.2);
+    const nearReception = distToReception < 3.6;
+
+    // Update articulated characters via delta-time AnimationController
+    this.animationController.update({
+      deltaSeconds,
+      elapsedSeconds,
+      visitorTargetPos: this.visitorTarget,
+      gateOpenAmount: this.gateOpenAmount,
+      nearReception,
+      receptionOpen: this.receptionOpen,
+      activeZoneIndex: activeIndex,
+    });
+
+    // Check Receptionist arrival trigger for destination-linked panel (e.g. Contact Me)
+    const recStatus = this.animationController.getReceptionStatus();
+    if (
+      this.prevRecState === "guiding" &&
+      recStatus.state === "arrived" &&
+      this.pendingArrivalPanel
+    ) {
+      const targetPanel = this.pendingArrivalPanel;
+      this.pendingArrivalPanel = null;
+      this.setActivePanel(targetPanel);
+    }
+    this.prevRecState = recStatus.state;
+
+    // Proximity interactive object detection
+    this.activeHint = this.computeProximityHint(vPos);
+
+    // Guided Tour progression (pauses automatically during Free Explore or open modals)
+    if (this.tourStatus === "running") {
+      if (this.cameraRig.mode === "free") {
+        this.tourStatus = "paused";
+      } else if (!this.receptionOpen && !this.selectedProjectSlug && !this.activePanel) {
+        const currentZone = OFFICE_ZONES[this.tourStep] || OFFICE_ZONES[0];
+        const nearTarget =
+          Math.abs(this.cameraRig.currentProgress - currentZone.scrollAt) < 0.025;
+        if (nearTarget) {
+          this.tourTimer += deltaSeconds;
+          const dwell = this.tourStep === 0 ? 2.4 : 4.2;
+          if (this.tourTimer >= dwell) {
+            this.tourTimer = 0;
+            if (this.tourStep < OFFICE_ZONES.length - 1) {
+              this.tourStep += 1;
+              this.cameraRig.goToZone(this.tourStep);
+            } else {
+              this.tourStatus = "completed";
+            }
+          }
+        }
+      }
+    }
+
+    // Subtle zone marker + project kiosk highlights
+    const pulse = this.quality.prefersReducedMotion
+      ? 1
+      : 1 + Math.sin(timestamp * 0.004) * 0.08;
+
+    this.zoneMarkers.forEach((marker, index) => {
+      const isActive = index === activeIndex;
+      marker.ring.scale.setScalar(isActive ? pulse * 1.18 : 1);
+      marker.ringMat.opacity = isActive ? 0.92 : 0.42;
+      marker.discMat.emissiveIntensity = isActive ? 0.92 : 0.35;
+    });
+
+    this.interior.projectKiosks.forEach((kiosk) => {
+      const isSelected = kiosk.slug === this.selectedProjectSlug;
+      kiosk.highlightMat.opacity = isSelected ? 0.9 : 0.32;
+      kiosk.highlight.scale.setScalar(isSelected ? 1.12 : 1);
+    });
+
+    this.renderer.render(this.scene, this.camera);
+    this.emitState(false, {
+      gateOpen: this.gateOpenAmount > 0.35,
+      nearReception,
+    });
+  }
+
+  emitState(force = false, dynamicFlags = null) {
+    if (!this.cameraRig || !this.callbacks.onStateChange) return;
+
+    const nextZoneIndex = this.cameraRig.getActiveZoneIndex();
+    const nextMode = this.cameraRig.mode;
+    const nextProgressPct = Math.round(this.cameraRig.currentProgress * 100);
+    const gateOpen = dynamicFlags
+      ? dynamicFlags.gateOpen
+      : this.gateOpenAmount > 0.35;
+    const nearReception = dynamicFlags
+      ? dynamicFlags.nearReception
+      : this.lastReportedState.nearReception;
+    const recStatus = this.animationController
+      ? this.animationController.getReceptionStatus()
+      : { state: "seated", label: "" };
+
+    const prev = this.lastReportedState;
+    const hintId = this.activeHint ? this.activeHint.id : null;
+    if (
+      !force &&
+      prev.zoneIndex === nextZoneIndex &&
+      prev.mode === nextMode &&
+      prev.progressPct === nextProgressPct &&
+      prev.paused === this.paused &&
+      prev.gateOpen === gateOpen &&
+      prev.nearReception === nearReception &&
+      prev.receptionOpen === this.receptionOpen &&
+      prev.selectedProjectSlug === this.selectedProjectSlug &&
+      prev.activePanel === this.activePanel &&
+      prev.activeHint?.id === hintId &&
+      prev.tourStatus === this.tourStatus &&
+      prev.tourStep === this.tourStep &&
+      prev.receptionistState === recStatus.state
+    ) {
+      return;
+    }
+
+    this.lastReportedState = {
+      zoneIndex: nextZoneIndex,
+      mode: nextMode,
+      progressPct: nextProgressPct,
+      paused: this.paused,
+      qualityTier: this.quality.tier,
+      gateOpen,
+      nearReception,
+      receptionOpen: this.receptionOpen,
+      selectedProjectSlug: this.selectedProjectSlug,
+      activePanel: this.activePanel,
+      activeHint: this.activeHint,
+      tourStatus: this.tourStatus,
+      tourStep: this.tourStep,
+      receptionistState: recStatus.state,
+      receptionistLabel: recStatus.label,
+    };
+
+    this.callbacks.onStateChange(this.lastReportedState);
+  }
+
+  setPaused(paused) {
+    this.paused = paused;
+    if (this.cameraRig) {
+      this.cameraRig.setPaused(paused);
+    }
+    if (!paused) {
+      this.lastFrameTime = performance.now();
+    }
+    this.emitState(true);
+  }
+
+  toggleGate() {
+    const currentlyOpen = this.gateOpenAmount > 0.35 || this.gateOverride === true;
+    this.gateOverride = !currentlyOpen;
+    if (this.paused) {
+      this.setPaused(false);
+    }
+    this.emitState(true, {
+      gateOpen: this.gateOverride,
+      nearReception: this.lastReportedState.nearReception,
+    });
+  }
+
+  setReceptionOpen(open) {
+    this.receptionOpen = open;
+    if (open) {
+      this.selectedProjectSlug = null;
+      this.activePanel = null;
+    }
+    this.emitState(true);
+  }
+
+  setSelectedProject(slug) {
+    this.selectedProjectSlug = slug;
+    if (slug) {
+      this.receptionOpen = false;
+      this.activePanel = null;
+    }
+    this.emitState(true);
+  }
+
+  setActivePanel(panelId) {
+    this.activePanel = panelId;
+    if (panelId) {
+      this.receptionOpen = false;
+      this.selectedProjectSlug = null;
+    }
+    this.emitState(true);
+  }
+
+  guideFromReception(zoneIndex, openPanelId = null) {
+    this.setReceptionOpen(false);
+    this.setActivePanel(null);
+    this.tourStatus = "idle";
+    this.pendingArrivalPanel = openPanelId;
+    if (this.paused) {
+      this.setPaused(false);
+    }
+    if (this.animationController) {
+      this.animationController.startReceptionGuidance(zoneIndex);
+    }
+    if (this.cameraRig) {
+      this.cameraRig.goToZone(zoneIndex);
+    }
+    this.emitState(true);
+  }
+
+  startGuidedTour() {
+    this.receptionOpen = false;
+    this.selectedProjectSlug = null;
+    this.activePanel = null;
+    this.pendingArrivalPanel = null;
+    if (this.paused) {
+      this.setPaused(false);
+    }
+    this.tourStep = 0;
+    this.tourTimer = 0;
+    this.tourStatus = "running";
+    if (this.cameraRig) {
+      this.cameraRig.goToZone(0);
+    }
+    this.emitState(true);
+  }
+
+  pauseGuidedTour() {
+    if (this.tourStatus !== "running") return;
+    this.tourStatus = "paused";
+    this.emitState(true);
+  }
+
+  resumeGuidedTour() {
+    if (this.tourStatus !== "paused") return;
+    if (this.paused) {
+      this.setPaused(false);
+    }
+    this.tourStatus = "running";
+    this.tourTimer = 0;
+    if (this.cameraRig) {
+      this.cameraRig.goToZone(this.tourStep);
+    }
+    this.emitState(true);
+  }
+
+  skipGuidedTour() {
+    this.tourStatus = "idle";
+    this.tourTimer = 0;
+    if (this.cameraRig) {
+      this.cameraRig.setMode("free");
+    }
+    this.emitState(true);
+  }
+
+  enterFreeExplore() {
+    if (this.tourStatus === "running") {
+      this.tourStatus = "paused";
+    }
+    if (this.paused) {
+      this.setPaused(false);
+    }
+    if (this.cameraRig) {
+      this.cameraRig.setMode("free");
+    }
+    this.emitState(true);
+  }
+
+  goToZone(zoneIndex) {
+    this.pendingArrivalPanel = null;
+    this.tourStep = Math.max(0, Math.min(OFFICE_ZONES.length - 1, zoneIndex));
+    this.tourTimer = 0;
+    if (this.paused) {
+      this.setPaused(false);
+    }
+    if (this.cameraRig) {
+      this.cameraRig.goToZone(zoneIndex);
+    }
+    this.emitState(true);
+  }
+
+  setScrollProgress(progress) {
+    if (this.paused) {
+      this.setPaused(false);
+    }
+    if (this.cameraRig) {
+      this.cameraRig.setScrollProgress(progress);
+    }
+    this.emitState(true);
+  }
+
+  releaseFreeExplore() {
+    if (this.cameraRig) {
+      this.cameraRig.releaseFreeExplore();
+    }
+    this.emitState(true);
+  }
+
+  zoomBy(delta) {
+    if (this.cameraRig) {
+      this.cameraRig.zoomBy(delta);
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+
+    if (this.animationFrameId) {
+      cancelAnimationFrame(this.animationFrameId);
+    }
+
+    window.removeEventListener("resize", this.handleResize);
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+
+    if (this.interactionManager) this.interactionManager.dispose();
+    if (this.keyboardController) this.keyboardController.dispose();
+    if (this.scrollController) this.scrollController.dispose();
+    if (this.cameraRig) this.cameraRig.dispose();
+    if (this.disposeScene) this.disposeScene();
+
+    if (this.renderer) {
+      this.renderer.dispose();
+      if (this.renderer.domElement.parentNode === this.container) {
+        this.container.removeChild(this.renderer.domElement);
+      }
+    }
+  }
+}

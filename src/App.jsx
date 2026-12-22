@@ -17,6 +17,7 @@ import NotFoundPage from "./pages/NotFoundPage";
 import { getProjectBySlug } from "./data/projects";
 
 const ThreeBackground = lazy(() => import("./components/ThreeBackground"));
+const OfficePage = lazy(() => import("./pages/OfficePage"));
 
 const PAGE_MAP = {
   "/": HomePage,
@@ -46,11 +47,28 @@ function AppRoutes() {
   return <NotFoundPage />;
 }
 
-function App() {
-  return (
-    <RouterProvider>
-      <PageSEO />
+function AppShell() {
+  const { currentPath } = useRouter();
+  const isOfficeRoute = currentPath === "/office";
 
+  if (isOfficeRoute) {
+    return (
+      <main className="office-shell">
+        <Suspense
+          fallback={
+            <div className="office-loading" role="status">
+              Loading 3D Office...
+            </div>
+          }
+        >
+          <OfficePage />
+        </Suspense>
+      </main>
+    );
+  }
+
+  return (
+    <>
       <Suspense fallback={null}>
         <ThreeBackground />
       </Suspense>
@@ -69,6 +87,15 @@ function App() {
       <div className="cinematic-cursor">
         <div className="cinematic-cursor-core" />
       </div>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <RouterProvider>
+      <PageSEO />
+      <AppShell />
     </RouterProvider>
   );
 }

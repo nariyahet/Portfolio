@@ -69,6 +69,10 @@ function Hero() {
               <i className="fas fa-file-arrow-down"></i>
               Download Resume
             </a>
+
+            <Link to="/office" className="btn btn-office">
+              Explore 3D World
+            </Link>
           </div>
 
           <div className="hero-trust">

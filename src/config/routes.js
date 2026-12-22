@@ -61,6 +61,14 @@ export const ROUTES = [
   },
 ];
 
+export const OFFICE_ROUTE = {
+  path: "/office",
+  label: "3D Office",
+  title: "Interactive 3D Office | Het Nariya",
+  description:
+    "Explore Het Nariya's interactive 3D virtual office environment using mouse, keyboard, and scroll-driven navigation.",
+};
+
 export const NOT_FOUND_ROUTE = {
   title: "Page Not Found | Het Nariya",
   description:
@@ -78,6 +86,11 @@ export function normalizePath(pathname) {
 
 export function getRouteMeta(pathname) {
   const normalized = normalizePath(pathname);
+
+  if (normalized === OFFICE_ROUTE.path) {
+    return OFFICE_ROUTE;
+  }
+
   const exactMatch = ROUTES.find((route) => route.path === normalized);
 
   if (exactMatch) {
