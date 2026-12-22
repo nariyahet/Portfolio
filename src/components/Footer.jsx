@@ -13,7 +13,7 @@ function Footer() {
     <footer className="footer">
       <div className="footer-container">
         <div className="footer-brand">
-          <Link to="/" className="footer-logo" aria-label="Het Nariya Home">
+          <Link to="/portfolio" className="footer-logo" aria-label="Het Nariya Home">
             HN
           </Link>
 
@@ -24,6 +24,7 @@ function Footer() {
         </div>
 
         <nav className="footer-links" aria-label="Footer navigation">
+          <Link to="/">3D Office</Link>
           {ROUTES.map((route) => (
             <Link key={route.path} to={route.path}>
               {route.label}

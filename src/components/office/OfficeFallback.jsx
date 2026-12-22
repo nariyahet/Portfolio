@@ -30,7 +30,7 @@ function OfficeFallback({ onExit }) {
           className="office-btn office-btn-primary"
           onClick={onExit}
         >
-          Return to Portfolio
+          Open 2D Portfolio
         </button>
       </div>
     </div>

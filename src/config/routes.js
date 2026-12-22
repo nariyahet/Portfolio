@@ -2,14 +2,30 @@ import { getProjectBySlug } from "../data/projects";
 
 export const SITE_ORIGIN = "https://portfolio-eight-gules-gh94k7igj6.vercel.app";
 
+export const HOME_OFFICE_ROUTE = {
+  path: "/",
+  label: "3D Office",
+  title: "Het Nariya | Interactive 3D Developer Portfolio",
+  description:
+    "Explore Het Nariya's interactive 3D software developer office campus showcasing Full Stack projects, skills, services, experience, and contact info.",
+};
+
+export const OFFICE_ALIAS_ROUTE = {
+  path: "/office",
+  label: "3D Office",
+  title: "Interactive 3D Office | Het Nariya",
+  description:
+    "Explore Het Nariya's interactive 3D virtual office environment using mouse, keyboard, and guided navigation.",
+};
+
 export const ROUTES = [
   {
-    path: "/",
+    path: "/portfolio",
     label: "Home",
     title: "Het Nariya | Full Stack Developer",
     description:
       "Het Nariya is a Full Stack Developer building modern, scalable web applications with React.js, Node.js, Express.js, and MySQL.",
-    shortDescription: "Hero overview and quick portfolio navigation.",
+    shortDescription: "Traditional 2D portfolio overview and quick navigation.",
   },
   {
     path: "/about",
@@ -61,14 +77,6 @@ export const ROUTES = [
   },
 ];
 
-export const OFFICE_ROUTE = {
-  path: "/office",
-  label: "3D Office",
-  title: "Interactive 3D Office | Het Nariya",
-  description:
-    "Explore Het Nariya's interactive 3D virtual office environment using mouse, keyboard, and scroll-driven navigation.",
-};
-
 export const NOT_FOUND_ROUTE = {
   title: "Page Not Found | Het Nariya",
   description:
@@ -87,8 +95,12 @@ export function normalizePath(pathname) {
 export function getRouteMeta(pathname) {
   const normalized = normalizePath(pathname);
 
-  if (normalized === OFFICE_ROUTE.path) {
-    return OFFICE_ROUTE;
+  if (normalized === "/") {
+    return HOME_OFFICE_ROUTE;
+  }
+
+  if (normalized === OFFICE_ALIAS_ROUTE.path) {
+    return OFFICE_ALIAS_ROUTE;
   }
 
   const exactMatch = ROUTES.find((route) => route.path === normalized);

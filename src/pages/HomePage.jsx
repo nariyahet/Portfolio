@@ -3,7 +3,7 @@ import { ROUTES } from "../config/routes";
 import { Link } from "../context/RouterContext";
 import "../styles/sections.css";
 
-const exploreRoutes = ROUTES.filter((route) => route.path !== "/");
+const exploreRoutes = ROUTES.filter((route) => route.path !== "/portfolio");
 
 function HomePage() {
   return (

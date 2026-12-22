@@ -5,7 +5,7 @@ export const OFFICE_ZONES = [
     captionTitle: "Office Entrance",
     captionText:
       "Main street, crosswalk, guard booth, and automated security gate. Approach or press E to toggle the gate.",
-    portfolioPath: "/",
+    portfolioPath: "/portfolio",
     panelId: null,
     scrollAt: 0.0,
     cameraPos: [5.5, 14.5, 31.0],

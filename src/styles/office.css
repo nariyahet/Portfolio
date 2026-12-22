@@ -163,13 +163,28 @@
 }
 
 .office-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid rgba(124, 140, 255, 0.5);
   background: rgba(124, 140, 255, 0.24);
   color: #ffffff;
+  text-decoration: none;
   cursor: pointer;
   transition:
     background 0.2s ease,
     border-color 0.2s ease;
+}
+
+.office-portfolio-btn {
+  border-color: rgba(167, 139, 250, 0.6);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.36), rgba(124, 58, 237, 0.36));
+  color: #eef2ff;
+}
+
+.office-portfolio-btn:hover {
+  border-color: rgba(196, 181, 253, 0.85);
+  color: #ffffff;
 }
 
 .office-chip-btn.is-active {
@@ -743,7 +758,7 @@
 
   .office-zones-panel {
     width: 100%;
-    max-height: none;
+    max-height: 100%;
     padding: 10px;
   }
 
@@ -814,6 +829,71 @@
     transform: none;
     margin: 0 auto;
     max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .office-hud {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .office-topbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .office-status-group {
+    gap: 5px;
+  }
+
+  .office-mode-pill,
+  .office-quality-pill,
+  .office-chip-btn {
+    padding: 4px 8px;
+    font-size: 0.67rem;
+  }
+
+  .office-zones-panel {
+    padding: 7px 9px;
+  }
+
+  .office-zones-header {
+    margin-bottom: 6px;
+  }
+
+  .office-zone-btn {
+    padding: 5px 8px;
+    font-size: 0.7rem;
+  }
+
+  .office-scrubber-wrap {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+
+  .office-hud-bottom {
+    gap: 6px;
+  }
+
+  .office-caption-card {
+    padding: 9px 11px;
+  }
+
+  .office-caption-card strong {
+    font-size: 0.88rem;
+  }
+
+  .office-caption-card p {
+    margin-bottom: 2px;
+    font-size: 0.74rem;
+    line-height: 1.4;
+  }
+
+  .office-btn {
+    min-height: 34px;
+    padding: 0 11px;
+    font-size: 0.74rem;
   }
 }
 

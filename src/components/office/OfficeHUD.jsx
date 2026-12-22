@@ -149,6 +149,10 @@ function OfficeHUD({
           <span className="office-quality-pill">
             Quality: {hudState.qualityTier}
           </span>
+
+          <Link to="/portfolio" className="office-chip-btn office-portfolio-btn">
+            View 2D Portfolio
+          </Link>
         </div>
       </div>
 
@@ -407,7 +411,9 @@ function OfficeHUD({
               </button>
             )}
             <Link to={activeZone.portfolioPath} className="office-caption-link">
-              Open {activeZone.label} Page ↗
+              {activeZone.id === "entrance"
+                ? "Open 2D Portfolio ↗"
+                : `Open ${activeZone.label} Page ↗`}
             </Link>
           </div>
         </div>

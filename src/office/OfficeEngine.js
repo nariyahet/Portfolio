@@ -184,6 +184,9 @@ export class OfficeEngine {
     // Initial synchronous frame + state sync
     this.renderer.render(this.scene, this.camera);
     this.emitState(true);
+    if (this.callbacks.onReady) {
+      this.callbacks.onReady();
+    }
 
     this.lastFrameTime = performance.now();
     this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));

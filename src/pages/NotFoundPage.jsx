@@ -16,7 +16,10 @@ function NotFoundPage() {
 
             <div className="not-found-actions">
               <Link to="/" className="hero-btn primary-btn">
-                Back to Home
+                Explore 3D Office
+              </Link>
+              <Link to="/portfolio" className="hero-btn secondary-btn">
+                View 2D Portfolio
               </Link>
               <Link to="/projects" className="hero-btn secondary-btn">
                 View Projects

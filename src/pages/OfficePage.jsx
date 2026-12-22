@@ -11,6 +11,7 @@ function OfficePage() {
   const { navigate } = useRouter();
 
   const [webglFailed, setWebglFailed] = useState(false);
+  const [isSceneReady, setIsSceneReady] = useState(false);
   const [hudState, setHudState] = useState({
     zoneIndex: 0,
     mode: "scroll",
@@ -30,7 +31,7 @@ function OfficePage() {
   });
 
   const handleExit = useCallback(() => {
-    navigate("/");
+    navigate("/portfolio");
   }, [navigate]);
 
   useEffect(() => {
@@ -46,7 +47,11 @@ function OfficePage() {
 
     const engine = new OfficeEngine(container, {
       onStateChange: (nextState) => setHudState(nextState),
-      onWebGLError: () => setWebglFailed(true),
+      onReady: () => setIsSceneReady(true),
+      onWebGLError: () => {
+        setIsSceneReady(true);
+        setWebglFailed(true);
+      },
       onEscape: () => {
         if (engineRef.current?.paused) {
           engineRef.current.setPaused(false);
@@ -135,6 +140,17 @@ function OfficePage() {
         ref={containerRef}
         aria-hidden={webglFailed}
       />
+
+      {!isSceneReady && !webglFailed && (
+        <div
+          className="office-loading office-loading-overlay"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="office-loading-spinner" aria-hidden="true" />
+          <span>Preparing your interactive office...</span>
+        </div>
+      )}
 
       {webglFailed ? (
         <OfficeFallback onExit={handleExit} />

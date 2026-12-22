@@ -70,8 +70,8 @@ function Hero() {
               Download Resume
             </a>
 
-            <Link to="/office" className="btn btn-office">
-              Explore 3D World
+            <Link to="/" className="btn btn-office">
+              Explore 3D Office
             </Link>
           </div>
 

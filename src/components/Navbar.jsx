@@ -36,7 +36,7 @@ function Navbar() {
     <header className="site-header">
       <nav className="navbar-container" aria-label="Main navigation">
         <Link
-          to="/"
+          to="/portfolio"
           className="navbar-logo"
           onClick={() => setOpen(false)}
         >
@@ -46,8 +46,8 @@ function Navbar() {
         <ul className={`navbar-links ${open ? "open" : ""}`}>
           {ROUTES.map((route) => {
             const isActive =
-              route.path === "/"
-                ? currentPath === "/"
+              route.path === "/portfolio"
+                ? currentPath === "/portfolio"
                 : currentPath === route.path ||
                   currentPath.startsWith(`${route.path}/`);
 
@@ -64,15 +64,31 @@ function Navbar() {
               </li>
             );
           })}
+
+          <li className="navbar-office-mobile">
+            <Link to="/" onClick={() => setOpen(false)}>
+              Explore 3D Office
+            </Link>
+          </li>
         </ul>
 
-        <Link
-          to="/contact"
-          className="navbar-cta"
-          onClick={() => setOpen(false)}
-        >
-          Let's Talk
-        </Link>
+        <div className="navbar-actions">
+          <Link
+            to="/"
+            className="navbar-office-btn"
+            onClick={() => setOpen(false)}
+          >
+            Explore 3D Office
+          </Link>
+
+          <Link
+            to="/contact"
+            className="navbar-cta"
+            onClick={() => setOpen(false)}
+          >
+            Let's Talk
+          </Link>
+        </div>
 
         <button
           type="button"

@@ -20,7 +20,7 @@ const ThreeBackground = lazy(() => import("./components/ThreeBackground"));
 const OfficePage = lazy(() => import("./pages/OfficePage"));
 
 const PAGE_MAP = {
-  "/": HomePage,
+  "/portfolio": HomePage,
   "/about": AboutPage,
   "/skills": SkillsPage,
   "/projects": ProjectsPage,
@@ -49,15 +49,16 @@ function AppRoutes() {
 
 function AppShell() {
   const { currentPath } = useRouter();
-  const isOfficeRoute = currentPath === "/office";
+  const isOfficeRoute = currentPath === "/" || currentPath === "/office";
 
   if (isOfficeRoute) {
     return (
       <main className="office-shell">
         <Suspense
           fallback={
-            <div className="office-loading" role="status">
-              Loading 3D Office...
+            <div className="office-loading" role="status" aria-live="polite">
+              <span className="office-loading-spinner" aria-hidden="true" />
+              <span>Preparing your interactive office...</span>
             </div>
           }
         >
