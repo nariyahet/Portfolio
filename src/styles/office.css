@@ -984,3 +984,12 @@
   font-size: 0.76rem;
   font-weight: 600;
 }
+
+.office-hud button:focus-visible,
+.office-hud a:focus-visible,
+.office-hud input:focus-visible,
+.office-fallback button:focus-visible,
+.office-fallback a:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}

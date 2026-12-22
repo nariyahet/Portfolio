@@ -129,6 +129,7 @@ function OfficeHUD({
           <button
             type="button"
             className={`office-chip-btn ${hudState.gateOpen ? "is-active" : ""}`}
+            aria-pressed={hudState.gateOpen}
             onClick={onToggleGate}
           >
             {hudState.gateOpen ? "Gate: Open" : "Open Gate"}
@@ -139,6 +140,7 @@ function OfficeHUD({
             className={`office-chip-btn ${
               hudState.receptionOpen || hudState.nearReception ? "is-active" : ""
             }`}
+            aria-pressed={hudState.receptionOpen}
             onClick={() => onToggleReception(!hudState.receptionOpen)}
           >
             {hudState.receptionOpen ? "Close Reception" : "Reception Desk"}
@@ -248,6 +250,7 @@ function OfficeHUD({
         <div
           className="office-interaction-card office-hud-input-guard"
           role="dialog"
+          aria-modal="true"
           aria-label="Reception Desk Assistance"
         >
           <div className="office-interaction-header">
@@ -301,6 +304,7 @@ function OfficeHUD({
         <div
           className="office-interaction-card office-project-modal office-hud-input-guard"
           role="dialog"
+          aria-modal="true"
           aria-label={`${selectedProject.title} kiosk preview`}
         >
           <div className="office-interaction-header">
@@ -456,6 +460,7 @@ function OfficeHUD({
           <button
             type="button"
             className="office-btn office-btn-secondary"
+            aria-pressed={hudState.paused}
             onClick={onTogglePause}
           >
             {hudState.paused ? "Resume" : "Pause"}

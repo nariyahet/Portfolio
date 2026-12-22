@@ -88,8 +88,8 @@ export function buildExteriorCampus(scene, ctx, quality) {
   addBox(18.4, 0.45, 10.4, 22, 9.4, -26, mats.wallTrim, false, false);
   addBox(16.2, 6.6, 10.1, 22, 4.7, -26, mats.buildingWindow, false, false);
 
-  // Front entrance walkway leading to gate & lobby
-  addBox(5.6, 0.16, 4.6, 0, 0.08, 13.8, mats.walkwayTile, false, true);
+  // Front entrance walkway leading to gate & lobby (sits cleanly above sidewalk without z-fighting interior floor)
+  addBox(5.6, 0.16, 3.2, 0, 0.085, 15.2, mats.walkwayTile, false, true);
 
   // Perimeter low walls & gate pillars
   addBox(0.5, 1.5, 30, -14, 0.75, -1, mats.exteriorWall);
@@ -202,14 +202,14 @@ export function buildExteriorCampus(scene, ctx, quality) {
   rightGatePivot.add(rightLeaf, rightInset);
   gateGroup.add(leftGatePivot, rightGatePivot);
 
-  // Parking bay (right exterior of compound)
-  addBox(8.5, 0.08, 17, 18.5, 0.04, 2, mats.asphalt, false, true);
+  // Parking bay (right exterior of compound, elevated cleanly above lawn to prevent z-fighting)
+  addBox(8.5, 0.08, 17, 18.5, 0.055, 2, mats.asphalt, false, true);
   const pLineGeo = track(new THREE.PlaneGeometry(4.8, 0.14));
   const pLineOffsets = [-4.5, -0.5, 3.5, 7.5];
   pLineOffsets.forEach((z) => {
     const line = new THREE.Mesh(pLineGeo, mats.parkingLine);
     line.rotation.x = -Math.PI / 2;
-    line.position.set(18.5, 0.09, z);
+    line.position.set(18.5, 0.098, z);
     scene.add(line);
   });
 
@@ -223,7 +223,7 @@ export function buildExteriorCampus(scene, ctx, quality) {
 
   carColors.forEach((color, idx) => {
     const carGroup = new THREE.Group();
-    carGroup.position.set(18.6, 0.08, carZ[idx]);
+    carGroup.position.set(18.6, 0.096, carZ[idx]);
 
     const bodyMat = track(
       new THREE.MeshStandardMaterial({

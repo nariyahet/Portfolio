@@ -14,6 +14,7 @@ function OfficeInfoModal({ panelId, onClose }) {
     <div
       className="office-interaction-card office-info-modal office-hud-input-guard"
       role="dialog"
+      aria-modal="true"
       aria-label={`${panelId} portfolio details`}
     >
       {panelId === "about" && (

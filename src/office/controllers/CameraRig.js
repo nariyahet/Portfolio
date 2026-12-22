@@ -20,6 +20,7 @@ export class CameraRig {
 
     // Blend factor from free-roam camera back onto scroll spline (0..1)
     this.splineBlend = 1;
+    this.scrollZoomScale = 1;
 
     this.controls = new OrbitControls(camera, domElement);
     this.controls.enableDamping = !quality.prefersReducedMotion;
@@ -45,6 +46,7 @@ export class CameraRig {
     this.forwardVec = new THREE.Vector3();
     this.rightVec = new THREE.Vector3();
     this.moveDelta = new THREE.Vector3();
+    this.zoomOffsetVec = new THREE.Vector3();
 
     this.handleControlsStart = () => {
       if (this.mode !== "free") {
@@ -102,15 +104,24 @@ export class CameraRig {
   }
 
   zoomBy(delta) {
-    const offset = this.camera.position.clone().sub(this.controls.target);
-    const currentDist = offset.length();
+    if (this.mode === "scroll") {
+      this.scrollZoomScale = clamp(
+        this.scrollZoomScale + delta * 0.04,
+        0.68,
+        1.4,
+      );
+      return;
+    }
+
+    this.zoomOffsetVec.copy(this.camera.position).sub(this.controls.target);
+    const currentDist = this.zoomOffsetVec.length();
     const nextDist = clamp(
       currentDist + delta,
       this.controls.minDistance,
       this.controls.maxDistance,
     );
-    offset.setLength(nextDist);
-    this.camera.position.copy(this.controls.target).add(offset);
+    this.zoomOffsetVec.setLength(nextDist);
+    this.camera.position.copy(this.controls.target).add(this.zoomOffsetVec);
   }
 
   moveHorizontal(inputForward, inputRight, deltaSeconds) {
@@ -186,6 +197,14 @@ export class CameraRig {
       const u = clamp(this.currentProgress, 0, 1);
       this.cameraCurve.getPointAt(u, this.desiredPos);
       this.lookAtCurve.getPointAt(u, this.desiredLookAt);
+
+      if (Math.abs(this.scrollZoomScale - 1) > 0.005) {
+        this.zoomOffsetVec
+          .copy(this.desiredPos)
+          .sub(this.desiredLookAt)
+          .multiplyScalar(this.scrollZoomScale);
+        this.desiredPos.copy(this.desiredLookAt).add(this.zoomOffsetVec);
+      }
 
       const blendStep = this.quality.prefersReducedMotion
         ? 1

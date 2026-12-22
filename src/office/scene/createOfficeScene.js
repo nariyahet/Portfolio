@@ -114,6 +114,11 @@ export function createOfficeScene(quality) {
   ];
 
   const dispose = () => {
+    scene.traverse((child) => {
+      if (child.isInstancedMesh && typeof child.dispose === "function") {
+        child.dispose();
+      }
+    });
     matCtx.dispose();
     scene.clear();
   };

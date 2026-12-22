@@ -11,6 +11,7 @@ export class InteractionManager {
     this.pointer = new THREE.Vector2();
     this.downPos = { x: 0, y: 0 };
     this.isPointerDragging = false;
+    this.lastHoverCheckTime = 0;
 
     this.handlePointerDown = (event) => {
       this.downPos.x = event.clientX;
@@ -19,7 +20,9 @@ export class InteractionManager {
     };
 
     this.handlePointerMove = (event) => {
-      if (event.target !== this.domElement) return;
+      if (event.target !== this.domElement || event.pointerType === "touch") {
+        return;
+      }
       if (event.buttons > 0) {
         const dx = event.clientX - this.downPos.x;
         const dy = event.clientY - this.downPos.y;
@@ -29,6 +32,11 @@ export class InteractionManager {
           return;
         }
       }
+      const now = performance.now();
+      if (now - this.lastHoverCheckTime < 32) {
+        return;
+      }
+      this.lastHoverCheckTime = now;
       const hit = this.pickObject(event);
       this.domElement.style.cursor = hit ? "pointer" : "grab";
     };

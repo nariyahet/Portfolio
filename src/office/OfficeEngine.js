@@ -119,6 +119,10 @@ export class OfficeEngine {
           this.setReceptionOpen(false);
           return true;
         }
+        if (this.tourStatus === "running") {
+          this.pauseGuidedTour();
+          return true;
+        }
         if (this.callbacks.onEscape && this.paused) {
           this.callbacks.onEscape();
           return true;
@@ -143,10 +147,24 @@ export class OfficeEngine {
       const nextH = this.container.clientHeight || window.innerHeight;
       if (nextW === 0 || nextH === 0) return;
 
+      this.renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, this.quality.maxPixelRatio),
+      );
       this.camera.aspect = nextW / nextH;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(nextW, nextH);
       this.renderer.render(this.scene, this.camera);
+    };
+
+    this.handleContextLost = (event) => {
+      event.preventDefault();
+      if (this.animationFrameId) {
+        cancelAnimationFrame(this.animationFrameId);
+        this.animationFrameId = null;
+      }
+      if (this.callbacks.onWebGLError && !this.disposed) {
+        this.callbacks.onWebGLError(new Error("WebGL context lost"));
+      }
     };
 
     this.handleVisibilityChange = () => {
@@ -156,6 +174,10 @@ export class OfficeEngine {
       }
     };
 
+    this.renderer.domElement.addEventListener(
+      "webglcontextlost",
+      this.handleContextLost,
+    );
     window.addEventListener("resize", this.handleResize, { passive: true });
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
 
@@ -694,6 +716,12 @@ export class OfficeEngine {
       cancelAnimationFrame(this.animationFrameId);
     }
 
+    if (this.renderer?.domElement && this.handleContextLost) {
+      this.renderer.domElement.removeEventListener(
+        "webglcontextlost",
+        this.handleContextLost,
+      );
+    }
     window.removeEventListener("resize", this.handleResize);
     document.removeEventListener("visibilitychange", this.handleVisibilityChange);
 
@@ -704,6 +732,7 @@ export class OfficeEngine {
     if (this.disposeScene) this.disposeScene();
 
     if (this.renderer) {
+      this.renderer.renderLists?.dispose?.();
       this.renderer.dispose();
       if (this.renderer.domElement.parentNode === this.container) {
         this.container.removeChild(this.renderer.domElement);
