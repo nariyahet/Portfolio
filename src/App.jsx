@@ -18,6 +18,7 @@ import { getProjectBySlug } from "./data/projects";
 
 const ThreeBackground = lazy(() => import("./components/ThreeBackground"));
 const OfficePage = lazy(() => import("./pages/OfficePage"));
+const HeadquartersPage = lazy(() => import("./pages/HeadquartersPage"));
 
 const PAGE_MAP = {
   "/portfolio": HomePage,
@@ -49,9 +50,25 @@ function AppRoutes() {
 
 function AppShell() {
   const { currentPath } = useRouter();
-  const isOfficeRoute = currentPath === "/" || currentPath === "/office";
 
-  if (isOfficeRoute) {
+  if (currentPath === "/") {
+    return (
+      <main className="office-shell">
+        <Suspense
+          fallback={
+            <div className="office-loading" role="status" aria-live="polite">
+              <span className="office-loading-spinner" aria-hidden="true" />
+              <span>Preparing Corporate Headquarters exterior...</span>
+            </div>
+          }
+        >
+          <HeadquartersPage />
+        </Suspense>
+      </main>
+    );
+  }
+
+  if (currentPath === "/office") {
     return (
       <main className="office-shell">
         <Suspense
