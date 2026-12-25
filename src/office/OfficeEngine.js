@@ -486,17 +486,19 @@ export class OfficeEngine {
       }
     }
 
-    // Subtle zone marker + project kiosk highlights
-    const pulse = this.quality.prefersReducedMotion
-      ? 1
-      : 1 + Math.sin(timestamp * 0.004) * 0.08;
+    // Project kiosk highlights (and optional zone markers when present)
+    if (this.zoneMarkers?.length > 0) {
+      const pulse = this.quality.prefersReducedMotion
+        ? 1
+        : 1 + Math.sin(timestamp * 0.004) * 0.08;
 
-    this.zoneMarkers.forEach((marker, index) => {
-      const isActive = index === activeIndex;
-      marker.ring.scale.setScalar(isActive ? pulse * 1.18 : 1);
-      marker.ringMat.opacity = isActive ? 0.92 : 0.42;
-      marker.discMat.emissiveIntensity = isActive ? 0.92 : 0.35;
-    });
+      this.zoneMarkers.forEach((marker, index) => {
+        const isActive = index === activeIndex;
+        marker.ring.scale.setScalar(isActive ? pulse * 1.18 : 1);
+        marker.ringMat.opacity = isActive ? 0.92 : 0.42;
+        marker.discMat.emissiveIntensity = isActive ? 0.92 : 0.35;
+      });
+    }
 
     this.interior.projectKiosks.forEach((kiosk) => {
       const isSelected = kiosk.slug === this.selectedProjectSlug;
