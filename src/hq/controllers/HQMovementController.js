@@ -48,6 +48,7 @@ export class HQMovementController {
     this.pressedKeys = new Set();
     this.virtualMove = { forward: 0, right: 0 };
     this.autoWalkTarget = null;
+    this.autoWalkQueue = [];
     this.speed = 0;
 
     this.forwardVec = new THREE.Vector3();
@@ -86,6 +87,7 @@ export class HQMovementController {
       if (MOVE_KEYS.has(event.code)) {
         event.preventDefault();
         this.autoWalkTarget = null;
+        this.autoWalkQueue = [];
         this.pressedKeys.add(event.code);
       }
     };
@@ -107,12 +109,20 @@ export class HQMovementController {
 
   setVirtualInput(forward, right) {
     this.autoWalkTarget = null;
+    this.autoWalkQueue = [];
     this.virtualMove.forward = forward;
     this.virtualMove.right = right;
   }
 
   walkToPoint(x, z) {
+    this.autoWalkQueue = [];
     this.autoWalkTarget = { x, z };
+  }
+
+  walkPath(points) {
+    if (!Array.isArray(points) || points.length === 0) return;
+    this.autoWalkQueue = points.slice(1);
+    this.autoWalkTarget = { ...points[0] };
   }
 
   update(dt, elapsed, reducedMotion) {
@@ -161,9 +171,13 @@ export class HQMovementController {
       const dx = this.autoWalkTarget.x - pos.x;
       const dz = this.autoWalkTarget.z - pos.z;
       const dist = Math.hypot(dx, dz);
-      if (dist < 0.2) {
-        this.autoWalkTarget = null;
-        this.speed = 0;
+      if (dist < 0.24) {
+        if (this.autoWalkQueue.length > 0) {
+          this.autoWalkTarget = this.autoWalkQueue.shift();
+        } else {
+          this.autoWalkTarget = null;
+          this.speed = 0;
+        }
       } else {
         const walkSpeed = reducedMotion ? 5.0 : 5.8;
         const step = Math.min(dist, walkSpeed * dt);
@@ -178,6 +192,7 @@ export class HQMovementController {
         this.speed = Math.hypot(adx, adz) / Math.max(dt, 0.001);
         if (Math.hypot(adx, adz) < 0.002 && step > 0.01) {
           this.autoWalkTarget = null;
+          this.autoWalkQueue = [];
         }
         const desiredYaw = Math.atan2(dx, dz);
         this.visitor.root.rotation.y = lerpAngle(

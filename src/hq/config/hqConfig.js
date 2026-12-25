@@ -21,17 +21,22 @@ export const HQ_CONFIG = {
     height: 4.6,
     lookAtHeight: 1.55,
   },
+  lobbyFollowOffset: {
+    distance: 5.2,
+    height: 2.35,
+    lookAtHeight: 1.35,
+  },
   worldBounds: {
     minX: -22,
     maxX: 22,
-    minZ: 1.6,
+    minZ: -9.5,
     maxZ: 25.5,
     radius: 0.48,
   },
 };
 
 export const HQ_FLOOR_DIRECTORY = [
-  { floor: 1, title: "Grand Reception Atrium", status: "Phase 2" },
+  { floor: 1, title: "Grand Reception Atrium", status: "Active Lobby" },
   { floor: 2, title: "Company Overview", status: "Phase 4" },
   { floor: 3, title: "Technology Lab", status: "Phase 4" },
   { floor: 4, title: "Digital Services Studio", status: "Phase 4" },

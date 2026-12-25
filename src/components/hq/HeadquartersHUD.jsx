@@ -5,16 +5,22 @@ function HeadquartersHUD({
   onSetViewMode,
   onWalkToEntrance,
   onEnterBuilding,
+  onWalkToElevator,
+  onToggleReceptionDialog,
   onToggleDoors,
   onTriggerInteract,
   onVirtualMove,
   onZoom,
 }) {
-  const locationLabel = hudState.insideVestibule
-    ? "Ground Atrium Threshold (Phase 1)"
-    : hudState.nearEntrance
-      ? "Main Entrance Portal"
-      : "HQ Exterior Plaza";
+  const locationLabel = hudState.inElevatorAlcove
+    ? "Floor 1 · Elevator Bank Alcove"
+    : hudState.nearReception
+      ? "Floor 1 · Reception Counter"
+      : hudState.insideVestibule
+        ? "Floor 1 · Grand Reception Lobby"
+        : hudState.nearEntrance
+          ? "Main Entrance Portal"
+          : "HQ Exterior Plaza";
 
   const bindTouchDir = (f, r) => ({
     onPointerDown: (e) => {
@@ -32,7 +38,7 @@ function HeadquartersHUD({
         <div className="hq-brand">
           <span className="hq-brand-dot" aria-hidden="true" />
           <strong>HETNARIYA.DEV</strong>
-          <span className="hq-brand-sub">10-Floor HQ · Floor 1 Exterior</span>
+          <span className="hq-brand-sub">10-Floor HQ · Floor 1 Reception</span>
         </div>
 
         <div className="hq-status-group">
@@ -54,11 +60,41 @@ function HeadquartersHUD({
 
           <button
             type="button"
-            className="hq-chip-btn is-accent"
-            onClick={hudState.nearEntrance ? onEnterBuilding : onWalkToEntrance}
+            className={`hq-chip-btn ${hudState.viewMode === "lobby" ? "is-active" : ""}`}
+            onClick={() => onSetViewMode("lobby")}
           >
-            {hudState.nearEntrance ? "Enter Vestibule" : "Walk to Entrance"}
+            Lobby View
           </button>
+
+          <button
+            type="button"
+            className="hq-chip-btn is-accent"
+            onClick={
+              hudState.insideVestibule
+                ? onWalkToElevator
+                : hudState.nearEntrance
+                  ? onEnterBuilding
+                  : onWalkToEntrance
+            }
+          >
+            {hudState.insideVestibule
+              ? "Elevator Alcove"
+              : hudState.nearEntrance
+                ? "Enter Reception Lobby"
+                : "Walk to Entrance"}
+          </button>
+
+          {hudState.insideVestibule && (
+            <button
+              type="button"
+              className={`hq-chip-btn ${hudState.receptionDialogOpen ? "is-active" : ""}`}
+              onClick={() =>
+                onToggleReceptionDialog(!hudState.receptionDialogOpen)
+              }
+            >
+              {hudState.receptionDialogOpen ? "Close Reception" : "Reception Desk"}
+            </button>
+          )}
 
           <button
             type="button"
@@ -83,7 +119,7 @@ function HeadquartersHUD({
         </div>
       </div>
 
-      {hudState.activeHint && (
+      {hudState.activeHint && !hudState.receptionDialogOpen && (
         <div className="hq-hud-middle">
           <button
             type="button"
@@ -99,16 +135,74 @@ function HeadquartersHUD({
         </div>
       )}
 
+      {hudState.receptionDialogOpen && (
+        <div
+          className="hq-dialog-card hq-hud-input-guard"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Floor 1 Reception Desk"
+        >
+          <div className="hq-dialog-header">
+            <div>
+              <span className="hq-dialog-eyebrow">FLOOR 1 · RECEPTION DESK</span>
+              <h2>Welcome to Het Nariya Headquarters. How may I assist you?</h2>
+            </div>
+            <button
+              type="button"
+              className="hq-dialog-close"
+              onClick={() => onToggleReceptionDialog(false)}
+              aria-label="Close reception dialog"
+            >
+              ×
+            </button>
+          </div>
+
+          <p className="hq-dialog-copy">
+            Feel free to explore the Floor 1 luxury waiting lounges or inspect
+            the rear Elevator Bank Alcove (interactive 10-floor elevator access
+            is scheduled for Phase 3).
+          </p>
+
+          <div className="hq-dialog-actions">
+            <button
+              type="button"
+              className="hq-dialog-btn is-primary"
+              onClick={onWalkToElevator}
+            >
+              Walk to Elevator Bank Alcove →
+            </button>
+            <Link to="/office" className="hq-dialog-btn">
+              Visit Direct Floor 5 Office (/office) →
+            </Link>
+            <Link to="/portfolio" className="hq-dialog-btn">
+              Open Traditional 2D Portfolio →
+            </Link>
+            <button
+              type="button"
+              className="hq-dialog-btn"
+              onClick={() => onToggleReceptionDialog(false)}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="hq-hud-bottom">
         <div className="hq-caption-card">
           <div className="hq-caption-meta">{locationLabel}</div>
-          <strong>Corporate Headquarters — Ground Plaza</strong>
+          <strong>
+            {hudState.insideVestibule
+              ? "Floor 1 — Grand Reception Lobby"
+              : "Corporate Headquarters — Ground Plaza"}
+          </strong>
           <p>
-            Explore the 10-story Titanium Graphite headquarters exterior, walk up
-            to the automated glass doors, and step into the atrium threshold.
+            {hudState.insideVestibule
+              ? "Speak with the Receptionist (E), explore the waiting lounges, or walk past the side aisles to inspect the Elevator Alcove."
+              : "Explore the 10-story Titanium Graphite headquarters exterior, walk through the automated glass doors, and step into Floor 1 Reception."}
           </p>
           <span className="hq-controls-hint">
-            WASD / Arrows walk · Drag orbit · Wheel zoom · E open doors · Esc overview
+            WASD / Arrows walk · Drag orbit · Wheel zoom · E interact · Esc overview
           </span>
         </div>
 

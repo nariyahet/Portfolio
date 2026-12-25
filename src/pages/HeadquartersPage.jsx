@@ -19,9 +19,12 @@ function HeadquartersPage() {
     doorsOpen: false,
     nearEntrance: false,
     insideVestibule: false,
+    nearReception: false,
+    inElevatorAlcove: false,
     visitorPos: { x: HQ_CONFIG.visitorSpawn.x, z: HQ_CONFIG.visitorSpawn.z },
     activeHint: null,
     infoModalOpen: false,
+    receptionDialogOpen: false,
   });
 
   const handleExitToPortfolio = useCallback(() => {
@@ -67,6 +70,14 @@ function HeadquartersPage() {
 
   const handleEnterBuilding = useCallback(() => {
     engineRef.current?.enterBuilding();
+  }, []);
+
+  const handleWalkToElevator = useCallback(() => {
+    engineRef.current?.walkToElevatorAlcove();
+  }, []);
+
+  const handleToggleReceptionDialog = useCallback((open) => {
+    engineRef.current?.setReceptionDialogOpen(open);
   }, []);
 
   const handleToggleDoors = useCallback(() => {
@@ -115,6 +126,8 @@ function HeadquartersPage() {
           onSetViewMode={handleSetViewMode}
           onWalkToEntrance={handleWalkToEntrance}
           onEnterBuilding={handleEnterBuilding}
+          onWalkToElevator={handleWalkToElevator}
+          onToggleReceptionDialog={handleToggleReceptionDialog}
           onToggleDoors={handleToggleDoors}
           onTriggerInteract={handleTriggerInteract}
           onVirtualMove={handleVirtualMove}

@@ -38,8 +38,6 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   addStaticBox(52, 0.14, 48, 0, 0.01, 6, mats.sidewalk, false, true);
   // Polished Ice Silver central approach runway leading into entrance
   addStaticBox(8.6, 0.06, 20.5, 0, 0.06, 15.8, mats.walkwayTile, false, true);
-  // Recessed Porcelain interior vestibule threshold floor (behind entrance doors z = 1.4..6.0)
-  addStaticBox(21.4, 0.08, 4.9, 0, 0.06, 3.6, mats.interiorFloor, false, true);
 
   // Foreground multi-lane street + crosswalk
   addStaticBox(120, 0.06, 9.6, 0, 0.01, 31.2, mats.asphalt, false, true);
@@ -92,27 +90,10 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   addStaticBox(4.8, 1.2, 0.56, 0, 3.8, 6, mats.graphite);
   addStaticBox(4.9, 0.14, 0.64, 0, 3.22, 6, mats.titanium);
 
-  // Ground floor side & rear walls + interior vestibule partition (Phase 1 enclosed lobby)
+  // Ground floor side & rear walls (housing the full 22m x 16m Grand Reception Lobby)
   addStaticBox(0.55, floor1H, D, -W / 2 + 0.27, floor1H / 2, cz, mats.graphite);
   addStaticBox(0.55, floor1H, D, W / 2 - 0.27, floor1H / 2, cz, mats.graphite);
   addStaticBox(W, floor1H, 0.55, 0, floor1H / 2, cz - D / 2 + 0.27, mats.graphite);
-
-  // Clean Titanium Graphite vestibule backdrop at z = 1.4 inside atrium (before Phase 2 reception is added)
-  addStaticBox(W - 1.2, 3.6, 0.3, 0, 1.8, 1.4, mats.graphiteMatte);
-  const vestibuleTex = createSignTexture(
-    "HETNARIYA.DEV",
-    "ATRIUM ACCESS · RECEPTION OPENING PHASE 2",
-    "#30343b",
-    "#dce1e5",
-    "#89939d",
-  );
-  const vestibuleMat = track(new THREE.MeshBasicMaterial({ map: vestibuleTex }));
-  const vestibuleBoard = new THREE.Mesh(
-    track(new THREE.PlaneGeometry(6.8, 1.7)),
-    vestibuleMat,
-  );
-  vestibuleBoard.position.set(0, 1.95, 1.58);
-  scene.add(vestibuleBoard);
 
   // Upper 9 Floors (Floors 2..10): Architectural core + tinted curtain-wall shell
   const coreMat = track(
@@ -421,10 +402,6 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     // Ground floor left/right front facade walls (leaving x in [-2.2, +2.2] entrance portal)
     collisionSystem.addBox(-11.4, -2.2, 5.4, 6.5, "facade-left");
     collisionSystem.addBox(2.2, 11.4, 5.4, 6.5, "facade-right");
-    // Side walls & Phase 1 interior vestibule wall (z <= 1.75)
-    collisionSystem.addBox(-11.4, -10.4, 1.2, 6.4, "side-left");
-    collisionSystem.addBox(10.4, 11.4, 1.2, 6.4, "side-right");
-    collisionSystem.addBox(-11.4, 11.4, -10.5, 1.78, "vestibule-wall");
     // Canopy front pillars
     collisionSystem.addBox(-4.45, -3.75, 8.8, 9.5, "canopy-pillar-left");
     collisionSystem.addBox(3.75, 4.45, 8.8, 9.5, "canopy-pillar-right");

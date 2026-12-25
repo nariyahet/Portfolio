@@ -3,6 +3,7 @@ import { createOfficeMaterials } from "../../office/scene/materials";
 import { HQ_CONFIG } from "../config/hqConfig";
 import { HQCollisionSystem } from "../controllers/HQCollisionSystem";
 import { buildBuildingExterior } from "./buildBuildingExterior";
+import { buildFloor1Lobby } from "./buildFloor1Lobby";
 import { createVisitorAvatar } from "./createVisitorAvatar";
 
 export function createHQScene(quality) {
@@ -40,6 +41,7 @@ export function createHQScene(quality) {
 
   const collisionSystem = new HQCollisionSystem(HQ_CONFIG.worldBounds);
   const exterior = buildBuildingExterior(scene, matCtx, quality, collisionSystem);
+  const lobby = buildFloor1Lobby(scene, matCtx, quality, collisionSystem);
   const visitor = createVisitorAvatar(scene, matCtx, quality, HQ_CONFIG.visitorSpawn);
 
   const dispose = () => {
@@ -55,6 +57,7 @@ export function createHQScene(quality) {
   return {
     scene,
     exterior,
+    lobby,
     visitor,
     collisionSystem,
     dispose,

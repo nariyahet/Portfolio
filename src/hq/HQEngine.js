@@ -21,6 +21,7 @@ export class HQEngine {
     this.prevVisitorZ = HQ_CONFIG.visitorSpawn.z;
     this.activeHint = null;
     this.infoModalOpen = false;
+    this.receptionDialogOpen = false;
 
     this.lastReportedState = {
       viewMode: "overview",
@@ -28,9 +29,12 @@ export class HQEngine {
       doorsOpen: false,
       nearEntrance: false,
       insideVestibule: false,
+      nearReception: false,
+      inElevatorAlcove: false,
       visitorPos: { x: HQ_CONFIG.visitorSpawn.x, z: HQ_CONFIG.visitorSpawn.z },
       activeHint: null,
       infoModalOpen: false,
+      receptionDialogOpen: false,
     };
 
     try {
@@ -64,6 +68,7 @@ export class HQEngine {
     const built = createHQScene(this.quality);
     this.scene = built.scene;
     this.exterior = built.exterior;
+    this.lobby = built.lobby;
     this.visitor = built.visitor;
     this.collisionSystem = built.collisionSystem;
     this.disposeScene = built.dispose;
@@ -82,6 +87,10 @@ export class HQEngine {
       cameraController: this.cameraController,
       onInteract: () => this.triggerInteract(),
       onEscape: () => {
+        if (this.receptionDialogOpen) {
+          this.setReceptionDialogOpen(false);
+          return true;
+        }
         if (this.infoModalOpen) {
           this.setInfoModalOpen(false);
           return true;
@@ -97,10 +106,12 @@ export class HQEngine {
     this.interactionManager = new InteractionManager(
       this.renderer.domElement,
       this.camera,
-      this.exterior.interactiveMeshes,
+      [...this.exterior.interactiveMeshes, ...this.lobby.interactiveMeshes],
       (payload) => {
         if (payload.interactionType === "entrance_door") {
           this.toggleDoors();
+        } else if (payload.interactionType === "receptionist") {
+          this.setReceptionDialogOpen(true);
         }
       },
     );
@@ -202,7 +213,38 @@ export class HQEngine {
     this.collisionSystem.setDoorsPassable(this.doorOpenAmount > 0.65);
 
     const insideVestibule = vp.z < 5.35 && Math.abs(vp.x) < 10.2;
-    if (nearDoor) {
+    const nearReception =
+      vp.z < 3.4 &&
+      vp.z > -3.2 &&
+      Math.abs(vp.x) < 4.4 &&
+      Math.hypot(vp.x, vp.z - -1.95) < 4.6;
+    const inElevatorAlcove = vp.z < -4.2 && Math.abs(vp.x) < 6.4;
+
+    // Update Receptionist idle breath, gaze tracking, and greeting wave
+    this.lobby?.receptionist?.updatePose(
+      elapsed,
+      dt,
+      vp,
+      nearReception || this.receptionDialogOpen,
+      reducedMotion,
+    );
+
+    const viewMode = this.cameraController.viewMode;
+    const isExteriorView = viewMode === "overview" || viewMode === "entrance";
+
+    if (nearReception && !isExteriorView) {
+      this.activeHint = {
+        id: "receptionist",
+        title: "Receptionist",
+        actionText: "Press E or Click to Greet · Floor 1 Reception",
+      };
+    } else if (inElevatorAlcove && !isExteriorView) {
+      this.activeHint = {
+        id: "elevator-alcove",
+        title: "Elevator Bank Alcove",
+        actionText: "Floors 1–10 Elevator Portal (Coming in Phase 3)",
+      };
+    } else if (nearDoor) {
       this.activeHint = {
         id: "entrance-doors",
         title: "Main Entrance Glass Doors",
@@ -211,11 +253,11 @@ export class HQEngine {
             ? "Press E to Close Doors · Walk inside to enter"
             : "Press E or Click to Open Entrance Doors",
       };
-    } else if (insideVestibule) {
+    } else if (insideVestibule && !isExteriorView) {
       this.activeHint = {
-        id: "vestibule",
-        title: "HQ Atrium Vestibule",
-        actionText: "Phase 1 Lobby Threshold — Phase 2 adds Grand Reception",
+        id: "lobby",
+        title: "Floor 1 — Grand Reception Lobby",
+        actionText: "Walk to Receptionist or Rear Elevator Alcove",
       };
     } else {
       this.activeHint = null;
@@ -232,6 +274,12 @@ export class HQEngine {
     const doorsOpen = this.doorOpenAmount > 0.45;
     const nearEntrance = Math.hypot(vp.x, vp.z - HQ_CONFIG.facadeFrontZ) < 4.6;
     const insideVestibule = vp.z < 5.35 && Math.abs(vp.x) < 10.2;
+    const nearReception =
+      vp.z < 3.4 &&
+      vp.z > -3.2 &&
+      Math.abs(vp.x) < 4.4 &&
+      Math.hypot(vp.x, vp.z - -1.95) < 4.6;
+    const inElevatorAlcove = vp.z < -4.2 && Math.abs(vp.x) < 6.4;
     const prev = this.lastReportedState;
 
     if (
@@ -240,7 +288,10 @@ export class HQEngine {
       prev.doorsOpen === doorsOpen &&
       prev.nearEntrance === nearEntrance &&
       prev.insideVestibule === insideVestibule &&
+      prev.nearReception === nearReception &&
+      prev.inElevatorAlcove === inElevatorAlcove &&
       prev.infoModalOpen === this.infoModalOpen &&
+      prev.receptionDialogOpen === this.receptionDialogOpen &&
       prev.activeHint?.id === this.activeHint?.id &&
       prev.activeHint?.actionText === this.activeHint?.actionText
     ) {
@@ -253,28 +304,71 @@ export class HQEngine {
       doorsOpen,
       nearEntrance,
       insideVestibule,
+      nearReception,
+      inElevatorAlcove,
       visitorPos: { x: Number(vp.x.toFixed(2)), z: Number(vp.z.toFixed(2)) },
       activeHint: this.activeHint,
       infoModalOpen: this.infoModalOpen,
+      receptionDialogOpen: this.receptionDialogOpen,
     };
 
     this.callbacks.onStateChange(this.lastReportedState);
   }
 
   setViewMode(mode) {
+    if (mode === "lobby") {
+      this.doorOverride = true;
+      const vp = this.visitor.root.position;
+      if (vp.z >= 5.35) {
+        this.movementController?.walkPath([
+          { x: 0, z: 6.4 },
+          { x: 0, z: 1.6 },
+        ]);
+      }
+    }
     this.cameraController?.setViewMode(mode);
     this.emitState(true);
   }
 
   walkToEntrance() {
+    this.receptionDialogOpen = false;
     this.cameraController?.setViewMode("follow");
     this.movementController?.walkToPoint(0, 7.6);
   }
 
   enterBuilding() {
+    this.receptionDialogOpen = false;
     this.doorOverride = true;
-    this.cameraController?.setViewMode("follow");
-    this.movementController?.walkToPoint(0, 3.6);
+    this.cameraController?.setViewMode("lobby");
+    this.movementController?.walkPath([
+      { x: 0, z: 6.2 },
+      { x: 0, z: 1.2 },
+    ]);
+  }
+
+  walkToElevatorAlcove() {
+    this.receptionDialogOpen = false;
+    this.doorOverride = true;
+    const vp = this.visitor.root.position;
+    if (vp.z >= 5.35) {
+      this.movementController?.walkPath([
+        { x: 0, z: 6.2 },
+        { x: 4.85, z: 1.2 },
+        { x: 4.85, z: -5.4 },
+        { x: 0.4, z: -6.4 },
+      ]);
+    } else if (vp.z > -4.0) {
+      const sideX = vp.x < 0 ? -4.85 : 4.85;
+      this.movementController?.walkPath([
+        { x: sideX, z: 0.6 },
+        { x: sideX, z: -5.4 },
+        { x: 0.4, z: -6.4 },
+      ]);
+    } else {
+      this.movementController?.walkToPoint(0.4, -6.4);
+    }
+    this.cameraController?.setViewMode("lobby");
+    this.emitState(true);
   }
 
   toggleDoors() {
@@ -283,10 +377,31 @@ export class HQEngine {
     this.emitState(true);
   }
 
+  setReceptionDialogOpen(open) {
+    this.receptionDialogOpen = Boolean(open);
+    this.emitState(true);
+  }
+
   triggerInteract() {
     const vp = this.visitor.root.position;
+    const nearReception =
+      vp.z < 3.4 &&
+      vp.z > -3.2 &&
+      Math.abs(vp.x) < 4.4 &&
+      Math.hypot(vp.x, vp.z - -1.95) < 4.6;
+
+    if (nearReception) {
+      this.setReceptionDialogOpen(!this.receptionDialogOpen);
+      return;
+    }
+
     if (Math.hypot(vp.x, vp.z - HQ_CONFIG.facadeFrontZ) < 5.2) {
       this.toggleDoors();
+      return;
+    }
+
+    if (vp.z < 5.35 && Math.abs(vp.x) < 10.2) {
+      this.movementController?.walkToPoint(0, 1.0);
     } else {
       this.walkToEntrance();
     }
