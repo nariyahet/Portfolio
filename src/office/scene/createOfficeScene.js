@@ -7,22 +7,22 @@ import { buildCharacters } from "./buildCharacters";
 
 export function createOfficeScene(quality) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b1220);
-  scene.fog = new THREE.FogExp2(0x0b1220, 0.0068);
+  scene.background = new THREE.Color(0x1f2329);
+  scene.fog = new THREE.FogExp2(0x1f2329, 0.0055);
 
   const matCtx = createOfficeMaterials(quality);
   const { track } = matCtx;
 
-  // Architectural daylight lighting
-  const hemiLight = new THREE.HemisphereLight(0xeef6ff, 0x1e293b, 1.25);
+  // Balanced studio architectural lighting (bright Ice Silver interiors, crisp Graphite contrast)
+  const hemiLight = new THREE.HemisphereLight(0xf1f5f9, 0x30343b, 1.42);
   hemiLight.position.set(0, 32, 0);
   scene.add(hemiLight);
 
-  const ambientLight = new THREE.AmbientLight(0xcbd5e1, 0.42);
+  const ambientLight = new THREE.AmbientLight(0xdce1e5, 0.44);
   scene.add(ambientLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.5);
-  sunLight.position.set(22, 30, 22);
+  const sunLight = new THREE.DirectionalLight(0xfaf8f5, 1.48);
+  sunLight.position.set(22, 32, 22);
   if (quality.shadows) {
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
@@ -36,13 +36,18 @@ export function createOfficeScene(quality) {
   }
   scene.add(sunLight);
 
+  // Subtle rim/fill light so Titanium trims & sculpted human characters keep clean 3D volume
+  const fillLight = new THREE.DirectionalLight(0xdce1e5, 0.45);
+  fillLight.position.set(-20, 18, -16);
+  scene.add(fillLight);
+
   // Build Exterior Campus, Cutaway Interior, and Characters
   const exterior = buildExteriorCampus(scene, matCtx, quality);
   const interior = buildInteriorOffice(scene, matCtx, quality);
   const characters = buildCharacters(scene, matCtx, quality);
 
-  // Subtle CatmullRom path guide line through zone markers
-  const curvePoints = OFFICE_ZONES.map(
+  // Subtle CatmullRom path guide line through visible zone markers (stops cleanly before CEO cabin)
+  const curvePoints = OFFICE_ZONES.filter((z) => z.showMarker !== false).map(
     (z) => new THREE.Vector3(...z.markerPos).add(new THREE.Vector3(0, 0.14, 0)),
   );
   const tourCurve = new THREE.CatmullRomCurve3(curvePoints);
@@ -50,9 +55,9 @@ export function createOfficeScene(quality) {
   const pathGeo = track(new THREE.BufferGeometry().setFromPoints(pathPoints));
   const pathMat = track(
     new THREE.LineBasicMaterial({
-      color: 0x3b82f6,
+      color: 0x89939d,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.48,
     }),
   );
   scene.add(new THREE.Line(pathGeo, pathMat));
@@ -65,6 +70,8 @@ export function createOfficeScene(quality) {
   OFFICE_ZONES.forEach((zone, index) => {
     const markerGroup = new THREE.Group();
     markerGroup.position.set(...zone.markerPos);
+    const isVisible = zone.showMarker !== false;
+    markerGroup.visible = isVisible;
 
     const ringMat = track(
       new THREE.MeshBasicMaterial({
@@ -77,6 +84,7 @@ export function createOfficeScene(quality) {
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.05;
+    ring.visible = isVisible;
 
     const discMat = track(
       new THREE.MeshStandardMaterial({
@@ -88,6 +96,7 @@ export function createOfficeScene(quality) {
     );
     const disc = new THREE.Mesh(discGeo, discMat);
     disc.position.y = 0.1;
+    disc.visible = isVisible;
     disc.userData = { interactionType: "zone", zoneIndex: index };
     ring.userData = { interactionType: "zone", zoneIndex: index };
 
@@ -96,6 +105,7 @@ export function createOfficeScene(quality) {
 
     zoneMarkers.push({
       zoneIndex: index,
+      visible: isVisible,
       group: markerGroup,
       ring,
       disc,
@@ -105,7 +115,7 @@ export function createOfficeScene(quality) {
   });
 
   const interactiveObjects = [
-    ...zoneMarkers.flatMap((m) => [m.disc, m.ring]),
+    ...zoneMarkers.filter((m) => m.visible).flatMap((m) => [m.disc, m.ring]),
     ...exterior.gateMeshes,
     ...interior.receptionMeshes,
     ...interior.panelMeshes,

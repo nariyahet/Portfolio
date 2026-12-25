@@ -31,7 +31,7 @@ export class CameraRig {
     this.controls.minPolarAngle = 0.28;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.14;
     this.controls.minDistance = 6;
-    this.controls.maxDistance = 36;
+    this.controls.maxDistance = 42;
     this.controls.rotateSpeed = 0.72;
     this.controls.panSpeed = 0.85;
 
@@ -176,6 +176,19 @@ export class CameraRig {
     let smallestDiff = Infinity;
     OFFICE_ZONES.forEach((zone, index) => {
       const diff = Math.abs(zone.scrollAt - this.currentProgress);
+      if (diff < smallestDiff) {
+        smallestDiff = diff;
+        closestIndex = index;
+      }
+    });
+    return closestIndex;
+  }
+
+  getTargetZoneIndex() {
+    let closestIndex = 0;
+    let smallestDiff = Infinity;
+    OFFICE_ZONES.forEach((zone, index) => {
+      const diff = Math.abs(zone.scrollAt - this.targetProgress);
       if (diff < smallestDiff) {
         smallestDiff = diff;
         closestIndex = index;

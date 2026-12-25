@@ -6,7 +6,7 @@
   height: 100dvh;
   padding: 0;
   overflow: hidden;
-  background: #0b1220;
+  background: #1f2329;
   z-index: 20;
 }
 
@@ -70,9 +70,9 @@
   gap: 16px;
   flex-wrap: wrap;
   padding: 12px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(137, 147, 157, 0.3);
   border-radius: 16px;
-  background: rgba(8, 13, 28, 0.78);
+  background: rgba(48, 52, 59, 0.86);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -87,12 +87,12 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #60a5fa;
-  box-shadow: 0 0 10px rgba(96, 165, 250, 0.8);
+  background: #dce1e5;
+  box-shadow: 0 0 10px rgba(220, 225, 229, 0.72);
 }
 
 .office-brand strong {
-  color: #ffffff;
+  color: #dce1e5;
   font-size: 0.96rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -100,10 +100,10 @@
 
 .office-brand-sub {
   padding: 3px 8px;
-  border: 1px solid rgba(124, 140, 255, 0.25);
+  border: 1px solid rgba(137, 147, 157, 0.35);
   border-radius: 999px;
-  background: rgba(124, 140, 255, 0.1);
-  color: #bdc4ff;
+  background: rgba(137, 147, 157, 0.14);
+  color: #dce1e5;
   font-size: 0.68rem;
   font-weight: 600;
 }
@@ -126,39 +126,39 @@
 }
 
 .office-mode-pill.is-scroll {
-  border: 1px solid rgba(96, 165, 250, 0.35);
-  background: rgba(59, 130, 246, 0.16);
-  color: #bfdbfe;
+  border: 1px solid rgba(220, 225, 229, 0.32);
+  background: rgba(137, 147, 157, 0.22);
+  color: #dce1e5;
 }
 
 .office-mode-pill.is-free {
-  border: 1px solid rgba(167, 139, 250, 0.45);
-  background: rgba(139, 92, 246, 0.22);
-  color: #ddd6fe;
+  border: 1px solid rgba(220, 225, 229, 0.45);
+  background: rgba(220, 225, 229, 0.16);
+  color: #ffffff;
 }
 
 .office-mode-pill.is-tour {
-  border: 1px solid rgba(45, 212, 191, 0.5);
-  background: rgba(20, 184, 166, 0.2);
-  color: #99f6e4;
+  border: 1px solid rgba(220, 225, 229, 0.48);
+  background: linear-gradient(135deg, rgba(137, 147, 157, 0.35), rgba(48, 52, 59, 0.85));
+  color: #ffffff;
 }
 
 .office-chip-btn.is-tour-btn {
-  border-color: rgba(45, 212, 191, 0.55);
-  background: rgba(15, 118, 110, 0.34);
-  color: #ccfbf1;
+  border-color: rgba(220, 225, 229, 0.45);
+  background: rgba(137, 147, 157, 0.26);
+  color: #dce1e5;
 }
 
 .office-mode-pill.is-paused {
-  border: 1px solid rgba(251, 191, 36, 0.4);
+  border: 1px solid rgba(251, 191, 36, 0.45);
   background: rgba(251, 191, 36, 0.16);
   color: #fde68a;
 }
 
 .office-quality-pill {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(137, 147, 157, 0.28);
+  background: rgba(220, 225, 229, 0.08);
+  color: #dce1e5;
   text-transform: capitalize;
 }
 
@@ -166,31 +166,39 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(124, 140, 255, 0.5);
-  background: rgba(124, 140, 255, 0.24);
-  color: #ffffff;
+  border: 1px solid rgba(137, 147, 157, 0.42);
+  background: rgba(48, 52, 59, 0.72);
+  color: #dce1e5;
   text-decoration: none;
   cursor: pointer;
   transition:
     background 0.2s ease,
-    border-color 0.2s ease;
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
-.office-portfolio-btn {
-  border-color: rgba(167, 139, 250, 0.6);
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.36), rgba(124, 58, 237, 0.36));
-  color: #eef2ff;
-}
-
-.office-portfolio-btn:hover {
-  border-color: rgba(196, 181, 253, 0.85);
+.office-chip-btn:hover {
+  border-color: rgba(220, 225, 229, 0.72);
+  background: rgba(137, 147, 157, 0.28);
   color: #ffffff;
 }
 
+.office-portfolio-btn {
+  border-color: rgba(220, 225, 229, 0.52);
+  background: linear-gradient(135deg, #dce1e5, #89939d);
+  color: #1f2329;
+}
+
+.office-portfolio-btn:hover {
+  border-color: #ffffff;
+  background: linear-gradient(135deg, #ffffff, #dce1e5);
+  color: #1f2329;
+}
+
 .office-chip-btn.is-active {
-  border-color: rgba(52, 211, 153, 0.65);
-  background: rgba(16, 185, 129, 0.26);
-  color: #d1fae5;
+  border-color: rgba(220, 225, 229, 0.65);
+  background: rgba(220, 225, 229, 0.2);
+  color: #ffffff;
 }
 
 .office-zones-panel {
@@ -200,11 +208,30 @@
   overflow-y: auto;
   flex-shrink: 0;
   padding: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(137, 147, 157, 0.3);
   border-radius: 16px;
-  background: rgba(8, 13, 28, 0.78);
+  background: rgba(48, 52, 59, 0.86);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(137, 147, 157, 0.45) transparent;
+}
+
+.office-zones-panel::-webkit-scrollbar,
+.office-interaction-card::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.office-zones-panel::-webkit-scrollbar-track,
+.office-interaction-card::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.office-zones-panel::-webkit-scrollbar-thumb,
+.office-interaction-card::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(137, 147, 157, 0.42);
 }
 
 .office-zones-header {
@@ -229,7 +256,7 @@
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 9px 10px;
+  padding: 7.5px 10px;
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
@@ -252,8 +279,8 @@
 
 .office-zone-btn.active {
   color: #ffffff;
-  border-color: rgba(124, 140, 255, 0.45);
-  background: rgba(124, 140, 255, 0.16);
+  border-color: rgba(220, 225, 229, 0.55);
+  background: rgba(137, 147, 157, 0.28);
 }
 
 .office-zone-dot {
@@ -267,25 +294,25 @@
 .office-scrubber-wrap {
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(137, 147, 157, 0.2);
 }
 
 .office-scrubber-wrap input[type="range"] {
   width: 100%;
-  accent-color: #7c8cff;
+  accent-color: #dce1e5;
   cursor: pointer;
 }
 
 .office-kiosk-shortcuts {
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(137, 147, 157, 0.2);
 }
 
 .office-kiosk-label {
   display: block;
   margin-bottom: 8px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(220, 225, 229, 0.68);
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -300,10 +327,10 @@
 .office-kiosk-pill {
   width: 100%;
   padding: 7px 10px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  border: 1px solid rgba(137, 147, 157, 0.25);
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.03);
-  color: rgba(255, 255, 255, 0.8);
+  background: rgba(220, 225, 229, 0.05);
+  color: #dce1e5;
   font-family: inherit;
   font-size: 0.74rem;
   font-weight: 600;
@@ -313,8 +340,8 @@
 
 .office-kiosk-pill.active,
 .office-kiosk-pill:hover {
-  border-color: rgba(96, 165, 250, 0.55);
-  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(220, 225, 229, 0.62);
+  background: rgba(137, 147, 157, 0.26);
   color: #ffffff;
 }
 
@@ -326,12 +353,14 @@
   max-height: 100%;
   overflow-y: auto;
   padding: 20px;
-  border: 1px solid rgba(147, 197, 253, 0.25);
+  border: 1px solid rgba(137, 147, 157, 0.42);
   border-radius: 18px;
-  background: rgba(9, 14, 30, 0.92);
+  background: rgba(48, 52, 59, 0.94);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(137, 147, 157, 0.45) transparent;
   z-index: 28;
 }
 
@@ -346,7 +375,7 @@
 .office-interaction-eyebrow {
   display: block;
   margin-bottom: 4px;
-  color: #7c8cff;
+  color: #89939d;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -390,10 +419,10 @@
   display: block;
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid rgba(124, 140, 255, 0.25);
+  border: 1px solid rgba(137, 147, 157, 0.34);
   border-radius: 11px;
-  background: rgba(124, 140, 255, 0.1);
-  color: #e2e8f0;
+  background: rgba(137, 147, 157, 0.14);
+  color: #dce1e5;
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 600;
@@ -406,17 +435,17 @@
 }
 
 .office-reception-opt:hover {
-  background: rgba(124, 140, 255, 0.22);
-  border-color: rgba(124, 140, 255, 0.55);
+  background: rgba(220, 225, 229, 0.2);
+  border-color: rgba(220, 225, 229, 0.65);
   color: #ffffff;
 }
 
 .office-project-thumb {
   margin-bottom: 12px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(137, 147, 157, 0.3);
   border-radius: 12px;
-  background: #050a18;
+  background: #23272d;
 }
 
 .office-project-thumb img {
@@ -436,10 +465,10 @@
 
 .office-project-techs span {
   padding: 4px 9px;
-  border: 1px solid rgba(124, 140, 255, 0.22);
+  border: 1px solid rgba(137, 147, 157, 0.32);
   border-radius: 999px;
-  background: rgba(124, 140, 255, 0.08);
-  color: #c4cbff;
+  background: rgba(137, 147, 157, 0.14);
+  color: #dce1e5;
   font-size: 0.7rem;
   font-weight: 600;
 }
@@ -474,10 +503,10 @@
 
 .office-caption-action {
   padding: 3px 9px;
-  border: 1px solid rgba(124, 140, 255, 0.45);
+  border: 1px solid rgba(220, 225, 229, 0.45);
   border-radius: 999px;
-  background: rgba(124, 140, 255, 0.16);
-  color: #dbeafe;
+  background: rgba(137, 147, 157, 0.24);
+  color: #dce1e5;
   font-family: inherit;
   font-size: 0.7rem;
   font-weight: 700;
@@ -485,12 +514,12 @@
 }
 
 .office-caption-action:hover {
-  background: rgba(124, 140, 255, 0.3);
+  background: rgba(220, 225, 229, 0.3);
   color: #ffffff;
 }
 
 .office-caption-link {
-  color: #93c5fd;
+  color: #dce1e5;
   font-size: 0.74rem;
   font-weight: 700;
   text-decoration: none;
@@ -516,9 +545,9 @@
   position: relative;
   max-width: 410px;
   padding: 14px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(137, 147, 157, 0.3);
   border-radius: 16px;
-  background: rgba(8, 13, 28, 0.82);
+  background: rgba(48, 52, 59, 0.88);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -529,10 +558,10 @@
   gap: 7px;
   margin-bottom: 8px;
   padding: 4px 10px;
-  border: 1px solid rgba(45, 212, 191, 0.35);
+  border: 1px solid rgba(220, 225, 229, 0.35);
   border-radius: 999px;
-  background: rgba(15, 118, 110, 0.24);
-  color: #5eead4;
+  background: rgba(137, 147, 157, 0.22);
+  color: #dce1e5;
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -542,7 +571,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #2dd4bf;
+  background: #dce1e5;
   flex-shrink: 0;
 }
 
@@ -556,14 +585,14 @@
 
 .office-caption-card p {
   margin: 0 0 8px;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(220, 225, 229, 0.8);
   font-size: 0.82rem;
   line-height: 1.55;
 }
 
 .office-controls-hint {
   display: block;
-  color: #93c5fd;
+  color: #89939d;
   font-size: 0.71rem;
   font-weight: 600;
 }
@@ -612,21 +641,21 @@
 }
 
 .office-btn-primary {
-  border: 1px solid rgba(124, 92, 255, 0.45);
-  background: linear-gradient(135deg, #2563eb, #7c3aed);
-  color: #ffffff;
+  border: 1px solid rgba(220, 225, 229, 0.55);
+  background: linear-gradient(135deg, #dce1e5, #89939d);
+  color: #1f2329;
 }
 
 .office-btn-secondary {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(8, 13, 28, 0.86);
-  color: #ffffff;
+  border: 1px solid rgba(137, 147, 157, 0.36);
+  background: rgba(48, 52, 59, 0.9);
+  color: #dce1e5;
 }
 
 .office-btn-ghost {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(8, 13, 28, 0.78);
-  color: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(137, 147, 157, 0.28);
+  background: rgba(48, 52, 59, 0.82);
+  color: #dce1e5;
   padding: 0 12px;
 }
 
@@ -643,23 +672,23 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: radial-gradient(circle at top, #17203a, #050b1a);
+  background: radial-gradient(circle at top, #30343b, #1a1d22);
   z-index: 30;
 }
 
 .office-fallback-card {
   width: min(680px, 100%);
   padding: 32px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(137, 147, 157, 0.32);
   border-radius: 22px;
-  background: rgba(15, 23, 42, 0.88);
+  background: rgba(48, 52, 59, 0.92);
   backdrop-filter: blur(16px);
 }
 
 .office-fallback-eyebrow {
   display: inline-block;
   margin-bottom: 10px;
-  color: #7c8cff;
+  color: #89939d;
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -716,10 +745,10 @@
   align-items: center;
   gap: 10px;
   padding: 8px 14px;
-  border: 1px solid rgba(96, 165, 250, 0.45);
+  border: 1px solid rgba(220, 225, 229, 0.48);
   border-radius: 999px;
-  background: rgba(8, 13, 28, 0.9);
-  color: #ffffff;
+  background: rgba(48, 52, 59, 0.92);
+  color: #dce1e5;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -903,10 +932,10 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  border: 1px solid rgba(147, 197, 253, 0.5);
+  border: 1px solid rgba(220, 225, 229, 0.5);
   border-radius: 7px;
-  background: rgba(59, 130, 246, 0.28);
-  color: #dbeafe;
+  background: rgba(137, 147, 157, 0.28);
+  color: #dce1e5;
   font-size: 0.74rem;
   font-weight: 800;
   flex-shrink: 0;
@@ -926,7 +955,7 @@
 
 .office-hint-text small {
   font-size: 0.69rem;
-  color: #93c5fd;
+  color: #89939d;
 }
 
 .office-project-features {
@@ -939,14 +968,14 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 10px;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(220, 225, 229, 0.85);
   font-size: 0.74rem;
   line-height: 1.45;
 }
 
 .office-info-paragraphs p {
   margin: 0 0 10px;
-  color: rgba(255, 255, 255, 0.74);
+  color: rgba(220, 225, 229, 0.78);
   font-size: 0.8rem;
   line-height: 1.55;
 }
@@ -960,14 +989,14 @@
 
 .office-info-kv {
   padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(137, 147, 157, 0.24);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(220, 225, 229, 0.05);
 }
 
 .office-info-kv span {
   display: block;
-  color: rgba(255, 255, 255, 0.56);
+  color: rgba(220, 225, 229, 0.62);
   font-size: 0.66rem;
   font-weight: 600;
 }
@@ -988,7 +1017,7 @@
 .office-skill-group h3,
 .office-modal-section h3 {
   margin: 0 0 6px;
-  color: #93c5fd;
+  color: #89939d;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -1006,16 +1035,16 @@
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border: 1px solid rgba(124, 140, 255, 0.25);
+  border: 1px solid rgba(137, 147, 157, 0.34);
   border-radius: 999px;
-  background: rgba(124, 140, 255, 0.1);
-  color: #e2e8f0;
+  background: rgba(137, 147, 157, 0.14);
+  color: #dce1e5;
   font-size: 0.74rem;
   font-weight: 600;
 }
 
 .office-skill-chip small {
-  color: #93c5fd;
+  color: #89939d;
   font-size: 0.64rem;
   font-weight: 600;
 }
@@ -1032,9 +1061,9 @@
 
 .office-mini-card {
   padding: 9px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(137, 147, 157, 0.24);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(220, 225, 229, 0.05);
 }
 
 .office-mini-card strong {
@@ -1046,7 +1075,7 @@
 
 .office-mini-card p {
   margin: 0;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(220, 225, 229, 0.75);
   font-size: 0.74rem;
   line-height: 1.45;
 }
@@ -1060,7 +1089,7 @@
 
 .office-availability-note {
   margin: 0 0 14px;
-  color: #6ee7b7;
+  color: #dce1e5;
   font-size: 0.76rem;
   font-weight: 600;
 }
@@ -1070,6 +1099,6 @@
 .office-hud input:focus-visible,
 .office-fallback button:focus-visible,
 .office-fallback a:focus-visible {
-  outline: 2px solid #93c5fd;
+  outline: 2px solid #dce1e5;
   outline-offset: 2px;
 }

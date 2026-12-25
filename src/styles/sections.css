@@ -153,11 +153,9 @@
   padding: 8px 28px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.055),
-    rgba(255, 255, 255, 0.02)
-  );
+  background: linear-gradient(145deg,
+      rgba(255, 255, 255, 0.055),
+      rgba(255, 255, 255, 0.02));
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow:
@@ -188,11 +186,11 @@
   transform: translateX(5px);
 }
 
-.about-details p > i {
+.about-details p>i {
   display: none;
 }
 
-.about-details p > span {
+.about-details p>span {
   display: block;
   width: 100%;
 }
@@ -429,11 +427,9 @@
   bottom: 0;
   left: 18px;
   width: 1px;
-  background: linear-gradient(
-    to bottom,
-    rgba(124, 140, 255, 0.7),
-    rgba(124, 140, 255, 0.08)
-  );
+  background: linear-gradient(to bottom,
+      rgba(124, 140, 255, 0.7),
+      rgba(124, 140, 255, 0.08));
 }
 
 .experience-item {
@@ -815,11 +811,9 @@
   padding: 13px 21px;
   border: 1px solid rgba(124, 140, 255, 0.35);
   border-radius: 12px;
-  background: linear-gradient(
-    135deg,
-    rgba(124, 92, 255, 0.18),
-    rgba(92, 124, 255, 0.1)
-  );
+  background: linear-gradient(135deg,
+      rgba(124, 92, 255, 0.18),
+      rgba(92, 124, 255, 0.1));
   color: #ffffff;
   text-decoration: none;
   font-size: 14px;
@@ -841,12 +835,10 @@
   left: -120%;
   width: 80%;
   height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.16),
-    transparent
-  );
+  background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.16),
+      transparent);
   transform: skewX(-20deg);
   transition: left 0.6s ease;
 }
@@ -854,11 +846,9 @@
 .btn-resume:hover {
   transform: translateY(-4px);
   border-color: rgba(124, 140, 255, 0.75);
-  background: linear-gradient(
-    135deg,
-    rgba(124, 92, 255, 0.3),
-    rgba(92, 124, 255, 0.18)
-  );
+  background: linear-gradient(135deg,
+      rgba(124, 92, 255, 0.3),
+      rgba(92, 124, 255, 0.18));
   box-shadow:
     0 12px 35px rgba(92, 124, 255, 0.2),
     0 0 25px rgba(124, 92, 255, 0.12);
@@ -1084,6 +1074,7 @@
     min-width: 0;
   }
 }
+
 .skills-heading {
   max-width: 760px;
   margin-bottom: 55px;
@@ -1115,11 +1106,9 @@
   border: 1px solid rgba(148, 163, 184, 0.12);
   border-radius: 18px;
   background:
-    radial-gradient(
-      circle at 90% 10%,
+    radial-gradient(circle at 90% 10%,
       rgba(139, 92, 246, 0.08),
-      transparent 35%
-    ),
+      transparent 35%),
     rgba(10, 18, 35, 0.7);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
   transition:
@@ -1154,11 +1143,9 @@
 
 .skill-card-core {
   background:
-    radial-gradient(
-      circle at 90% 10%,
+    radial-gradient(circle at 90% 10%,
       rgba(59, 130, 246, 0.14),
-      transparent 40%
-    ),
+      transparent 40%),
     rgba(10, 18, 35, 0.78);
 }
 
@@ -1481,11 +1468,9 @@
   padding: 13px 21px;
   border: 1px solid rgba(96, 165, 250, 0.45);
   border-radius: 999px;
-  background: linear-gradient(
-    135deg,
-    rgba(37, 99, 235, 0.22),
-    rgba(124, 58, 237, 0.22)
-  );
+  background: linear-gradient(135deg,
+      rgba(37, 99, 235, 0.22),
+      rgba(124, 58, 237, 0.22));
   color: #dbeafe;
   text-decoration: none;
   font-size: 0.95rem;
@@ -1503,11 +1488,9 @@
   color: #ffffff;
   transform: translateY(-3px);
   border-color: rgba(167, 139, 250, 0.8);
-  background: linear-gradient(
-    135deg,
-    rgba(37, 99, 235, 0.36),
-    rgba(124, 58, 237, 0.36)
-  );
+  background: linear-gradient(135deg,
+      rgba(37, 99, 235, 0.36),
+      rgba(124, 58, 237, 0.36));
   box-shadow: 0 12px 30px rgba(92, 124, 255, 0.24);
 }
 
@@ -1519,8 +1502,8 @@
   justify-content: center;
   gap: 14px;
   padding: 20px;
-  background: radial-gradient(circle at top, #17203a, #050b1a);
-  color: #cbd5e1;
+  background: radial-gradient(circle at top, #30343b, #1c2026);
+  color: #dce1e5;
   font-size: 0.96rem;
   font-weight: 600;
   text-align: center;
@@ -1535,8 +1518,8 @@
 .office-loading-spinner {
   width: 34px;
   height: 34px;
-  border: 3px solid rgba(147, 197, 253, 0.25);
-  border-top-color: #60a5fa;
+  border: 3px solid rgba(137, 147, 157, 0.28);
+  border-top-color: #dce1e5;
   border-radius: 50%;
   animation: office-spin 0.85s linear infinite;
 }

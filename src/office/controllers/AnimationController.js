@@ -238,6 +238,7 @@ export class AnimationController {
   applyArticulatedPose(char, t, dt, reducedMotion, options = {}) {
     const {
       typing = false,
+      executiveDesk = false,
       loungeIdle = false,
       typingSeed = 0,
       lookTargetPos = null,
@@ -260,17 +261,29 @@ export class AnimationController {
     const targetLean = typing && sit > 0.7 ? 0.05 : 0;
     char.bodyPivot.rotation.x = damp(char.bodyPivot.rotation.x, targetLean, 7, dt);
 
-    // Legs: walking swing vs seated bend
+    // Legs: walking swing vs seated bend + articulated knee flex
     const legSwing = Math.sin(char.walkPhase) * 0.56 * walk;
     const seatedLegAngle = -1.28 * sit;
     char.leftLegPivot.rotation.x = seatedLegAngle + legSwing;
     char.rightLegPivot.rotation.x = seatedLegAngle - legSwing;
 
+    if (char.leftKneePivot && char.rightKneePivot) {
+      const leftWalkKnee = Math.max(0, -Math.sin(char.walkPhase)) * 0.48 * walk;
+      const rightWalkKnee = Math.max(0, Math.sin(char.walkPhase)) * 0.48 * walk;
+      const seatedKneeAngle = 1.26 * sit;
+      char.leftKneePivot.rotation.x = seatedKneeAngle + leftWalkKnee;
+      char.rightKneePivot.rotation.x = seatedKneeAngle + rightWalkKnee;
+    }
+
     // Left Arm: walk swing vs seated typing vs idle
     let leftArmX = -legSwing * 0.78;
     let leftArmZ = 0.05;
     if (sit > 0.1) {
-      if (typing && !reducedMotion) {
+      if (executiveDesk) {
+        const execMotion = typing && !reducedMotion ? Math.sin(t * 7.8 + typingSeed) * 0.06 : 0;
+        leftArmX = THREE.MathUtils.lerp(leftArmX, -1.24 + execMotion, sit);
+        leftArmZ = THREE.MathUtils.lerp(leftArmZ, 0.08, sit);
+      } else if (typing && !reducedMotion) {
         leftArmX = THREE.MathUtils.lerp(
           leftArmX,
           -0.62 + Math.sin(t * 8.4 + typingSeed) * 0.11,
@@ -290,7 +303,11 @@ export class AnimationController {
     let rightArmX = legSwing * 0.78;
     let rightArmZ = -0.05;
     if (sit > 0.1) {
-      if (typing && !reducedMotion) {
+      if (executiveDesk) {
+        const execMotion = typing && !reducedMotion ? Math.sin(t * 8.5 + typingSeed + 1.2) * 0.06 : 0;
+        rightArmX = THREE.MathUtils.lerp(rightArmX, -1.24 + execMotion, sit);
+        rightArmZ = THREE.MathUtils.lerp(rightArmZ, -0.08, sit);
+      } else if (typing && !reducedMotion) {
         rightArmX = THREE.MathUtils.lerp(
           rightArmX,
           -0.62 + Math.sin(t * 9.3 + typingSeed + 1.4) * 0.11,
@@ -610,14 +627,52 @@ export class AnimationController {
     });
   }
 
-  updateEmployees(dt, t, reducedMotion) {
+  updateEmployees(dt, t, reducedMotion, activeZoneIndex) {
+    const vPos = this.characters.visitor.root.position;
+    const patrolPts = this.characters.patrolWaypoints;
+
     this.characters.employees.forEach((emp, idx) => {
+      if (emp.role === "patrol" && patrolPts && patrolPts.length > 0 && !reducedMotion) {
+        emp.sitBlend = damp(emp.sitBlend, 0, 8, dt);
+        if (!emp._patrolQueue || emp._patrolQueue.length === 0) {
+          const nextIdx = ((emp._patrolIdx ?? 0) + 1) % patrolPts.length;
+          emp._patrolIdx = nextIdx;
+          const pt = patrolPts[nextIdx];
+          emp._patrolQueue = [{ x: pt.x, y: pt.y, z: pt.z }];
+        }
+        this.moveCharacterAlongWaypoints(emp, emp._patrolQueue, 1.38, dt, reducedMotion);
+        this.applyArticulatedPose(emp, t, dt, reducedMotion, {
+          typing: false,
+          loungeIdle: false,
+        });
+        return;
+      }
+
+      if (emp.role === "conversing" || emp.role === "waiting") {
+        emp.sitBlend = damp(emp.sitBlend, 0, 8, dt);
+        emp.greetWeight =
+          emp.role === "conversing" && !reducedMotion
+            ? 0.35 + Math.sin(t * 2.1 + emp.idlePhase) * 0.28
+            : 0;
+        this.applyArticulatedPose(emp, t, dt, reducedMotion, {
+          typing: false,
+          loungeIdle: true,
+          lookTargetPos: emp.lookAtPos || null,
+        });
+        return;
+      }
+
       emp.sitBlend = damp(emp.sitBlend, 1, 8, dt);
-      const isLounge = idx === 2;
+      const isLounge = emp.role === "lounge";
+      const isExec = emp.role === "executive";
+      const isExecVisitorNear = isExec && activeZoneIndex === 6;
+
       this.applyArticulatedPose(emp, t, dt, reducedMotion, {
-        typing: !isLounge,
-        loungeIdle: isLounge,
+        typing: !isLounge && !isExecVisitorNear,
+        executiveDesk: isExec,
+        loungeIdle: isLounge || isExecVisitorNear,
         typingSeed: idx * 2.1,
+        lookTargetPos: isExecVisitorNear ? vPos : null,
       });
     });
   }
@@ -645,6 +700,6 @@ export class AnimationController {
       receptionOpen,
       activeZoneIndex,
     );
-    this.updateEmployees(dt, t, reducedMotion);
+    this.updateEmployees(dt, t, reducedMotion, activeZoneIndex);
   }
 }

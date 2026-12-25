@@ -442,6 +442,26 @@ export class OfficeEngine {
     // Proximity interactive object detection
     this.activeHint = this.computeProximityHint(vPos);
 
+    // Close modals automatically if scroll navigation moves away from their owning zone
+    if (this.cameraRig.mode === "scroll") {
+      const targetIndex = this.cameraRig.getTargetZoneIndex();
+      if (this.selectedProjectSlug && activeIndex !== 4 && targetIndex !== 4) {
+        this.selectedProjectSlug = null;
+      }
+      if (this.receptionOpen && activeIndex !== 1 && targetIndex !== 1) {
+        this.receptionOpen = false;
+      }
+      const activePanelOwner = OFFICE_ZONES[activeIndex]?.panelId;
+      const targetPanelOwner = OFFICE_ZONES[targetIndex]?.panelId;
+      if (
+        this.activePanel &&
+        activePanelOwner !== this.activePanel &&
+        targetPanelOwner !== this.activePanel
+      ) {
+        this.activePanel = null;
+      }
+    }
+
     // Guided Tour progression (pauses automatically during Free Explore or open modals)
     if (this.tourStatus === "running") {
       if (this.cameraRig.mode === "free") {
@@ -581,6 +601,12 @@ export class OfficeEngine {
     this.emitState(true);
   }
 
+  clearModals() {
+    this.selectedProjectSlug = null;
+    this.activePanel = null;
+    this.receptionOpen = false;
+  }
+
   setSelectedProject(slug) {
     this.selectedProjectSlug = slug;
     if (slug) {
@@ -617,9 +643,7 @@ export class OfficeEngine {
   }
 
   startGuidedTour() {
-    this.receptionOpen = false;
-    this.selectedProjectSlug = null;
-    this.activePanel = null;
+    this.clearModals();
     this.pendingArrivalPanel = null;
     if (this.paused) {
       this.setPaused(false);
@@ -675,6 +699,7 @@ export class OfficeEngine {
   }
 
   goToZone(zoneIndex) {
+    this.clearModals();
     this.pendingArrivalPanel = null;
     this.tourStep = Math.max(0, Math.min(OFFICE_ZONES.length - 1, zoneIndex));
     this.tourTimer = 0;
@@ -688,6 +713,7 @@ export class OfficeEngine {
   }
 
   setScrollProgress(progress) {
+    this.clearModals();
     if (this.paused) {
       this.setPaused(false);
     }

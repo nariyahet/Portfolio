@@ -73,34 +73,114 @@ export function buildExteriorCampus(scene, ctx, quality) {
   laneDashes.instanceMatrix.needsUpdate = true;
   scene.add(laneDashes);
 
-  // Adjacent background city buildings across the left cross-street & rear skyline
-  // Left cross-street multi-story brick & glass building
+  // Adjacent background corporate towers (Titanium Graphite Industrial Luxury skyline)
   addBox(12, 8.8, 22, -39, 4.4, -4, mats.brickBuilding, false, false);
-  addBox(12.5, 0.5, 22.5, -39, 9.0, -4, mats.wallTrim, false, false);
+  addBox(12.5, 0.5, 22.5, -39, 9.0, -4, mats.titanium, false, false);
   addBox(12.2, 6.2, 19.6, -39, 4.5, -4, mats.buildingWindow, false, false);
 
-  // Rear-left & rear-right skyline buildings (safely clear of compound & Contact camera)
-  addBox(16, 7.6, 10, -18, 3.8, -27, mats.exteriorWall, false, false);
-  addBox(16.4, 0.45, 10.4, -18, 7.8, -27, mats.boothGreen, false, false);
+  addBox(16, 7.6, 10, -18, 3.8, -27, mats.graphite, false, false);
+  addBox(16.4, 0.45, 10.4, -18, 7.8, -27, mats.titanium, false, false);
   addBox(14.2, 5.2, 10.1, -18, 3.8, -27, mats.buildingWindow, false, false);
 
-  addBox(18, 9.2, 10, 22, 4.6, -26, mats.exteriorWall, false, false);
-  addBox(18.4, 0.45, 10.4, 22, 9.4, -26, mats.wallTrim, false, false);
+  addBox(18, 9.2, 10, 22, 4.6, -26, mats.graphite, false, false);
+  addBox(18.4, 0.45, 10.4, 22, 9.4, -26, mats.iceSilver, false, false);
   addBox(16.2, 6.6, 10.1, 22, 4.7, -26, mats.buildingWindow, false, false);
 
-  // Front entrance walkway leading to gate & lobby (sits cleanly above sidewalk without z-fighting interior floor)
+  // Front entrance walkway leading to gate & lobby (clean separation above sidewalk)
   addBox(5.6, 0.16, 3.2, 0, 0.085, 15.2, mats.walkwayTile, false, true);
 
-  // Perimeter low walls & gate pillars
-  addBox(0.5, 1.5, 30, -14, 0.75, -1, mats.exteriorWall);
-  addBox(0.5, 1.5, 30, 14, 0.75, -1, mats.exteriorWall);
-  addBox(28.5, 2.3, 0.5, 0, 1.15, -16, mats.exteriorWall);
+  // ========================================================
+  // ARCHITECTURAL SHELL: FLOOR-TO-CEILING WINDOWS, MULLIONS & CURTAINS
+  // Cutaway height (y <= 2.65m side, <= 2.85m rear) preserves all isometric camera angles
+  // ========================================================
+  // Left & Right low Ice Silver perimeter sills + Titanium top cap rails
+  addBox(0.45, 0.48, 30.2, -14, 0.24, -1, mats.iceSilver);
+  addBox(0.45, 0.48, 30.2, 14, 0.24, -1, mats.iceSilver);
+  addBox(0.5, 0.14, 30.4, -14, 2.58, -1, mats.titanium);
+  addBox(0.5, 0.14, 30.4, 14, 2.58, -1, mats.titanium);
 
-  // Front compound wall left & right with iron railing toppers
-  addBox(10.6, 0.75, 0.45, -8.7, 0.38, 14, mats.exteriorWall);
-  addBox(10.6, 0.75, 0.45, 8.7, 0.38, 14, mats.exteriorWall);
-  addBox(10.6, 0.1, 0.12, -8.7, 1.55, 14, mats.darkMetal);
-  addBox(10.6, 0.1, 0.12, 8.7, 1.55, 14, mats.darkMetal);
+  // Side floor-to-ceiling tinted glass window panels
+  addBox(0.1, 2.04, 29.4, -14, 1.5, -1, mats.glass, false, false);
+  addBox(0.1, 2.04, 29.4, 14, 1.5, -1, mats.glass, false, false);
+
+  // Rear architectural wall: solid Executive backdrop piers + 2 side floor-to-ceiling window bays
+  addBox(28.5, 0.48, 0.5, 0, 0.24, -16, mats.iceSilver);
+  addBox(28.7, 0.16, 0.56, 0, 2.82, -16, mats.titanium);
+  // Central solid Graphite & Ice Silver feature wall behind Executive Desk
+  addBox(12.2, 2.26, 0.46, 0, 1.61, -16, mats.graphite);
+  addBox(12.0, 2.05, 0.08, 0, 1.58, -15.72, mats.iceSilverMatte);
+  // Outer rear corner solid piers
+  addBox(2.4, 2.26, 0.46, -12.8, 1.61, -16, mats.iceSilver);
+  addBox(2.4, 2.26, 0.46, 12.8, 1.61, -16, mats.iceSilver);
+  // Rear left & right floor-to-ceiling glass bays
+  addBox(5.5, 2.26, 0.1, -8.85, 1.61, -16, mats.glass, false, false);
+  addBox(5.5, 2.26, 0.1, 8.85, 1.61, -16, mats.glass, false, false);
+
+  // Graphite architectural window mullions via InstancedMesh
+  const mullionGeo = track(new THREE.BoxGeometry(0.18, 2.15, 0.18));
+  const mullionCoords = [];
+  for (let z = -15.5; z <= 13.5; z += 5.8) {
+    mullionCoords.push([-14, 1.52, z]);
+    mullionCoords.push([14, 1.52, z]);
+  }
+  [-11.6, -8.85, -6.1, 6.1, 8.85, 11.6].forEach((rx) => {
+    mullionCoords.push([rx, 1.61, -16]);
+  });
+  const mullions = new THREE.InstancedMesh(
+    mullionGeo,
+    mats.graphite,
+    mullionCoords.length,
+  );
+  mullionCoords.forEach(([mx, my, mz], idx) => {
+    dummy.position.set(mx, my, mz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    mullions.setMatrixAt(idx, dummy.matrix);
+  });
+  mullions.instanceMatrix.needsUpdate = true;
+  scene.add(mullions);
+
+  // Stylish Pleated Vertical Curtains along perimeter windows (InstancedMesh folds)
+  const pleatGeo = track(new THREE.CylinderGeometry(0.08, 0.095, 2.26, 6));
+  const lightPleats = [];
+  const darkPleats = [];
+
+  // Left & right window edge drapery panels
+  [-10.2, 1.6, 10.2].forEach((cz) => {
+    for (let i = 0; i < 4; i++) {
+      lightPleats.push([-13.62, 1.38, cz + i * 0.17]);
+      lightPleats.push([13.62, 1.38, cz + i * 0.17]);
+    }
+  });
+  // Rear window bay drapes framing rear glass windows
+  [-11.45, -6.45, 6.15, 11.15].forEach((cx) => {
+    for (let i = 0; i < 4; i++) {
+      darkPleats.push([cx + i * 0.16, 1.62, -15.62]);
+    }
+  });
+
+  const addCurtainMesh = (coords, mat) => {
+    if (coords.length === 0) return;
+    const mesh = new THREE.InstancedMesh(pleatGeo, mat, coords.length);
+    coords.forEach(([x, y, z], idx) => {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(idx, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    scene.add(mesh);
+  };
+  addCurtainMesh(lightPleats, mats.curtainLight);
+  addCurtainMesh(darkPleats, mats.curtainDark);
+
+  // Front compound wall left & right with Titanium/Graphite railing toppers
+  addBox(10.6, 0.75, 0.45, -8.7, 0.38, 14, mats.iceSilver);
+  addBox(10.6, 0.75, 0.45, 8.7, 0.38, 14, mats.iceSilver);
+  addBox(10.6, 0.1, 0.12, -8.7, 1.55, 14, mats.graphite);
+  addBox(10.6, 0.1, 0.12, 8.7, 1.55, 14, mats.graphite);
 
   // Instanced iron fence bars along front & side railings
   const barGeo = track(new THREE.BoxGeometry(0.08, 0.8, 0.08));
@@ -109,7 +189,7 @@ export function buildExteriorCampus(scene, ctx, quality) {
   for (let x = 3.8; x <= 13.6; x += 0.55) barPositions.push([x, 1.15, 14]);
   const fenceBars = new THREE.InstancedMesh(
     barGeo,
-    mats.darkMetal,
+    mats.graphite,
     barPositions.length,
   );
   barPositions.forEach(([x, y, z], idx) => {
@@ -123,21 +203,21 @@ export function buildExteriorCampus(scene, ctx, quality) {
   scene.add(fenceBars);
 
   // Gate pillars
-  addBox(0.75, 2.1, 0.75, -3.2, 1.05, 14, mats.wallTrim);
-  addBox(0.75, 2.1, 0.75, 3.2, 1.05, 14, mats.wallTrim);
+  addBox(0.78, 2.15, 0.78, -3.2, 1.08, 14, mats.titanium);
+  addBox(0.78, 2.15, 0.78, 3.2, 1.08, 14, mats.titanium);
 
-  // Security guard booth (left of gate)
-  addBox(3.1, 2.15, 2.5, -6.1, 1.08, 12.1, mats.exteriorWall);
-  addBox(3.45, 0.24, 2.85, -6.1, 2.26, 12.1, mats.boothGreen);
+  // Security guard booth (left of gate — Titanium Graphite)
+  addBox(3.1, 2.15, 2.5, -6.1, 1.08, 12.1, mats.iceSilver);
+  addBox(3.45, 0.24, 2.85, -6.1, 2.26, 12.1, mats.graphite);
   addBox(1.8, 0.9, 2.56, -6.1, 1.35, 12.1, mats.glass, false, false);
 
-  // Branding banners ("hetnariya.dev") on guard booth & entrance wall
+  // Branding banners ("HETNARIYA.DEV / TITANIUM CORPORATE HQ")
   const brandSignTex = createSignTexture(
-    "hetnariya.dev",
-    "FULL STACK CAMPUS",
-    "#c5ebe0",
-    "#115e59",
-    "#0f766e",
+    "HETNARIYA.DEV",
+    "TITANIUM CORPORATE HQ",
+    "#30343b",
+    "#dce1e5",
+    "#89939d",
   );
   const signMat = track(
     new THREE.MeshBasicMaterial({
@@ -147,24 +227,24 @@ export function buildExteriorCampus(scene, ctx, quality) {
 
   const boothBannerGeo = track(new THREE.BoxGeometry(2.7, 0.72, 0.08));
   const boothBanner = new THREE.Mesh(boothBannerGeo, [
-    mats.boothGreen,
-    mats.boothGreen,
-    mats.boothGreen,
-    mats.boothGreen,
+    mats.graphite,
+    mats.graphite,
+    mats.graphite,
+    mats.graphite,
     signMat,
-    mats.boothGreen,
+    mats.graphite,
   ]);
   boothBanner.position.set(-6.1, 1.25, 14.32);
   scene.add(boothBanner);
 
   const lobbyWallSignGeo = track(new THREE.BoxGeometry(4.4, 1.15, 0.1));
   const lobbyWallSign = new THREE.Mesh(lobbyWallSignGeo, [
-    mats.boothGreen,
-    mats.boothGreen,
-    mats.boothGreen,
-    mats.boothGreen,
+    mats.graphite,
+    mats.graphite,
+    mats.graphite,
+    mats.graphite,
     signMat,
-    mats.boothGreen,
+    mats.graphite,
   ]);
   lobbyWallSign.position.set(5.4, 1.85, 9.6);
   scene.add(lobbyWallSign);
@@ -202,7 +282,7 @@ export function buildExteriorCampus(scene, ctx, quality) {
   rightGatePivot.add(rightLeaf, rightInset);
   gateGroup.add(leftGatePivot, rightGatePivot);
 
-  // Parking bay (right exterior of compound, elevated cleanly above lawn to prevent z-fighting)
+  // Parking bay (right exterior of compound, elevated cleanly above lawn)
   addBox(8.5, 0.08, 17, 18.5, 0.055, 2, mats.asphalt, false, true);
   const pLineGeo = track(new THREE.PlaneGeometry(4.8, 0.14));
   const pLineOffsets = [-4.5, -0.5, 3.5, 7.5];
@@ -213,8 +293,8 @@ export function buildExteriorCampus(scene, ctx, quality) {
     scene.add(line);
   });
 
-  // 3 Stylized Low-Poly Cars in parking bay
-  const carColors = [0xdc2626, 0x94a3b8, 0x334155];
+  // 3 Stylized Executive Cars in parking bay (Ice Silver, Titanium, Graphite)
+  const carColors = [0xdce1e5, 0x89939d, 0x30343b];
   const carZ = [-2.5, 1.5, 5.5];
   const wheelGeo = track(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 14));
   const carBodyGeo = track(new THREE.BoxGeometry(3.3, 0.65, 1.65));
@@ -228,8 +308,8 @@ export function buildExteriorCampus(scene, ctx, quality) {
     const bodyMat = track(
       new THREE.MeshStandardMaterial({
         color,
-        roughness: 0.35,
-        metalness: 0.55,
+        roughness: 0.32,
+        metalness: 0.58,
       }),
     );
 
