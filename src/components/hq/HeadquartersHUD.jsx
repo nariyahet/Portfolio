@@ -1,4 +1,5 @@
 import { Link } from "../../context/RouterContext";
+import { ELEVATOR_FLOORS } from "../../hq/elevator/elevatorConfig";
 
 function HeadquartersHUD({
   hudState,
@@ -6,21 +7,57 @@ function HeadquartersHUD({
   onWalkToEntrance,
   onEnterBuilding,
   onWalkToElevator,
+  onBoardElevator,
+  onSelectElevatorFloor,
+  onExitElevator,
+  onReturnToFloor1,
+  onCloseFloorModal,
+  onInspectStation,
   onToggleReceptionDialog,
   onToggleDoors,
   onTriggerInteract,
   onVirtualMove,
   onZoom,
 }) {
-  const locationLabel = hudState.inElevatorAlcove
-    ? "Floor 1 · Elevator Bank Alcove"
-    : hudState.nearReception
-      ? "Floor 1 · Reception Counter"
-      : hudState.insideVestibule
-        ? "Floor 1 · Grand Reception Lobby"
-        : hudState.nearEntrance
-          ? "Main Entrance Portal"
-          : "HQ Exterior Plaza";
+  const elev = hudState.elevator || {};
+  const currentFloor = elev.currentFloor || 1;
+  const displayFloor = elev.displayFloor || currentFloor;
+  const targetFloor = elev.targetFloor || currentFloor;
+  const isFloor1 = currentFloor === 1;
+  const elevBusy = Boolean(elev.isBusy);
+  const panelOpen = Boolean(elev.panelOpen);
+  const floorModal = hudState.floorModal || null;
+  const floorStations = hudState.floorStations || [];
+  const isMovingSequence =
+    elev.state === "CLOSING" ||
+    elev.state === "MOVING" ||
+    elev.state === "ARRIVING";
+
+  const currentFloorInfo =
+    ELEVATOR_FLOORS.find((f) => f.floor === currentFloor) || ELEVATOR_FLOORS[0];
+  const displayFloorInfo =
+    ELEVATOR_FLOORS.find((f) => f.floor === displayFloor) || currentFloorInfo;
+
+  const locationLabel = !isFloor1
+    ? `Floor ${currentFloor} · ${currentFloorInfo.title}`
+    : hudState.inElevatorAlcove
+      ? "Floor 1 · Elevator Portal"
+      : hudState.nearReception
+        ? "Floor 1 · Reception Counter"
+        : hudState.insideVestibule
+          ? "Floor 1 · Grand Reception Lobby"
+          : hudState.nearEntrance
+            ? "Main Entrance Portal"
+            : "HQ Exterior Plaza";
+
+  const directionLabel =
+    isMovingSequence && targetFloor > currentFloor
+      ? "▲ GOING UP"
+      : isMovingSequence && targetFloor < currentFloor
+        ? "▼ GOING DOWN"
+        : elev.state === "ARRIVING"
+          ? "✓ ARRIVED"
+          : "● SELECT FLOOR";
 
   const bindTouchDir = (f, r) => ({
     onPointerDown: (e) => {
@@ -38,72 +75,111 @@ function HeadquartersHUD({
         <div className="hq-brand">
           <span className="hq-brand-dot" aria-hidden="true" />
           <strong>HETNARIYA.DEV</strong>
-          <span className="hq-brand-sub">10-Floor HQ · Floor 1 Reception</span>
+          <span className="hq-brand-sub">
+            10-Floor HQ · FL {String(displayFloor).padStart(2, "0")}{" "}
+            {displayFloorInfo.title}
+          </span>
         </div>
 
         <div className="hq-status-group">
-          <button
-            type="button"
-            className={`hq-chip-btn ${hudState.viewMode === "overview" ? "is-active" : ""}`}
-            onClick={() => onSetViewMode("overview")}
+          <span
+            className="hq-floor-pill"
+            aria-label={`Current elevator floor ${displayFloor} of 10`}
           >
-            Exterior Overview
-          </button>
+            FL {String(displayFloor).padStart(2, "0")} / 10
+          </span>
 
-          <button
-            type="button"
-            className={`hq-chip-btn ${hudState.viewMode === "entrance" ? "is-active" : ""}`}
-            onClick={() => onSetViewMode("entrance")}
-          >
-            Entrance View
-          </button>
+          {isFloor1 ? (
+            <>
+              <button
+                type="button"
+                className={`hq-chip-btn ${hudState.viewMode === "overview" ? "is-active" : ""}`}
+                disabled={elevBusy || panelOpen}
+                onClick={() => onSetViewMode("overview")}
+              >
+                Exterior Overview
+              </button>
 
-          <button
-            type="button"
-            className={`hq-chip-btn ${hudState.viewMode === "lobby" ? "is-active" : ""}`}
-            onClick={() => onSetViewMode("lobby")}
-          >
-            Lobby View
-          </button>
+              <button
+                type="button"
+                className={`hq-chip-btn ${hudState.viewMode === "entrance" ? "is-active" : ""}`}
+                disabled={elevBusy || panelOpen}
+                onClick={() => onSetViewMode("entrance")}
+              >
+                Entrance View
+              </button>
 
-          <button
-            type="button"
-            className="hq-chip-btn is-accent"
-            onClick={
-              hudState.insideVestibule
-                ? onWalkToElevator
-                : hudState.nearEntrance
-                  ? onEnterBuilding
-                  : onWalkToEntrance
-            }
-          >
-            {hudState.insideVestibule
-              ? "Elevator Alcove"
-              : hudState.nearEntrance
-                ? "Enter Reception Lobby"
-                : "Walk to Entrance"}
-          </button>
+              <button
+                type="button"
+                className={`hq-chip-btn ${hudState.viewMode === "lobby" ? "is-active" : ""}`}
+                disabled={elevBusy || panelOpen}
+                onClick={() => onSetViewMode("lobby")}
+              >
+                Lobby View
+              </button>
 
-          {hudState.insideVestibule && (
-            <button
-              type="button"
-              className={`hq-chip-btn ${hudState.receptionDialogOpen ? "is-active" : ""}`}
-              onClick={() =>
-                onToggleReceptionDialog(!hudState.receptionDialogOpen)
-              }
-            >
-              {hudState.receptionDialogOpen ? "Close Reception" : "Reception Desk"}
-            </button>
+              <button
+                type="button"
+                className="hq-chip-btn is-accent"
+                disabled={elevBusy}
+                onClick={
+                  hudState.insideVestibule
+                    ? onBoardElevator
+                    : hudState.nearEntrance
+                      ? onEnterBuilding
+                      : onWalkToEntrance
+                }
+              >
+                {hudState.insideVestibule
+                  ? "Enter Elevator"
+                  : hudState.nearEntrance
+                    ? "Enter Reception Lobby"
+                    : "Walk to Entrance"}
+              </button>
+
+              {hudState.insideVestibule && (
+                <button
+                  type="button"
+                  className={`hq-chip-btn ${hudState.receptionDialogOpen ? "is-active" : ""}`}
+                  disabled={elevBusy}
+                  onClick={() =>
+                    onToggleReceptionDialog(!hudState.receptionDialogOpen)
+                  }
+                >
+                  {hudState.receptionDialogOpen ? "Close Reception" : "Reception Desk"}
+                </button>
+              )}
+
+              <button
+                type="button"
+                className={`hq-chip-btn ${hudState.doorsOpen ? "is-active" : ""}`}
+                aria-pressed={hudState.doorsOpen}
+                disabled={elevBusy}
+                onClick={onToggleDoors}
+              >
+                {hudState.doorsOpen ? "Doors: Open" : "Open Doors"}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="hq-chip-btn is-accent"
+                disabled={elevBusy}
+                onClick={onBoardElevator}
+              >
+                Return to Elevator
+              </button>
+              <button
+                type="button"
+                className="hq-chip-btn"
+                disabled={elevBusy}
+                onClick={onReturnToFloor1}
+              >
+                Return to Floor 1 Lobby
+              </button>
+            </>
           )}
-
-          <button
-            type="button"
-            className={`hq-chip-btn ${hudState.doorsOpen ? "is-active" : ""}`}
-            aria-pressed={hudState.doorsOpen}
-            onClick={onToggleDoors}
-          >
-            {hudState.doorsOpen ? "Doors: Open" : "Open Doors"}
-          </button>
 
           <span className="hq-quality-pill">
             Quality: {hudState.qualityTier}
@@ -119,7 +195,18 @@ function HeadquartersHUD({
         </div>
       </div>
 
-      {hudState.activeHint && !hudState.receptionDialogOpen && (
+      {elev.statusNote && !panelOpen && (
+        <div className="hq-hud-middle">
+          <div className="hq-elev-banner" role="status" aria-live="polite">
+            <span className="hq-elev-banner-floor">
+              FL {String(displayFloor).padStart(2, "0")}
+            </span>
+            <span>{elev.statusNote}</span>
+          </div>
+        </div>
+      )}
+
+      {hudState.activeHint && !hudState.receptionDialogOpen && !panelOpen && !elev.statusNote && !floorModal && (
         <div className="hq-hud-middle">
           <button
             type="button"
@@ -133,6 +220,173 @@ function HeadquartersHUD({
             </span>
           </button>
         </div>
+      )}
+
+      {floorModal && !panelOpen && (
+        <div
+          className="hq-station-modal hq-hud-input-guard"
+          role="dialog"
+          aria-modal="true"
+          aria-label={floorModal.title}
+        >
+          <div className="hq-dialog-header">
+            <div className="hq-station-head-meta">
+              <span className="hq-dialog-eyebrow">{floorModal.eyebrow}</span>
+              <h2>{floorModal.title}</h2>
+              {floorModal.badge && (
+                <span className="hq-station-badge">{floorModal.badge}</span>
+              )}
+            </div>
+            <button
+              type="button"
+              className="hq-dialog-close"
+              onClick={onCloseFloorModal}
+              aria-label="Close floor information panel"
+            >
+              ×
+            </button>
+          </div>
+
+          {floorModal.image && (
+            <div className="hq-station-preview">
+              <img src={floorModal.image} alt={floorModal.title} />
+            </div>
+          )}
+
+          <p className="hq-dialog-copy">{floorModal.description}</p>
+
+          {Array.isArray(floorModal.highlights) && floorModal.highlights.length > 0 && (
+            <ul className="hq-station-list">
+              {floorModal.highlights.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
+
+          {Array.isArray(floorModal.tags) && floorModal.tags.length > 0 && (
+            <div className="hq-station-tags">
+              {floorModal.tags.map((tag) => (
+                <span key={tag} className="hq-station-tag">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="hq-dialog-actions">
+            {Array.isArray(floorModal.links) &&
+              floorModal.links.map((linkItem) =>
+                linkItem.to ? (
+                  <Link
+                    key={linkItem.to + linkItem.label}
+                    to={linkItem.to}
+                    className="hq-dialog-btn is-primary"
+                  >
+                    {linkItem.label}
+                  </Link>
+                ) : (
+                  <a
+                    key={linkItem.href}
+                    href={linkItem.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hq-dialog-btn"
+                  >
+                    {linkItem.label}
+                  </a>
+                ),
+              )}
+            <button
+              type="button"
+              className="hq-dialog-btn"
+              onClick={onCloseFloorModal}
+            >
+              Close (Esc)
+            </button>
+          </div>
+        </div>
+      )}
+
+      {panelOpen && (
+        <aside
+          className="hq-elevator-panel hq-hud-input-guard"
+          role="dialog"
+          aria-modal="false"
+          aria-label="Elevator Floor Selection Panel"
+        >
+          <div className="hq-elevator-header">
+            <div className="hq-elevator-readout">
+              <span className="hq-elevator-digits">
+                {String(displayFloor).padStart(2, "0")}
+              </span>
+              <div className="hq-elevator-readout-meta">
+                <strong>{directionLabel}</strong>
+                <span>
+                  {elev.statusNote ||
+                    `Current: Floor ${currentFloor} — ${currentFloorInfo.title}`}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="hq-dialog-close"
+              disabled={elevBusy}
+              onClick={onExitElevator}
+              aria-label="Exit elevator cabin"
+            >
+              ×
+            </button>
+          </div>
+
+          <div
+            className="hq-floor-grid"
+            role="group"
+            aria-label="Select elevator destination floor 1 to 10"
+          >
+            {[...ELEVATOR_FLOORS].reverse().map((floorItem) => {
+              const isCurrent = floorItem.floor === currentFloor;
+              const isTarget =
+                isMovingSequence && floorItem.floor === targetFloor;
+              return (
+                <button
+                  key={floorItem.floor}
+                  type="button"
+                  disabled={elevBusy}
+                  aria-pressed={isTarget || isCurrent}
+                  className={`hq-floor-btn ${isCurrent ? "is-current" : ""} ${isTarget ? "is-target" : ""}`}
+                  onClick={() => onSelectElevatorFloor(floorItem.floor)}
+                >
+                  <span className="hq-floor-num">
+                    {String(floorItem.floor).padStart(2, "0")}
+                  </span>
+                  <span className="hq-floor-meta">
+                    <strong>{floorItem.title}</strong>
+                    <small>{floorItem.statusLabel}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hq-elevator-footer">
+            <button
+              type="button"
+              className="hq-dialog-btn"
+              disabled={elevBusy}
+              onClick={onExitElevator}
+            >
+              {isMovingSequence ? "In Transit..." : "Exit Cabin (Esc)"}
+            </button>
+            <button
+              type="button"
+              className="hq-dialog-btn"
+              disabled={elevBusy || isFloor1}
+              onClick={() => onSelectElevatorFloor(1)}
+            >
+              Floor 1 Lobby
+            </button>
+          </div>
+        </aside>
       )}
 
       {hudState.receptionDialogOpen && (
@@ -158,18 +412,25 @@ function HeadquartersHUD({
           </div>
 
           <p className="hq-dialog-copy">
-            Feel free to explore the Floor 1 luxury waiting lounges or inspect
-            the rear Elevator Bank Alcove (interactive 10-floor elevator access
-            is scheduled for Phase 3).
+            Feel free to explore the Floor 1 luxury waiting lounges or step
+            directly into the headquarters elevator to travel across Floors
+            1–10.
           </p>
 
           <div className="hq-dialog-actions">
             <button
               type="button"
               className="hq-dialog-btn is-primary"
+              onClick={onBoardElevator}
+            >
+              Board Elevator (Floors 1–10) →
+            </button>
+            <button
+              type="button"
+              className="hq-dialog-btn"
               onClick={onWalkToElevator}
             >
-              Walk to Elevator Bank Alcove →
+              Walk to Elevator Doors →
             </button>
             <Link to="/office" className="hq-dialog-btn">
               Visit Direct Floor 5 Office (/office) →
@@ -192,17 +453,42 @@ function HeadquartersHUD({
         <div className="hq-caption-card">
           <div className="hq-caption-meta">{locationLabel}</div>
           <strong>
-            {hudState.insideVestibule
-              ? "Floor 1 — Grand Reception Lobby"
-              : "Corporate Headquarters — Ground Plaza"}
+            {!isFloor1
+              ? `Floor ${currentFloor} — ${currentFloorInfo.title}`
+              : hudState.insideVestibule
+                ? "Floor 1 — Grand Reception Lobby"
+                : "Corporate Headquarters — Ground Plaza"}
           </strong>
           <p>
-            {hudState.insideVestibule
-              ? "Speak with the Receptionist (E), explore the waiting lounges, or walk past the side aisles to inspect the Elevator Alcove."
-              : "Explore the 10-story Titanium Graphite headquarters exterior, walk through the automated glass doors, and step into Floor 1 Reception."}
+            {!isFloor1
+              ? `${currentFloorInfo.subtitle} · Walk around to inspect displays (E / Click) or return to the Elevator.`
+              : hudState.insideVestibule
+                ? "Speak with the Receptionist (E), explore the waiting lounges, or walk through the rear Elevator Bank to travel Floors 1–10."
+                : "Explore the 10-story Titanium Graphite headquarters exterior, walk through the automated glass doors, and ride the elevator."}
           </p>
+          {!isFloor1 && currentFloor !== 5 && floorStations.length > 0 && (
+            <div className="hq-station-quickstrip" aria-label="Floor stations">
+              {floorStations.slice(0, 6).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  className="hq-station-chip"
+                  onClick={() => onInspectStation(st.id)}
+                >
+                  {st.title}
+                </button>
+              ))}
+            </div>
+          )}
+          {currentFloor === 5 && (
+            <div className="hq-floor5-shortcut">
+              <Link to="/office" className="hq-chip-btn is-accent">
+                Launch Full Interactive Floor 5 Office (/office) →
+              </Link>
+            </div>
+          )}
           <span className="hq-controls-hint">
-            WASD / Arrows walk · Drag orbit · Wheel zoom · E interact · Esc overview
+            WASD / Arrows walk · Drag orbit · Wheel zoom · E interact · Esc exit/overview
           </span>
         </div>
 

@@ -5,6 +5,7 @@ import { HQCollisionSystem } from "../controllers/HQCollisionSystem";
 import { buildBuildingExterior } from "./buildBuildingExterior";
 import { buildFloor1Lobby } from "./buildFloor1Lobby";
 import { createVisitorAvatar } from "./createVisitorAvatar";
+import { buildElevatorAssembly } from "../elevator/ElevatorFloorPanel";
 
 export function createHQScene(quality) {
   const scene = new THREE.Scene();
@@ -42,6 +43,7 @@ export function createHQScene(quality) {
   const collisionSystem = new HQCollisionSystem(HQ_CONFIG.worldBounds);
   const exterior = buildBuildingExterior(scene, matCtx, quality, collisionSystem);
   const lobby = buildFloor1Lobby(scene, matCtx, quality, collisionSystem);
+  const elevator = buildElevatorAssembly(scene, matCtx, quality, collisionSystem);
   const visitor = createVisitorAvatar(scene, matCtx, quality, HQ_CONFIG.visitorSpawn);
 
   const dispose = () => {
@@ -56,8 +58,10 @@ export function createHQScene(quality) {
 
   return {
     scene,
+    matCtx,
     exterior,
     lobby,
+    elevator,
     visitor,
     collisionSystem,
     dispose,

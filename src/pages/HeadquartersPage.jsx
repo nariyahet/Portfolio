@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "../context/RouterContext";
 import { HQEngine } from "../hq/HQEngine";
 import { HQ_CONFIG } from "../hq/config/hqConfig";
+import { ELEVATOR_FLOORS } from "../hq/elevator/elevatorConfig";
 import HeadquartersHUD from "../components/hq/HeadquartersHUD";
 import OfficeFallback from "../components/office/OfficeFallback";
 import "../styles/hq.css";
@@ -25,6 +26,20 @@ function HeadquartersPage() {
     activeHint: null,
     infoModalOpen: false,
     receptionDialogOpen: false,
+    floorModal: null,
+    floorStations: [],
+    elevator: {
+      state: "IDLE",
+      isBusy: false,
+      doorsOpen: false,
+      currentFloor: 1,
+      displayFloor: 1,
+      targetFloor: 1,
+      currentFloorTitle: ELEVATOR_FLOORS[0].title,
+      targetFloorTitle: ELEVATOR_FLOORS[0].title,
+      panelOpen: false,
+      statusNote: "",
+    },
   });
 
   const handleExitToPortfolio = useCallback(() => {
@@ -45,6 +60,7 @@ function HeadquartersPage() {
     const engine = new HQEngine(container, {
       onStateChange: (nextState) => setHudState(nextState),
       onReady: () => setIsSceneReady(true),
+      onOpenOfficeRoute: () => navigate("/office"),
       onWebGLError: () => {
         setIsSceneReady(true);
         setWebglFailed(true);
@@ -74,6 +90,30 @@ function HeadquartersPage() {
 
   const handleWalkToElevator = useCallback(() => {
     engineRef.current?.walkToElevatorAlcove();
+  }, []);
+
+  const handleBoardElevator = useCallback(() => {
+    engineRef.current?.boardElevator();
+  }, []);
+
+  const handleSelectElevatorFloor = useCallback((floorNumber) => {
+    engineRef.current?.selectElevatorFloor(floorNumber);
+  }, []);
+
+  const handleExitElevator = useCallback(() => {
+    engineRef.current?.exitElevator();
+  }, []);
+
+  const handleReturnToFloor1 = useCallback(() => {
+    engineRef.current?.returnToFloor1();
+  }, []);
+
+  const handleCloseFloorModal = useCallback(() => {
+    engineRef.current?.setFloorModal(null);
+  }, []);
+
+  const handleInspectStation = useCallback((stationId) => {
+    engineRef.current?.inspectStationById(stationId);
   }, []);
 
   const handleToggleReceptionDialog = useCallback((open) => {
@@ -127,6 +167,12 @@ function HeadquartersPage() {
           onWalkToEntrance={handleWalkToEntrance}
           onEnterBuilding={handleEnterBuilding}
           onWalkToElevator={handleWalkToElevator}
+          onBoardElevator={handleBoardElevator}
+          onSelectElevatorFloor={handleSelectElevatorFloor}
+          onExitElevator={handleExitElevator}
+          onReturnToFloor1={handleReturnToFloor1}
+          onCloseFloorModal={handleCloseFloorModal}
+          onInspectStation={handleInspectStation}
           onToggleReceptionDialog={handleToggleReceptionDialog}
           onToggleDoors={handleToggleDoors}
           onTriggerInteract={handleTriggerInteract}

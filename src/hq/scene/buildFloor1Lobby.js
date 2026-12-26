@@ -11,6 +11,8 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
   const { mats, track, createSignTexture } = ctx;
   const dummy = new THREE.Object3D();
   const interactiveMeshes = [];
+  const lobbyGroup = new THREE.Group();
+  scene.add(lobbyGroup);
 
   const createMarbleFloorTexture = () => {
     const canvas = document.createElement("canvas");
@@ -59,7 +61,7 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
     mesh.position.set(x, y, z);
     mesh.castShadow = quality.shadows && cast;
     mesh.receiveShadow = quality.shadows && receive;
-    scene.add(mesh);
+    lobbyGroup.add(mesh);
     return mesh;
   };
 
@@ -101,17 +103,17 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
     ceilingLeds.setMatrixAt(idx, dummy.matrix);
   });
   ceilingLeds.instanceMatrix.needsUpdate = true;
-  scene.add(ceilingLeds);
+  lobbyGroup.add(ceilingLeds);
 
   // Efficient non-shadow interior illumination (safe for Intel UHD Graphics 630)
   const frontLobbyLight = new THREE.PointLight(0xeef2f6, quality.tier === "low" ? 18 : 26, 22, 1.5);
   frontLobbyLight.position.set(0, 3.55, 2.2);
-  scene.add(frontLobbyLight);
+  lobbyGroup.add(frontLobbyLight);
 
   if (quality.tier !== "low") {
     const rearLobbyLight = new THREE.PointLight(0xdce1e5, 20, 20, 1.5);
-    rearLobbyLight.position.set(0, 3.55, -6.4);
-    scene.add(rearLobbyLight);
+    rearLobbyLight.position.set(0, 3.55, -5.2);
+    lobbyGroup.add(rearLobbyLight);
   }
 
   // Interior Graphite Wall Wainscoting & Titanium Pilasters along Left/Right Atrium Walls
@@ -135,7 +137,7 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
     pilasters.setMatrixAt(idx, dummy.matrix);
   });
   pilasters.instanceMatrix.needsUpdate = true;
-  scene.add(pilasters);
+  lobbyGroup.add(pilasters);
 
   // ========================
   // 2. CURVED EXECUTIVE RECEPTION COUNTER & BACKLIT BRANDING WALL
@@ -177,7 +179,7 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
       m.userData = { interactionType: "receptionist" };
       receptionMeshes.push(m);
     });
-    scene.add(plinth, body, top, rib);
+    lobbyGroup.add(plinth, body, top, rib);
   }
 
   // Offset Reception Workstation Monitor on left wing (leaves center Receptionist clear)
@@ -200,7 +202,7 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
   const recFrontSign = new THREE.Mesh(track(new THREE.PlaneGeometry(2.35, 0.68)), recFrontMat);
   recFrontSign.position.set(0, 0.69, -0.22);
   recFrontSign.userData = { interactionType: "receptionist" };
-  scene.add(recFrontSign);
+  lobbyGroup.add(recFrontSign);
   receptionMeshes.push(recFrontSign);
 
   // Architectural Feature Wall behind Reception (x in [-3.5, +3.5], z = -3.6)
@@ -224,7 +226,7 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
   const brandSign = new THREE.Mesh(track(new THREE.PlaneGeometry(4.65, 1.2)), brandBackMat);
   brandSign.position.set(0, 2.48, -3.23);
   brandSign.userData = { interactionType: "receptionist" };
-  scene.add(brandSign);
+  lobbyGroup.add(brandSign);
   receptionMeshes.push(brandSign);
 
   // Overhead Directional Elevator Signage flanking reception portals
@@ -240,11 +242,11 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
     addLobbyBox(3.4, 0.72, 0.12, dx, 3.35, -3.5, mats.graphite);
     const dirSign = new THREE.Mesh(track(new THREE.PlaneGeometry(3.2, 0.62)), dirMat);
     dirSign.position.set(dx, 3.35, -3.43);
-    scene.add(dirSign);
+    lobbyGroup.add(dirSign);
   });
 
   // 3D Stylized Receptionist behind center curved counter
-  const receptionist = createReceptionistAvatar(scene, ctx, quality, {
+  const receptionist = createReceptionistAvatar(lobbyGroup, ctx, quality, {
     x: 0,
     y: 0.1,
     z: -1.95,
@@ -306,7 +308,7 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
   const dirStandFace = new THREE.Mesh(track(new THREE.PlaneGeometry(1.16, 0.76)), dirStandMat);
   dirStandFace.position.set(4.38, 1.65, 3.65);
   dirStandFace.rotation.y = -0.35;
-  scene.add(dirStandFace);
+  lobbyGroup.add(dirStandFace);
 
   // Indoor Architectural Planters (InstancedMesh — tucked beside corners leaving 1.8m wide side aisles)
   const indoorPlantCoords = [
@@ -349,78 +351,54 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
   });
   [pots, rims, leavesLow, leavesHigh].forEach((m) => {
     m.instanceMatrix.needsUpdate = true;
-    scene.add(m);
+    lobbyGroup.add(m);
   });
 
   // ========================
-  // 4. ELEVATOR BANK ALCOVE (Rear Bay z = -9.4..-4.2 — Reserved for Phase 3)
+  // 4. ELEVATOR BANK ALCOVE APPROACH (z = -6.55..-4.0 — Phase 3 Cabin Sits at z = -6.55)
   // ========================
-  addLobbyBox(12.2, 0.025, 4.4, 0, 0.11, -6.9, mats.titanium, false, true);
-  addLobbyBox(11.9, 0.03, 4.1, 0, 0.115, -6.9, mats.loungeRug, false, true);
+  addLobbyBox(11.6, 0.025, 2.5, 0, 0.11, -5.25, mats.titanium, false, true);
+  addLobbyBox(11.3, 0.03, 2.3, 0, 0.115, -5.25, mats.loungeRug, false, true);
 
-  // Rear Elevator Architectural Wall Header & Brushed Titanium Frames (Twin Bays at x = ±2.6)
-  addLobbyBox(12.4, 3.85, 0.45, 0, 2.02, -9.25, mats.graphiteMatte);
-  const elevHeaderTex = createSignTexture(
-    "ELEVATOR BANK",
-    "FLOORS 1 – 10 · SYSTEM INSTALLING PHASE 3",
-    "#252930",
-    "#dce1e5",
-    "#89939d",
-  );
-  const elevHeaderMat = track(new THREE.MeshBasicMaterial({ map: elevHeaderTex }));
-  const elevHeaderSign = new THREE.Mesh(
-    track(new THREE.PlaneGeometry(5.6, 0.86)),
-    elevHeaderMat,
-  );
-  elevHeaderSign.position.set(0, 3.32, -8.98);
-  scene.add(elevHeaderSign);
-
-  [-2.65, 2.65].forEach((ex) => {
-    // Outer Titanium portal surround
-    addLobbyBox(2.55, 2.75, 0.24, ex, 1.48, -9.02, mats.titanium);
-    // Metallic brushed elevator doors (closed in Phase 2, ready for Phase 3 cabin/doors)
-    addLobbyBox(1.06, 2.52, 0.16, ex - 0.54, 1.38, -8.92, mats.iceSilverMatte);
-    addLobbyBox(1.06, 2.52, 0.16, ex + 0.54, 1.38, -8.92, mats.iceSilverMatte);
-    // Center seam & floor indicator bar
-    addLobbyBox(0.03, 2.52, 0.18, ex, 1.38, -8.9, mats.graphite);
-    addLobbyBox(0.7, 0.26, 0.1, ex, 2.95, -8.9, mats.graphite);
-  });
-
-  // Back wall side architectural light coves in Elevator Alcove
-  addLobbyBox(0.06, 3.5, 0.04, -5.8, 1.9, -9.0, mats.ceilingLight, false, false);
-  addLobbyBox(0.06, 3.5, 0.04, 5.8, 1.9, -9.0, mats.ceilingLight, false, false);
+  // Subtle architectural rear alcove wings & vertical LED accents flanking Elevator Portal
+  addLobbyBox(4.2, 3.85, 0.45, -8.35, 2.02, -6.65, mats.graphiteMatte);
+  addLobbyBox(4.2, 3.85, 0.45, 8.35, 2.02, -6.65, mats.graphiteMatte);
+  addLobbyBox(0.06, 3.5, 0.04, -6.2, 1.9, -6.38, mats.ceilingLight, false, false);
+  addLobbyBox(0.06, 3.5, 0.04, 6.2, 1.9, -6.38, mats.ceilingLight, false, false);
 
   // ========================
-  // 5. REGISTER INTERIOR LOBBY COLLISION BOUNDARIES
+  // 5. REGISTER INTERIOR LOBBY COLLISION BOUNDARIES (Layer: "floor1")
   // ========================
   if (collisionSystem) {
-    // Outer Ground Atrium Interior Perimeter (x in [-10.35, +10.35], z >= -9.0)
-    collisionSystem.addBox(-11.4, -10.35, -10.4, 6.4, "lobby-wall-left");
-    collisionSystem.addBox(10.35, 11.4, -10.4, 6.4, "lobby-wall-right");
-    collisionSystem.addBox(-11.4, 11.4, -10.5, -8.95, "lobby-wall-elevator-rear");
+    // Outer Ground Atrium Interior Perimeter (x in [-10.35, +10.35], z >= -6.4)
+    collisionSystem.addBox(-11.4, -10.35, -10.4, 6.4, "lobby-wall-left", "floor1");
+    collisionSystem.addBox(10.35, 11.4, -10.4, 6.4, "lobby-wall-right", "floor1");
+    collisionSystem.addBox(-10.5, -6.2, -7.2, -6.3, "lobby-alcove-wing-left", "floor1");
+    collisionSystem.addBox(6.2, 10.5, -7.2, -6.3, "lobby-alcove-wing-right", "floor1");
 
     // Curved Reception Counter + Receptionist behind desk
-    collisionSystem.addBox(-3.35, 3.35, -2.25, -0.25, "reception-counter");
+    collisionSystem.addBox(-3.35, 3.35, -2.25, -0.25, "reception-counter", "floor1");
     // Backlit Branding Feature Wall behind Reception (side aisles x < -3.5 & x > +3.5 open!)
-    collisionSystem.addBox(-3.6, 3.6, -4.0, -3.25, "reception-feature-wall");
+    collisionSystem.addBox(-3.6, 3.6, -4.0, -3.25, "reception-feature-wall", "floor1");
 
     // Left & Right Waiting Lounges (sofas, tables, armchairs)
-    collisionSystem.addBox(-9.2, -5.6, -0.45, 3.8, "lounge-left");
-    collisionSystem.addBox(5.6, 9.2, -0.45, 3.8, "lounge-right");
+    collisionSystem.addBox(-9.2, -5.6, -0.45, 3.8, "lounge-left", "floor1");
+    collisionSystem.addBox(5.6, 9.2, -0.45, 3.8, "lounge-right", "floor1");
     // Right Floor Directory pillar
-    collisionSystem.addBox(3.75, 5.05, 3.1, 4.1, "floor-directory");
+    collisionSystem.addBox(3.75, 5.05, 3.1, 4.1, "floor-directory", "floor1");
 
     // Indoor Planter Pots
     indoorPlantCoords.forEach(([px, pz], idx) => {
-      collisionSystem.addBox(px - 0.45, px + 0.45, pz - 0.45, pz + 0.45, `lobby-plant-${idx}`);
+      collisionSystem.addBox(px - 0.45, px + 0.45, pz - 0.45, pz + 0.45, `lobby-plant-${idx}`, "floor1");
     });
   }
 
   return {
+    lobbyGroup,
     receptionist,
     receptionMeshes,
     interactiveMeshes,
     receptionCenter: { x: 0, z: -0.2 },
-    elevatorAlcoveCenter: { x: 0, z: -6.8 },
+    elevatorAlcoveCenter: { x: 0, z: -5.1 },
   };
 }

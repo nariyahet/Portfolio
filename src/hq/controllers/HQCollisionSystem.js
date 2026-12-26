@@ -1,25 +1,44 @@
 /**
- * Lightweight 2D XZ circle-vs-AABB collision solver for ground-level exterior
- * and entrance vestibule navigation with smooth wall sliding.
+ * Lightweight 2D XZ circle-vs-AABB collision solver supporting shared exterior/cabin
+ * bounds, active floor layers ("floor1", "floor5Landing", "upperFloor"), and interlocked doors.
  */
 export class HQCollisionSystem {
   constructor(bounds) {
     this.bounds = bounds;
     this.staticBoxes = [];
     this.doorBoxes = [];
+    this.elevatorDoorBoxes = [];
     this.doorsPassable = false;
+    this.elevatorDoorsPassable = false;
+    this.activeFloor = 1;
   }
 
-  addBox(minX, maxX, minZ, maxZ, tag = "wall") {
-    this.staticBoxes.push({ minX, maxX, minZ, maxZ, tag });
+  addBox(minX, maxX, minZ, maxZ, tag = "wall", layer = "shared") {
+    this.staticBoxes.push({ minX, maxX, minZ, maxZ, tag, layer });
+  }
+
+  clearLayer(layerName) {
+    this.staticBoxes = this.staticBoxes.filter((box) => box.layer !== layerName);
   }
 
   addDoorBox(minX, maxX, minZ, maxZ) {
     this.doorBoxes.push({ minX, maxX, minZ, maxZ });
   }
 
+  addElevatorDoorBox(minX, maxX, minZ, maxZ) {
+    this.elevatorDoorBoxes.push({ minX, maxX, minZ, maxZ });
+  }
+
   setDoorsPassable(passable) {
     this.doorsPassable = Boolean(passable);
+  }
+
+  setElevatorDoorsPassable(passable) {
+    this.elevatorDoorsPassable = Boolean(passable);
+  }
+
+  setActiveFloor(floorNumber) {
+    this.activeFloor = floorNumber;
   }
 
   resolve(targetX, targetZ, radius = this.bounds.radius) {
@@ -32,9 +51,25 @@ export class HQCollisionSystem {
       Math.min(this.bounds.maxZ - radius, targetZ),
     );
 
-    const activeBoxes = this.doorsPassable
-      ? this.staticBoxes
-      : [...this.staticBoxes, ...this.doorBoxes];
+    const activeBoxes = [];
+    for (let i = 0; i < this.staticBoxes.length; i++) {
+      const box = this.staticBoxes[i];
+      if (
+        box.layer === "shared" ||
+        (box.layer === "floor1" && this.activeFloor === 1) ||
+        (box.layer === "upperLanding" && this.activeFloor === 5) ||
+        (box.layer === "upperFloor" && this.activeFloor > 1 && this.activeFloor !== 5)
+      ) {
+        activeBoxes.push(box);
+      }
+    }
+
+    if (!this.doorsPassable) {
+      activeBoxes.push(...this.doorBoxes);
+    }
+    if (!this.elevatorDoorsPassable) {
+      activeBoxes.push(...this.elevatorDoorBoxes);
+    }
 
     // Two solver passes prevent corner jitter when sliding between adjacent colliders
     for (let pass = 0; pass < 2; pass++) {

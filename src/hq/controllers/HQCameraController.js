@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { HQ_CONFIG } from "../config/hqConfig";
+import { ELEVATOR_CONFIG } from "../elevator/elevatorConfig";
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -98,11 +99,37 @@ export class HQCameraController {
       this.desiredTarget.set(0, 2.2, 6.2);
       this.desiredPos.set(vp.x + 5.2, 5.2, Math.max(vp.z + 6.5, 13.5));
       this.manualPresetBlend = 1;
+    } else if (mode === "elevator") {
+      this.desiredPos.set(...ELEVATOR_CONFIG.cabinCamera.pos);
+      this.desiredTarget.set(...ELEVATOR_CONFIG.cabinCamera.lookAt);
+      this.manualPresetBlend = 1;
+    } else if (mode === "upper_landing") {
+      const portrait = (this.camera.aspect || 1) < 0.9;
+      this.desiredTarget.set(-0.75, 1.42, -4.8);
+      this.desiredPos.set(portrait ? 2.85 : 4.35, 2.15, portrait ? -0.45 : -0.5);
+      this.manualPresetBlend = 1;
+    } else if (mode === "upper_floor") {
+      const vp = this.visitorRoot.position;
+      const portrait = (this.camera.aspect || 1) < 0.9;
+      const targetX = clamp(vp.x * 0.72, -6.5, 6.5);
+      const targetZ = clamp(vp.z + 2.2, -3.5, 4.4);
+      this.desiredTarget.set(targetX, 1.45, targetZ);
+      this.desiredPos.set(
+        clamp(vp.x + (portrait ? 2.6 : 4.2), -9.2, 9.2),
+        portrait ? 2.85 : 2.95,
+        clamp(vp.z + (portrait ? 5.6 : 5.2), -1.6, 5.15),
+      );
+      this.manualPresetBlend = 1;
     } else if (mode === "lobby") {
       const vp = this.visitorRoot.position;
+      const inAlcove = vp.z < -3.95 && Math.abs(vp.x) < 9.5;
       const inside = vp.z < 5.35 && Math.abs(vp.x) < 10.2;
       const portrait = (this.camera.aspect || 1) < 0.9;
-      if (inside) {
+      if (inAlcove) {
+        // Strictly past the z = -3.6 Reception Feature Wall inside Elevator Bank Alcove
+        this.desiredTarget.set(portrait ? 0 : -0.25, 1.42, -6.3);
+        this.desiredPos.set(portrait ? 2.15 : 2.95, 2.22, portrait ? -4.05 : -4.15);
+      } else if (inside) {
         this.desiredTarget.set(0, 1.4, -1.7);
         this.desiredPos.set(
           portrait ? 3.8 : 2.6,
@@ -170,7 +197,14 @@ export class HQCameraController {
 
     const insideLobby = vp.z < 5.35 && Math.abs(vp.x) < 10.2;
 
-    if (visitorMoved && this.viewMode !== "follow" && this.viewMode !== "lobby") {
+    if (
+      visitorMoved &&
+      this.viewMode !== "follow" &&
+      this.viewMode !== "lobby" &&
+      this.viewMode !== "elevator" &&
+      this.viewMode !== "upper_landing" &&
+      this.viewMode !== "upper_floor"
+    ) {
       // Smoothly transition from exterior skyline view into walking follow-cam
       this.setViewMode(insideLobby ? "lobby" : "follow");
     } else if (visitorMoved && this.viewMode === "follow" && insideLobby) {
@@ -180,7 +214,14 @@ export class HQCameraController {
       this.setViewMode("follow");
     }
 
-    if ((this.viewMode === "follow" || this.viewMode === "lobby") && !this.isOrbitDragging) {
+    const inAlcove = this.viewMode === "lobby" && vp.z < -3.95 && Math.abs(vp.x) < 9.5;
+    if (
+      (this.viewMode === "follow" ||
+        (this.viewMode === "lobby" && !inAlcove) ||
+        this.viewMode === "upper_landing" ||
+        this.viewMode === "upper_floor") &&
+      !this.isOrbitDragging
+    ) {
       if (this.manualPresetBlend > 0.005) {
         this.desiredPos.add(this.deltaVisitor);
         this.desiredTarget.add(this.deltaVisitor);
@@ -202,14 +243,35 @@ export class HQCameraController {
       }
     }
 
-    if (insideLobby && (this.viewMode === "lobby" || this.viewMode === "follow")) {
+    if (this.viewMode === "elevator") {
+      // Keep camera cleanly inside the Titanium cabin bounds
+      this.camera.position.x = clamp(this.camera.position.x, -1.4, 1.4);
+      this.camera.position.z = clamp(this.camera.position.z, -8.92, -6.72);
+      this.camera.position.y = clamp(this.camera.position.y, 0.9, 2.65);
+      this.controls.minDistance = 1.1;
+      this.controls.maxDistance = 3.8;
+    } else if (this.viewMode === "upper_landing") {
+      this.camera.position.x = clamp(this.camera.position.x, -5.8, 5.8);
+      this.camera.position.z = clamp(this.camera.position.z, -6.3, -0.45);
+      this.camera.position.y = clamp(this.camera.position.y, 1.2, 3.7);
+      this.controls.minDistance = 2.8;
+      this.controls.maxDistance = 12;
+    } else if (this.viewMode === "upper_floor") {
+      this.camera.position.x = clamp(this.camera.position.x, -9.6, 9.6);
+      this.camera.position.z = clamp(this.camera.position.z, -6.2, 5.35);
+      this.camera.position.y = clamp(this.camera.position.y, 1.25, 3.65);
+      this.controls.minDistance = 2.4;
+      this.controls.maxDistance = 15.5;
+    } else if (insideLobby && (this.viewMode === "lobby" || this.viewMode === "follow")) {
       // Keep camera comfortably below Floor 1 4.25m coffered ceiling & inside walls
       this.camera.position.x = clamp(this.camera.position.x, -9.8, 9.8);
       this.camera.position.z = clamp(this.camera.position.z, -8.8, 5.55);
       this.camera.position.y = clamp(this.camera.position.y, 1.25, 3.8);
+      this.controls.minDistance = 2.2;
       this.controls.maxDistance = 15;
     } else {
       this.camera.position.y = clamp(this.camera.position.y, 1.4, 52);
+      this.controls.minDistance = 4.5;
       this.controls.maxDistance = 98;
     }
     this.controls.update();

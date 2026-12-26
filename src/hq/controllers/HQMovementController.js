@@ -49,6 +49,7 @@ export class HQMovementController {
     this.virtualMove = { forward: 0, right: 0 };
     this.autoWalkTarget = null;
     this.autoWalkQueue = [];
+    this.inputLocked = false;
     this.speed = 0;
 
     this.forwardVec = new THREE.Vector3();
@@ -107,9 +108,23 @@ export class HQMovementController {
     window.addEventListener("blur", this.handleBlur);
   }
 
-  setVirtualInput(forward, right) {
+  setInputLocked(locked) {
+    this.inputLocked = Boolean(locked);
+    if (this.inputLocked) {
+      this.pressedKeys.clear();
+      this.virtualMove.forward = 0;
+      this.virtualMove.right = 0;
+    }
+  }
+
+  clearAutoWalk() {
     this.autoWalkTarget = null;
     this.autoWalkQueue = [];
+  }
+
+  setVirtualInput(forward, right) {
+    if (this.inputLocked) return;
+    this.clearAutoWalk();
     this.virtualMove.forward = forward;
     this.virtualMove.right = right;
   }
@@ -126,13 +141,15 @@ export class HQMovementController {
   }
 
   update(dt, elapsed, reducedMotion) {
-    let inputF = this.virtualMove.forward;
-    let inputR = this.virtualMove.right;
+    let inputF = this.inputLocked ? 0 : this.virtualMove.forward;
+    let inputR = this.inputLocked ? 0 : this.virtualMove.right;
 
-    if (this.pressedKeys.has("KeyW") || this.pressedKeys.has("ArrowUp")) inputF += 1;
-    if (this.pressedKeys.has("KeyS") || this.pressedKeys.has("ArrowDown")) inputF -= 1;
-    if (this.pressedKeys.has("KeyD") || this.pressedKeys.has("ArrowRight")) inputR += 1;
-    if (this.pressedKeys.has("KeyA") || this.pressedKeys.has("ArrowLeft")) inputR -= 1;
+    if (!this.inputLocked) {
+      if (this.pressedKeys.has("KeyW") || this.pressedKeys.has("ArrowUp")) inputF += 1;
+      if (this.pressedKeys.has("KeyS") || this.pressedKeys.has("ArrowDown")) inputF -= 1;
+      if (this.pressedKeys.has("KeyD") || this.pressedKeys.has("ArrowRight")) inputR += 1;
+      if (this.pressedKeys.has("KeyA") || this.pressedKeys.has("ArrowLeft")) inputR -= 1;
+    }
 
     const pos = this.visitor.root.position;
     let moved = false;
