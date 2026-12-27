@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Link } from "../../context/RouterContext";
 import {
   ABOUT_PORTFOLIO_DATA,
@@ -6,12 +7,18 @@ import {
   SERVICES_PORTFOLIO_DATA,
   SKILL_GROUPS,
 } from "../../office/config/officePortfolioData";
+import { useDialogFocus } from "../../hooks/useDialogFocus";
 
 function OfficeInfoModal({ panelId, onClose }) {
+  const modalRef = useRef(null);
+  useDialogFocus(Boolean(panelId), modalRef);
+
   if (!panelId) return null;
 
   return (
     <div
+      ref={modalRef}
+      tabIndex={-1}
       className="office-interaction-card office-info-modal office-hud-input-guard"
       role="dialog"
       aria-modal="true"

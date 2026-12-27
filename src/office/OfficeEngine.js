@@ -105,6 +105,8 @@ export class OfficeEngine {
     this.lights = built.lights;
     this.shadowUpdateTimer = 0;
     this.forceShadowRefresh = true;
+    this.qualityApplyRaf = null;
+    this.qualityApplyTimer = null;
     this.disposeScene = built.dispose;
     this.animationController = new AnimationController(
       this.characters,
@@ -784,22 +786,49 @@ export class OfficeEngine {
 
   setQualityTier(nextTier) {
     if (this.disposed || !this.renderer) return;
-    this.quality = getQualityPreset(nextTier, this.quality);
-    this.renderer.setPixelRatio(this.quality.pixelRatio);
-    this.renderer.shadowMap.enabled = this.quality.shadows;
-    this.renderer.shadowMap.autoUpdate = false;
-    if (this.lights?.sunLight) {
-      this.lights.sunLight.castShadow = this.quality.shadows;
-    }
-    if (this.lights?.fillLight) {
-      this.lights.fillLight.visible = this.quality.tier !== "low";
-    }
-    this.forceShadowRefresh = true;
-    if (this.quality.shadows) {
-      this.renderer.shadowMap.needsUpdate = true;
-    }
-    this.renderer.render(this.scene, this.camera);
+    const nextQuality = getQualityPreset(nextTier, this.quality);
+    if (nextQuality.tier === this.quality.tier) return;
+    this.quality = nextQuality;
+    // Flush React/HUD state immediately while deferring heavy WebGL shader/DPR updates past paint
     this.emitState(true);
+
+    if (this.qualityApplyRaf) {
+      cancelAnimationFrame(this.qualityApplyRaf);
+      this.qualityApplyRaf = null;
+    }
+    if (this.qualityApplyTimer) {
+      clearTimeout(this.qualityApplyTimer);
+      this.qualityApplyTimer = null;
+    }
+
+    this.qualityApplyRaf = requestAnimationFrame(() => {
+      this.qualityApplyRaf = null;
+      this.qualityApplyTimer = setTimeout(() => {
+        this.qualityApplyTimer = null;
+        if (this.disposed || !this.renderer) return;
+        const targetDpr = this.quality.pixelRatio;
+        if (this.renderer.getPixelRatio() !== targetDpr) {
+          this.renderer.setPixelRatio(targetDpr);
+        }
+        const shadowChanged =
+          this.renderer.shadowMap.enabled !== this.quality.shadows;
+        this.renderer.shadowMap.enabled = this.quality.shadows;
+        this.renderer.shadowMap.autoUpdate = false;
+        if (this.lights?.sunLight) {
+          this.lights.sunLight.castShadow = this.quality.shadows;
+        }
+        if (this.lights?.fillLight) {
+          this.lights.fillLight.visible = this.quality.tier !== "low";
+        }
+        this.forceShadowRefresh = Boolean(this.quality.shadows);
+        if (this.quality.shadows && (shadowChanged || this.paused)) {
+          this.renderer.shadowMap.needsUpdate = true;
+        }
+        if (this.paused) {
+          this.renderer.render(this.scene, this.camera);
+        }
+      }, 0);
+    });
   }
 
   cycleQualityTier() {
@@ -817,6 +846,14 @@ export class OfficeEngine {
     if (this.disposed) return;
     this.disposed = true;
 
+    if (this.qualityApplyRaf) {
+      cancelAnimationFrame(this.qualityApplyRaf);
+      this.qualityApplyRaf = null;
+    }
+    if (this.qualityApplyTimer) {
+      clearTimeout(this.qualityApplyTimer);
+      this.qualityApplyTimer = null;
+    }
     if (this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
     }

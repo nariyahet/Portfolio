@@ -1,7 +1,9 @@
+import { useRef } from "react";
 import { Link } from "../../context/RouterContext";
 import projects, { getProjectBySlug } from "../../data/projects";
 import { OFFICE_ZONES } from "../../office/config/officeZones";
 import { RECEPTION_DESTINATIONS } from "../../office/config/officePortfolioData";
+import { useDialogFocus } from "../../hooks/useDialogFocus";
 import OfficeInfoModal from "./OfficeInfoModal";
 
 function OfficeHUD({
@@ -55,8 +57,16 @@ function OfficeHUD({
     onSelectZone(nextIdx);
   };
 
+  const receptionDialogRef = useRef(null);
+  const projectDialogRef = useRef(null);
+  useDialogFocus(Boolean(hudState.receptionOpen), receptionDialogRef);
+  useDialogFocus(Boolean(selectedProject), projectDialogRef);
+
   return (
     <div className="office-hud" aria-label="3D Office Controls">
+      <Link to="/portfolio" className="office-skip-link">
+        Skip 3D / Open 2D Portfolio
+      </Link>
       <div className="office-topbar">
         <div className="office-brand">
           <span className="office-brand-dot" aria-hidden="true" />
@@ -262,6 +272,8 @@ function OfficeHUD({
 
       {hudState.receptionOpen && (
         <div
+          ref={receptionDialogRef}
+          tabIndex={-1}
           className="office-interaction-card office-hud-input-guard"
           role="dialog"
           aria-modal="true"
@@ -316,6 +328,8 @@ function OfficeHUD({
 
       {selectedProject && (
         <div
+          ref={projectDialogRef}
+          tabIndex={-1}
           className="office-interaction-card office-project-modal office-hud-input-guard"
           role="dialog"
           aria-modal="true"

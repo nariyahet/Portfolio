@@ -255,7 +255,7 @@ function HeadquartersPage() {
     if (!officeEngine) return;
     officeEngine.cycleQualityTier();
     if (officeEngine.quality?.tier) {
-      engineRef.current?.setQualityTier(officeEngine.quality.tier);
+      engineRef.current?.syncQualityTierState?.(officeEngine.quality.tier);
     }
   }, []);
 

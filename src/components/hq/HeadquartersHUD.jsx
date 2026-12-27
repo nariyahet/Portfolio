@@ -1,5 +1,7 @@
+import { useRef } from "react";
 import { Link } from "../../context/RouterContext";
 import { ELEVATOR_FLOORS } from "../../hq/elevator/elevatorConfig";
+import { useDialogFocus } from "../../hooks/useDialogFocus";
 
 function HeadquartersHUD({
   hudState,
@@ -34,6 +36,14 @@ function HeadquartersHUD({
     elev.state === "CLOSING" ||
     elev.state === "MOVING" ||
     elev.state === "ARRIVING";
+
+  const stationDialogRef = useRef(null);
+  const elevatorDialogRef = useRef(null);
+  const receptionDialogRef = useRef(null);
+
+  useDialogFocus(Boolean(floorModal && !panelOpen), stationDialogRef);
+  useDialogFocus(panelOpen, elevatorDialogRef);
+  useDialogFocus(Boolean(hudState.receptionDialogOpen && !panelOpen), receptionDialogRef);
 
   const currentFloorInfo =
     ELEVATOR_FLOORS.find((f) => f.floor === currentFloor) || ELEVATOR_FLOORS[0];
@@ -73,6 +83,9 @@ function HeadquartersHUD({
 
   return (
     <div className="hq-hud" aria-label="Headquarters Building Controls">
+      <Link to="/portfolio" className="hq-skip-link">
+        Skip 3D / Open 2D Portfolio
+      </Link>
       <div className="hq-topbar">
         <div className="hq-brand">
           <span className="hq-brand-dot" aria-hidden="true" />
@@ -232,6 +245,8 @@ function HeadquartersHUD({
 
       {floorModal && !panelOpen && (
         <div
+          ref={stationDialogRef}
+          tabIndex={-1}
           className="hq-station-modal hq-hud-input-guard"
           role="dialog"
           aria-modal="true"
@@ -317,9 +332,11 @@ function HeadquartersHUD({
 
       {panelOpen && (
         <aside
+          ref={elevatorDialogRef}
+          tabIndex={-1}
           className="hq-elevator-panel hq-hud-input-guard"
           role="dialog"
-          aria-modal="false"
+          aria-modal="true"
           aria-label="Elevator Floor Selection Panel"
         >
           <div className="hq-elevator-header">
@@ -399,6 +416,8 @@ function HeadquartersHUD({
 
       {hudState.receptionDialogOpen && (
         <div
+          ref={receptionDialogRef}
+          tabIndex={-1}
           className="hq-dialog-card hq-hud-input-guard"
           role="dialog"
           aria-modal="true"

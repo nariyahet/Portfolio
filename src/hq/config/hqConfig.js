@@ -37,13 +37,13 @@ export const HQ_CONFIG = {
 
 export const HQ_FLOOR_DIRECTORY = [
   { floor: 1, title: "Grand Reception Atrium", status: "Active Lobby" },
-  { floor: 2, title: "Company Overview", status: "Phase 4" },
-  { floor: 3, title: "Technology Lab", status: "Phase 4" },
-  { floor: 4, title: "Digital Services Studio", status: "Phase 4" },
-  { floor: 5, title: "Main 3D Portfolio Office", status: "Available at /office" },
-  { floor: 6, title: "Project Gallery", status: "Phase 4" },
-  { floor: 7, title: "Experience Center", status: "Phase 4" },
-  { floor: 8, title: "AI Innovation Lab", status: "Phase 4" },
-  { floor: 9, title: "Executive Conference Center", status: "Phase 4" },
-  { floor: 10, title: "CEO Penthouse", status: "Phase 4" },
+  { floor: 2, title: "Company Overview", status: "Interactive Interior" },
+  { floor: 3, title: "Technology Lab", status: "Interactive Interior" },
+  { floor: 4, title: "Digital Services Studio", status: "Interactive Interior" },
+  { floor: 5, title: "Main 3D Portfolio Office", status: "Integrated 3D Office (/office)" },
+  { floor: 6, title: "Project Gallery", status: "Interactive Interior" },
+  { floor: 7, title: "Experience Center", status: "Interactive Interior" },
+  { floor: 8, title: "AI Innovation Lab", status: "Concept Showcase" },
+  { floor: 9, title: "Executive Conference Center", status: "Interactive Interior" },
+  { floor: 10, title: "CEO Penthouse", status: "Interactive Interior" },
 ];

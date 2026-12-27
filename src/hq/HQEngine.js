@@ -107,6 +107,8 @@ export class HQEngine {
     this.disposeScene = built.dispose;
     this.shadowNeedsRefresh = true;
     this.contextLost = false;
+    this.qualityApplyRaf = null;
+    this.qualityApplyTimer = null;
 
     this.elevatorController = new ElevatorController({
       scene: this.scene,
@@ -336,29 +338,65 @@ export class HQEngine {
     );
   }
 
-  setQualityTier(nextTier) {
-    if (this.disposed || !this.renderer) return;
+  syncQualityTierState(nextTier) {
+    if (this.disposed) return;
     this.quality = getQualityPreset(nextTier, this.quality);
     if (this.elevatorController) {
       this.elevatorController.quality = this.quality;
     }
-    this.renderer.setPixelRatio(this.quality.pixelRatio);
-    this.renderer.shadowMap.enabled = this.quality.shadows;
-    this.renderer.shadowMap.autoUpdate = false;
-    if (this.lights?.sunLight) {
-      this.lights.sunLight.castShadow = this.quality.shadows;
-    }
-    if (this.lights?.rimLight) {
-      this.lights.rimLight.visible = this.quality.tier !== "low";
-    }
-    this.shadowNeedsRefresh = true;
-    if (this.quality.shadows) {
-      this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  setQualityTier(nextTier) {
+    if (this.disposed || !this.renderer) return;
+    const nextQuality = getQualityPreset(nextTier, this.quality);
+    if (nextQuality.tier === this.quality.tier) return;
+    this.quality = nextQuality;
+    if (this.elevatorController) {
+      this.elevatorController.quality = this.quality;
     }
     if (!this.suspended) {
-      this.renderer.render(this.scene, this.camera);
       this.emitState(true);
     }
+
+    if (this.qualityApplyRaf) {
+      cancelAnimationFrame(this.qualityApplyRaf);
+      this.qualityApplyRaf = null;
+    }
+    if (this.qualityApplyTimer) {
+      clearTimeout(this.qualityApplyTimer);
+      this.qualityApplyTimer = null;
+    }
+
+    if (this.suspended) return;
+
+    this.qualityApplyRaf = requestAnimationFrame(() => {
+      this.qualityApplyRaf = null;
+      this.qualityApplyTimer = setTimeout(() => {
+        this.qualityApplyTimer = null;
+        if (this.disposed || this.suspended || !this.renderer) return;
+        const targetDpr = this.quality.pixelRatio;
+        if (this.renderer.getPixelRatio() !== targetDpr) {
+          this.renderer.setPixelRatio(targetDpr);
+        }
+        const shadowChanged =
+          this.renderer.shadowMap.enabled !== this.quality.shadows;
+        this.renderer.shadowMap.enabled = this.quality.shadows;
+        this.renderer.shadowMap.autoUpdate = false;
+        if (this.lights?.sunLight) {
+          this.lights.sunLight.castShadow = this.quality.shadows;
+        }
+        if (this.lights?.rimLight) {
+          this.lights.rimLight.visible = this.quality.tier !== "low";
+        }
+        this.shadowNeedsRefresh = Boolean(this.quality.shadows);
+        if (this.quality.shadows && (shadowChanged || this.paused)) {
+          this.renderer.shadowMap.needsUpdate = true;
+        }
+        if (this.paused) {
+          this.renderer.render(this.scene, this.camera);
+        }
+      }, 0);
+    });
   }
 
   cycleQualityTier() {
@@ -374,6 +412,14 @@ export class HQEngine {
     this.suspended = true;
     this.enteringFloor5Office = false;
 
+    if (this.qualityApplyRaf) {
+      cancelAnimationFrame(this.qualityApplyRaf);
+      this.qualityApplyRaf = null;
+    }
+    if (this.qualityApplyTimer) {
+      clearTimeout(this.qualityApplyTimer);
+      this.qualityApplyTimer = null;
+    }
     if (this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
@@ -432,6 +478,12 @@ export class HQEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = this.quality.shadows;
     this.renderer.shadowMap.autoUpdate = false;
+    if (this.lights?.sunLight) {
+      this.lights.sunLight.castShadow = this.quality.shadows;
+    }
+    if (this.lights?.rimLight) {
+      this.lights.rimLight.visible = this.quality.tier !== "low";
+    }
     this.shadowNeedsRefresh = true;
     if (this.quality.shadows) {
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -487,6 +539,7 @@ export class HQEngine {
     const elevFsmState = this.elevatorController?.fsm.state || "IDLE";
     const lockMovement =
       this.enteringFloor5Office ||
+      Boolean(this.floorModal || this.receptionDialogOpen || this.infoModalOpen) ||
       this.elevatorController?.fsm.isMovingSequence() ||
       elevFsmState === "BOARDING" ||
       elevFsmState === "EXITING";
@@ -591,11 +644,21 @@ export class HQEngine {
 
     if (
       this.queuedBoardOnArrival &&
-      nearElevatorPortal &&
       elevFsmState === "IDLE"
     ) {
-      this.queuedBoardOnArrival = false;
-      this.elevatorController?.requestBoardElevator();
+      if (nearElevatorPortal) {
+        this.queuedBoardOnArrival = false;
+        this.elevatorController?.requestBoardElevator();
+      } else if (!this.movementController.autoWalkTarget) {
+        // Failsafe if diagonal approach clipped a piece of furniture: clear directly to portal entrance
+        this.queuedBoardOnArrival = false;
+        this.visitor.root.position.set(
+          ELEVATOR_CONFIG.outsideBoardPos.x,
+          0.08,
+          ELEVATOR_CONFIG.outsideBoardPos.z,
+        );
+        this.elevatorController?.requestBoardElevator();
+      }
     }
 
     if (isFloor1) {
@@ -889,6 +952,39 @@ export class HQEngine {
     this.emitState(true);
   }
 
+  getUpperFloorAislePath(curFloor, vp) {
+    if (vp.z <= -3.3) {
+      return [
+        {
+          x: ELEVATOR_CONFIG.outsideBoardPos.x,
+          z: ELEVATOR_CONFIG.outsideBoardPos.z,
+        },
+      ];
+    }
+
+    let aisleX;
+    if (vp.x < 0) {
+      aisleX = curFloor === 9 ? -4.6 : -3.4;
+    } else if (curFloor === 9) {
+      aisleX = 4.6;
+    } else if (curFloor === 4) {
+      aisleX = 1.6;
+    } else if (curFloor === 2) {
+      aisleX = 3.02;
+    } else {
+      aisleX = 3.4;
+    }
+
+    return [
+      { x: aisleX, z: vp.z },
+      { x: aisleX, z: -3.6 },
+      {
+        x: ELEVATOR_CONFIG.outsideBoardPos.x,
+        z: ELEVATOR_CONFIG.outsideBoardPos.z,
+      },
+    ];
+  }
+
   boardElevator() {
     if (this.elevatorController?.fsm.isBusy()) {
       return false;
@@ -925,10 +1021,13 @@ export class HQEngine {
         { x: sideX, z: -5.1 },
         { x: ELEVATOR_CONFIG.outsideBoardPos.x, z: ELEVATOR_CONFIG.outsideBoardPos.z },
       ]);
-    } else {
+    } else if (!isFloor1) {
       this.cameraController?.setViewMode(
         this.elevatorController?.getFloorViewMode(curFloor) || "upper_landing",
       );
+      this.movementController?.walkPath(this.getUpperFloorAislePath(curFloor, vp));
+    } else {
+      this.cameraController?.setViewMode("lobby");
       this.movementController?.walkToPoint(
         ELEVATOR_CONFIG.outsideBoardPos.x,
         ELEVATOR_CONFIG.outsideBoardPos.z,
@@ -968,15 +1067,14 @@ export class HQEngine {
       this.queuedBoardOnArrival = false;
       return this.elevatorController.returnToFloor1();
     }
-    // Walk back to portal on current upper floor and ride straight to Floor 1
+    // Walk cleanly via clear side aisle back to portal on current upper floor and ride straight to Floor 1
     this.elevatorController.queuedDestination = 1;
     this.queuedBoardOnArrival = true;
     this.cameraController?.setViewMode(
       this.elevatorController?.getFloorViewMode(curFloor) || "upper_landing",
     );
-    this.movementController?.walkToPoint(
-      ELEVATOR_CONFIG.outsideBoardPos.x,
-      ELEVATOR_CONFIG.outsideBoardPos.z,
+    this.movementController?.walkPath(
+      this.getUpperFloorAislePath(curFloor, this.visitor.root.position),
     );
     this.emitState(true);
     return true;
@@ -1119,6 +1217,14 @@ export class HQEngine {
     if (this.disposed) return;
     this.disposed = true;
 
+    if (this.qualityApplyRaf) {
+      cancelAnimationFrame(this.qualityApplyRaf);
+      this.qualityApplyRaf = null;
+    }
+    if (this.qualityApplyTimer) {
+      clearTimeout(this.qualityApplyTimer);
+      this.qualityApplyTimer = null;
+    }
     if (this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
     }
