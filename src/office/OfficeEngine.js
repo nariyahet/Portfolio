@@ -1,7 +1,11 @@
 import * as THREE from "three";
 import projects from "../data/projects";
 import { OFFICE_ZONES } from "./config/officeZones";
-import { resolveQualitySettings } from "./config/qualitySettings";
+import {
+  getNextQualityTier,
+  getQualityPreset,
+  resolveQualitySettings,
+} from "./config/qualitySettings";
 import { createOfficeScene } from "./scene/createOfficeScene";
 import { CameraRig } from "./controllers/CameraRig";
 import { ScrollController } from "./controllers/ScrollController";
@@ -16,7 +20,9 @@ export class OfficeEngine {
     this.disposed = false;
     this.paused = false;
     this.isTabVisible = document.visibilityState !== "hidden";
-    this.quality = resolveQualitySettings();
+    this.quality = callbacks.initialQualityTier
+      ? getQualityPreset(callbacks.initialQualityTier)
+      : resolveQualitySettings();
 
     this.gateOverride = null; // null = auto proximity, true = manual open, false = manual closed
     this.wasNearGate = false;
@@ -54,12 +60,15 @@ export class OfficeEngine {
       receptionistLabel: "",
     };
 
+    this.ownsRenderer = !callbacks.sharedRenderer;
     try {
-      this.renderer = new THREE.WebGLRenderer({
-        antialias: this.quality.antialias,
-        alpha: false,
-        powerPreference: "high-performance",
-      });
+      this.renderer =
+        callbacks.sharedRenderer ||
+        new THREE.WebGLRenderer({
+          antialias: this.quality.antialias,
+          alpha: false,
+          powerPreference: "high-performance",
+        });
     } catch (error) {
       if (this.callbacks.onWebGLError) {
         this.callbacks.onWebGLError(error);
@@ -74,8 +83,10 @@ export class OfficeEngine {
     );
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = this.quality.shadows;
+    this.renderer.shadowMap.autoUpdate = false;
     if (this.quality.shadows) {
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
+      this.renderer.shadowMap.needsUpdate = true;
     }
 
     container.appendChild(this.renderer.domElement);
@@ -91,6 +102,9 @@ export class OfficeEngine {
     this.exterior = built.exterior;
     this.interior = built.interior;
     this.characters = built.characters;
+    this.lights = built.lights;
+    this.shadowUpdateTimer = 0;
+    this.forceShadowRefresh = true;
     this.disposeScene = built.dispose;
     this.animationController = new AnimationController(
       this.characters,
@@ -139,6 +153,13 @@ export class OfficeEngine {
       this.camera,
       built.interactiveObjects,
       (payload) => this.handleSceneInteraction(payload),
+      {
+        shouldCheckHover: () =>
+          !this.paused &&
+          !this.selectedProjectSlug &&
+          !this.activePanel &&
+          !this.receptionOpen,
+      },
     );
 
     this.handleResize = () => {
@@ -153,6 +174,9 @@ export class OfficeEngine {
       this.camera.aspect = nextW / nextH;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(nextW, nextH);
+      if (this.quality.shadows) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
       this.renderer.render(this.scene, this.camera);
     };
 
@@ -162,9 +186,20 @@ export class OfficeEngine {
         cancelAnimationFrame(this.animationFrameId);
         this.animationFrameId = null;
       }
-      if (this.callbacks.onWebGLError && !this.disposed) {
-        this.callbacks.onWebGLError(new Error("WebGL context lost"));
+    };
+
+    this.handleContextRestored = () => {
+      if (this.disposed || !this.renderer) return;
+      this.renderer.setPixelRatio(this.quality.pixelRatio);
+      this.renderer.shadowMap.enabled = this.quality.shadows;
+      this.renderer.shadowMap.autoUpdate = false;
+      this.forceShadowRefresh = true;
+      if (this.quality.shadows) {
+        this.renderer.shadowMap.needsUpdate = true;
       }
+      this.renderer.render(this.scene, this.camera);
+      this.lastFrameTime = performance.now();
+      this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));
     };
 
     this.handleVisibilityChange = () => {
@@ -177,6 +212,10 @@ export class OfficeEngine {
     this.renderer.domElement.addEventListener(
       "webglcontextlost",
       this.handleContextLost,
+    );
+    this.renderer.domElement.addEventListener(
+      "webglcontextrestored",
+      this.handleContextRestored,
     );
     window.addEventListener("resize", this.handleResize, { passive: true });
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
@@ -506,6 +545,15 @@ export class OfficeEngine {
       kiosk.highlight.scale.setScalar(isSelected ? 1.12 : 1);
     });
 
+    if (this.quality.shadows) {
+      this.shadowUpdateTimer += deltaSeconds;
+      if (this.forceShadowRefresh || this.shadowUpdateTimer >= 1 / 30) {
+        this.renderer.shadowMap.needsUpdate = true;
+        this.forceShadowRefresh = false;
+        this.shadowUpdateTimer = 0;
+      }
+    }
+
     this.renderer.render(this.scene, this.camera);
     this.emitState(false, {
       gateOpen: this.gateOpenAmount > 0.35,
@@ -537,6 +585,7 @@ export class OfficeEngine {
       prev.mode === nextMode &&
       prev.progressPct === nextProgressPct &&
       prev.paused === this.paused &&
+      prev.qualityTier === this.quality.tier &&
       prev.gateOpen === gateOpen &&
       prev.nearReception === nearReception &&
       prev.receptionOpen === this.receptionOpen &&
@@ -555,6 +604,7 @@ export class OfficeEngine {
       mode: nextMode,
       progressPct: nextProgressPct,
       paused: this.paused,
+      qualityTier: this.quality.tier,
       qualityTier: this.quality.tier,
       gateOpen,
       nearReception,
@@ -732,6 +782,30 @@ export class OfficeEngine {
     this.emitState(true);
   }
 
+  setQualityTier(nextTier) {
+    if (this.disposed || !this.renderer) return;
+    this.quality = getQualityPreset(nextTier, this.quality);
+    this.renderer.setPixelRatio(this.quality.pixelRatio);
+    this.renderer.shadowMap.enabled = this.quality.shadows;
+    this.renderer.shadowMap.autoUpdate = false;
+    if (this.lights?.sunLight) {
+      this.lights.sunLight.castShadow = this.quality.shadows;
+    }
+    if (this.lights?.fillLight) {
+      this.lights.fillLight.visible = this.quality.tier !== "low";
+    }
+    this.forceShadowRefresh = true;
+    if (this.quality.shadows) {
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.renderer.render(this.scene, this.camera);
+    this.emitState(true);
+  }
+
+  cycleQualityTier() {
+    this.setQualityTier(getNextQualityTier(this.quality.tier));
+  }
+
   zoomBy(delta) {
     if (this.cameraRig) {
       this.cameraRig.zoomBy(delta);
@@ -747,10 +821,14 @@ export class OfficeEngine {
       cancelAnimationFrame(this.animationFrameId);
     }
 
-    if (this.renderer?.domElement && this.handleContextLost) {
+    if (this.renderer?.domElement) {
       this.renderer.domElement.removeEventListener(
         "webglcontextlost",
         this.handleContextLost,
+      );
+      this.renderer.domElement.removeEventListener(
+        "webglcontextrestored",
+        this.handleContextRestored,
       );
     }
     window.removeEventListener("resize", this.handleResize);
@@ -764,7 +842,9 @@ export class OfficeEngine {
 
     if (this.renderer) {
       this.renderer.renderLists?.dispose?.();
-      this.renderer.dispose();
+      if (this.ownsRenderer) {
+        this.renderer.dispose();
+      }
       if (this.renderer.domElement.parentNode === this.container) {
         this.container.removeChild(this.renderer.domElement);
       }

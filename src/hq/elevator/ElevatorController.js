@@ -14,6 +14,7 @@ export class ElevatorController {
     cameraController,
     collisionSystem,
     lobbyGroup,
+    exteriorGroup,
     onStateChange,
     onFloorMounted,
   }) {
@@ -26,6 +27,7 @@ export class ElevatorController {
     this.cameraController = cameraController;
     this.collisionSystem = collisionSystem;
     this.lobbyGroup = lobbyGroup;
+    this.exteriorGroup = exteriorGroup;
     this.onStateChange = onStateChange;
     this.onFloorMounted = onFloorMounted;
 
@@ -268,6 +270,9 @@ export class ElevatorController {
       if (this.lobbyGroup) {
         this.lobbyGroup.visible = true;
       }
+      if (this.exteriorGroup) {
+        this.exteriorGroup.visible = true;
+      }
       this.assembly.landingGroup.visible = false;
       this.collisionSystem?.setActiveFloor(1);
       this.onFloorMounted?.(1, null);
@@ -279,6 +284,9 @@ export class ElevatorController {
       if (this.lobbyGroup) {
         this.lobbyGroup.visible = false;
       }
+      if (this.exteriorGroup) {
+        this.exteriorGroup.visible = false;
+      }
       this.assembly.landingGroup.visible = true;
       this.assembly.updateLandingPlacard(5);
       this.collisionSystem?.setActiveFloor(5);
@@ -288,6 +296,9 @@ export class ElevatorController {
 
     if (this.lobbyGroup) {
       this.lobbyGroup.visible = false;
+    }
+    if (this.exteriorGroup) {
+      this.exteriorGroup.visible = false;
     }
     this.assembly.landingGroup.visible = false;
     this.collisionSystem?.setActiveFloor(floorNumber);

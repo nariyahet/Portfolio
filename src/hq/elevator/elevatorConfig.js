@@ -35,8 +35,8 @@ export const ELEVATOR_FLOORS = [
     floor: 5,
     code: "05",
     title: "Main Portfolio Office",
-    subtitle: "Existing 7-Zone 3D Office (/office)",
-    statusLabel: "7-Zone Office",
+    subtitle: "7-Zone Interactive 3D Portfolio Office",
+    statusLabel: "Enter 3D Office",
     ready: true,
   },
   {

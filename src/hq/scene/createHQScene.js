@@ -64,6 +64,12 @@ export function createHQScene(quality) {
     elevator,
     visitor,
     collisionSystem,
+    lights: {
+      hemiLight,
+      ambientLight,
+      sunLight,
+      rimLight,
+    },
     dispose,
   };
 }

@@ -1,5 +1,9 @@
 import * as THREE from "three";
-import { resolveQualitySettings } from "../office/config/qualitySettings";
+import {
+  getNextQualityTier,
+  getQualityPreset,
+  resolveQualitySettings,
+} from "../office/config/qualitySettings";
 import { InteractionManager } from "../office/controllers/InteractionManager";
 import { HQ_CONFIG } from "./config/hqConfig";
 import { createHQScene } from "./scene/createHQScene";
@@ -13,12 +17,16 @@ export class HQEngine {
     this.container = container;
     this.callbacks = callbacks;
     this.disposed = false;
+    this.suspended = false;
     this.paused = false;
     this.isTabVisible = document.visibilityState !== "hidden";
     this.quality = resolveQualitySettings();
 
     this.doorOverride = null; // null = auto proximity, true = manual open, false = manual closed
     this.doorOpenAmount = 0;
+    this.floor5DoorOpenAmount = 0;
+    this.enteringFloor5Office = false;
+    this.enterOfficeTimer = 0;
     this.wasNearDoor = false;
     this.prevVisitorZ = HQ_CONFIG.visitorSpawn.z;
     this.activeHint = null;
@@ -77,8 +85,10 @@ export class HQEngine {
     this.renderer.setSize(width, height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = this.quality.shadows;
+    this.renderer.shadowMap.autoUpdate = false;
     if (this.quality.shadows) {
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
+      this.renderer.shadowMap.needsUpdate = true;
     }
 
     container.appendChild(this.renderer.domElement);
@@ -93,8 +103,135 @@ export class HQEngine {
     this.elevator = built.elevator;
     this.visitor = built.visitor;
     this.collisionSystem = built.collisionSystem;
+    this.lights = built.lights;
     this.disposeScene = built.dispose;
+    this.shadowNeedsRefresh = true;
+    this.contextLost = false;
 
+    this.elevatorController = new ElevatorController({
+      scene: this.scene,
+      matCtx: this.matCtx,
+      quality: this.quality,
+      assembly: this.elevator,
+      visitor: this.visitor,
+      movementController: null,
+      cameraController: null,
+      collisionSystem: this.collisionSystem,
+      lobbyGroup: this.lobby.lobbyGroup,
+      exteriorGroup: this.exterior.exteriorGroup,
+      onStateChange: () => this.emitState(true),
+      onFloorMounted: (floorNumber, floorInstance) => {
+        this.activeFloorInstance = floorInstance || null;
+        this.floorModal = null;
+        this.nearestStation = null;
+        this.shadowNeedsRefresh = true;
+        this.updateInteractiveTargets(floorNumber, floorInstance);
+        this.emitState(true);
+      },
+    });
+
+    this.handleResize = () => {
+      if (this.disposed || this.suspended || !this.renderer) return;
+      const nextW = this.container.clientWidth || window.innerWidth;
+      const nextH = this.container.clientHeight || window.innerHeight;
+      if (nextW === 0 || nextH === 0) return;
+
+      this.renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, this.quality.maxPixelRatio),
+      );
+      this.camera.aspect = nextW / nextH;
+      this.camera.updateProjectionMatrix();
+      this.cameraController?.refreshOverviewOnResize();
+      this.renderer.setSize(nextW, nextH);
+      if (this.quality.shadows) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+      this.renderer.render(this.scene, this.camera);
+    };
+
+    this.handleContextLost = (event) => {
+      event.preventDefault();
+      this.contextLost = true;
+      if (this.animationFrameId) {
+        cancelAnimationFrame(this.animationFrameId);
+        this.animationFrameId = null;
+      }
+    };
+
+    this.handleContextRestored = () => {
+      if (this.disposed || this.suspended || !this.renderer) return;
+      this.contextLost = false;
+      this.renderer.setPixelRatio(this.quality.pixelRatio);
+      this.renderer.shadowMap.enabled = this.quality.shadows;
+      this.renderer.shadowMap.autoUpdate = false;
+      this.shadowNeedsRefresh = true;
+      if (this.quality.shadows) {
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+      this.renderer.render(this.scene, this.camera);
+      this.lastFrameTime = performance.now();
+      this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));
+    };
+
+    this.handleVisibilityChange = () => {
+      this.isTabVisible = document.visibilityState === "visible";
+      if (this.isTabVisible) {
+        this.lastFrameTime = performance.now();
+      }
+    };
+
+    this.attachInputControllers(1, null);
+
+    this.renderer.domElement.addEventListener(
+      "webglcontextlost",
+      this.handleContextLost,
+    );
+    this.renderer.domElement.addEventListener(
+      "webglcontextrestored",
+      this.handleContextRestored,
+    );
+    window.addEventListener("resize", this.handleResize, { passive: true });
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
+
+    this.renderer.render(this.scene, this.camera);
+    this.emitState(true);
+    if (this.callbacks.onReady) {
+      this.callbacks.onReady();
+    }
+
+    this.lastFrameTime = performance.now();
+    this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  getInteractiveTargetsForFloor(floorNumber, floorInstance) {
+    if (floorNumber === 1) {
+      return [
+        ...this.exterior.interactiveMeshes,
+        ...this.lobby.interactiveMeshes,
+        ...(this.elevator?.interactiveMeshes || []),
+      ];
+    }
+    if (floorNumber === 5) {
+      return [
+        ...(this.elevator?.interactiveMeshes || []),
+        ...(this.elevator?.floor5PortalMeshes || []),
+      ];
+    }
+    return [
+      ...(this.elevator?.interactiveMeshes || []),
+      ...(floorInstance?.interactiveMeshes || []),
+    ];
+  }
+
+  updateInteractiveTargets(floorNumber, floorInstance) {
+    if (!this.interactionManager) return;
+    this.interactionManager.interactiveObjects = this.getInteractiveTargetsForFloor(
+      floorNumber,
+      floorInstance,
+    );
+  }
+
+  attachInputControllers(floorNumber = 1, floorInstance = null, initialViewMode = "overview") {
     this.cameraController = new HQCameraController(
       this.camera,
       this.renderer.domElement,
@@ -102,6 +239,9 @@ export class HQEngine {
       this.visitor.root,
       () => this.emitState(true),
     );
+    if (initialViewMode && initialViewMode !== "overview") {
+      this.cameraController.setViewMode(initialViewMode);
+    }
 
     this.movementController = new HQMovementController({
       visitor: this.visitor,
@@ -121,7 +261,7 @@ export class HQEngine {
           this.setInfoModalOpen(false);
           return true;
         }
-        if (this.elevatorController?.fsm.isBusy()) {
+        if (this.elevatorController?.fsm.isBusy() || this.enteringFloor5Office) {
           return true;
         }
         if (this.elevatorController?.fsm.state === "SELECTING") {
@@ -145,53 +285,15 @@ export class HQEngine {
       },
     });
 
-    this.elevatorController = new ElevatorController({
-      scene: this.scene,
-      matCtx: this.matCtx,
-      quality: this.quality,
-      assembly: this.elevator,
-      visitor: this.visitor,
-      movementController: this.movementController,
-      cameraController: this.cameraController,
-      collisionSystem: this.collisionSystem,
-      lobbyGroup: this.lobby.lobbyGroup,
-      onStateChange: () => this.emitState(true),
-      onFloorMounted: (floorNumber, floorInstance) => {
-        this.activeFloorInstance = floorInstance || null;
-        this.floorModal = null;
-        this.nearestStation = null;
-
-        if (this.interactionManager) {
-          if (floorNumber === 1) {
-            this.interactionManager.interactiveObjects = [
-              ...this.exterior.interactiveMeshes,
-              ...this.lobby.interactiveMeshes,
-              ...(this.elevator?.interactiveMeshes || []),
-            ];
-          } else if (floorNumber === 5) {
-            this.interactionManager.interactiveObjects = [
-              ...(this.elevator?.interactiveMeshes || []),
-              ...(this.elevator?.floor5PortalMeshes || []),
-            ];
-          } else {
-            this.interactionManager.interactiveObjects = [
-              ...(this.elevator?.interactiveMeshes || []),
-              ...(floorInstance?.interactiveMeshes || []),
-            ];
-          }
-        }
-        this.emitState(true);
-      },
-    });
+    if (this.elevatorController) {
+      this.elevatorController.movementController = this.movementController;
+      this.elevatorController.cameraController = this.cameraController;
+    }
 
     this.interactionManager = new InteractionManager(
       this.renderer.domElement,
       this.camera,
-      [
-        ...this.exterior.interactiveMeshes,
-        ...this.lobby.interactiveMeshes,
-        ...(this.elevator?.interactiveMeshes || []),
-      ],
+      this.getInteractiveTargetsForFloor(floorNumber, floorInstance),
       (payload) => {
         if (payload.interactionType === "elevator_call") {
           this.boardElevator();
@@ -206,7 +308,7 @@ export class HQEngine {
           }
         } else if (payload.interactionType === "open_office_route") {
           if (this.elevatorController?.currentFloor === 5) {
-            this.callbacks.onOpenOfficeRoute?.();
+            this.enterFloor5Office();
           }
         } else if (payload.interactionType === "floor_station") {
           const station = this.activeFloorInstance?.stations?.find(
@@ -223,61 +325,153 @@ export class HQEngine {
           }
         }
       },
+      {
+        shouldCheckHover: () =>
+          !this.paused &&
+          !this.floorModal &&
+          !this.receptionDialogOpen &&
+          !this.infoModalOpen &&
+          !this.elevatorController?.fsm.isBusy(),
+      },
     );
+  }
 
-    this.handleResize = () => {
-      if (this.disposed || !this.renderer) return;
-      const nextW = this.container.clientWidth || window.innerWidth;
-      const nextH = this.container.clientHeight || window.innerHeight;
-      if (nextW === 0 || nextH === 0) return;
-
-      this.renderer.setPixelRatio(
-        Math.min(window.devicePixelRatio || 1, this.quality.maxPixelRatio),
-      );
-      this.camera.aspect = nextW / nextH;
-      this.camera.updateProjectionMatrix();
-      this.cameraController?.refreshOverviewOnResize();
-      this.renderer.setSize(nextW, nextH);
+  setQualityTier(nextTier) {
+    if (this.disposed || !this.renderer) return;
+    this.quality = getQualityPreset(nextTier, this.quality);
+    if (this.elevatorController) {
+      this.elevatorController.quality = this.quality;
+    }
+    this.renderer.setPixelRatio(this.quality.pixelRatio);
+    this.renderer.shadowMap.enabled = this.quality.shadows;
+    this.renderer.shadowMap.autoUpdate = false;
+    if (this.lights?.sunLight) {
+      this.lights.sunLight.castShadow = this.quality.shadows;
+    }
+    if (this.lights?.rimLight) {
+      this.lights.rimLight.visible = this.quality.tier !== "low";
+    }
+    this.shadowNeedsRefresh = true;
+    if (this.quality.shadows) {
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    if (!this.suspended) {
       this.renderer.render(this.scene, this.camera);
-    };
+      this.emitState(true);
+    }
+  }
 
-    this.handleContextLost = (event) => {
-      event.preventDefault();
-      if (this.animationFrameId) {
-        cancelAnimationFrame(this.animationFrameId);
-        this.animationFrameId = null;
-      }
-      if (this.callbacks.onWebGLError && !this.disposed) {
-        this.callbacks.onWebGLError(new Error("WebGL context lost"));
-      }
-    };
+  cycleQualityTier() {
+    this.setQualityTier(getNextQualityTier(this.quality.tier));
+  }
 
-    this.handleVisibilityChange = () => {
-      this.isTabVisible = document.visibilityState === "visible";
-      if (this.isTabVisible) {
-        this.lastFrameTime = performance.now();
-      }
-    };
+  /**
+   * Suspends HQ animation & detaches canvas/window input listeners without destroying
+   * the WebGLRenderer or HQ scene state so Floor 5 Integrated Office shares one renderer.
+   */
+  suspend() {
+    if (this.disposed || this.suspended) return null;
+    this.suspended = true;
+    this.enteringFloor5Office = false;
+
+    if (this.animationFrameId) {
+      cancelAnimationFrame(this.animationFrameId);
+      this.animationFrameId = null;
+    }
+
+    if (this.renderer?.domElement && this.handleContextLost) {
+      this.renderer.domElement.removeEventListener(
+        "webglcontextlost",
+        this.handleContextLost,
+      );
+      this.renderer.domElement.removeEventListener(
+        "webglcontextrestored",
+        this.handleContextRestored,
+      );
+    }
+    window.removeEventListener("resize", this.handleResize);
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+
+    this.interactionManager?.dispose();
+    this.interactionManager = null;
+    this.movementController?.dispose();
+    this.movementController = null;
+    this.cameraController?.dispose();
+    this.cameraController = null;
+
+    if (this.renderer?.domElement?.parentNode === this.container) {
+      this.container.removeChild(this.renderer.domElement);
+    }
+
+    return this.renderer;
+  }
+
+  /**
+   * Re-attaches the shared WebGLRenderer and restores Floor 5 HQ interactive state
+   * when returning from the integrated 7-Zone Office.
+   */
+  resume(targetContainer = this.container) {
+    if (this.disposed || !this.suspended || !this.renderer) return;
+    this.suspended = false;
+    this.paused = false;
+    this.enteringFloor5Office = false;
+    this.floor5DoorOpenAmount = 0;
+
+    if (targetContainer) {
+      this.container = targetContainer;
+    }
+
+    if (this.renderer.domElement.parentNode !== this.container) {
+      this.container.appendChild(this.renderer.domElement);
+    }
+
+    const width = this.container.clientWidth || window.innerWidth;
+    const height = this.container.clientHeight || window.innerHeight;
+    this.renderer.setPixelRatio(this.quality.pixelRatio);
+    this.renderer.setSize(width, height);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.shadowMap.enabled = this.quality.shadows;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.shadowNeedsRefresh = true;
+    if (this.quality.shadows) {
+      this.renderer.shadowMap.type = THREE.PCFShadowMap;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+
+    // Place visitor safely inside Floor 5 Landing away from doorway & elevator triggers
+    this.visitor.root.position.set(0, 0.08, -3.5);
+    this.visitor.root.rotation.y = Math.PI;
+    if (this.elevator?.floor5LeftDoor && this.elevator?.floor5RightDoor) {
+      this.elevator.floor5LeftDoor.position.x = -0.59;
+      this.elevator.floor5RightDoor.position.x = 0.59;
+    }
+
+    const curFloor = this.elevatorController?.currentFloor || 5;
+    const mode = curFloor === 5 ? "upper_landing" : curFloor === 1 ? "lobby" : "upper_floor";
+    this.attachInputControllers(curFloor, this.activeFloorInstance, mode);
+    this.cameraController?.setViewMode(mode);
 
     this.renderer.domElement.addEventListener(
       "webglcontextlost",
       this.handleContextLost,
+    );
+    this.renderer.domElement.addEventListener(
+      "webglcontextrestored",
+      this.handleContextRestored,
     );
     window.addEventListener("resize", this.handleResize, { passive: true });
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
 
     this.renderer.render(this.scene, this.camera);
     this.emitState(true);
-    if (this.callbacks.onReady) {
-      this.callbacks.onReady();
-    }
-
     this.lastFrameTime = performance.now();
     this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));
   }
 
   loop(timestamp) {
-    if (this.disposed) return;
+    if (this.disposed || this.suspended) return;
     this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));
 
     if (!this.isTabVisible || this.paused) {
@@ -292,6 +486,7 @@ export class HQEngine {
 
     const elevFsmState = this.elevatorController?.fsm.state || "IDLE";
     const lockMovement =
+      this.enteringFloor5Office ||
       this.elevatorController?.fsm.isMovingSequence() ||
       elevFsmState === "BOARDING" ||
       elevFsmState === "EXITING";
@@ -302,9 +497,50 @@ export class HQEngine {
     this.cameraController.update(dt, moved);
 
     const isFloor1 = (this.elevatorController?.currentFloor || 1) === 1;
-
-    // Entrance Glass Doors Proximity + Manual Override Logic (Floor 1 only)
     const vp = this.visitor.root.position;
+    let sceneAnimated = moved || elevFsmState !== "IDLE";
+
+    // Floor 5 Glass Office Entrance Doorway Animation & Walk-In Trigger
+    if (this.elevatorController?.currentFloor === 5) {
+      const nearOfficePortal = Math.abs(vp.x) < 2.35 && vp.z > -2.55;
+      const targetPortalOpen =
+        nearOfficePortal || this.enteringFloor5Office ? 1 : 0;
+      const portalStep = reducedMotion ? 1 : Math.min(1, dt * 5.6);
+      const prevF5Door = this.floor5DoorOpenAmount;
+      this.floor5DoorOpenAmount +=
+        (targetPortalOpen - this.floor5DoorOpenAmount) * portalStep;
+      if (Math.abs(this.floor5DoorOpenAmount - prevF5Door) > 0.002) {
+        sceneAnimated = true;
+      }
+
+      if (this.elevator?.floor5LeftDoor && this.elevator?.floor5RightDoor) {
+        this.elevator.floor5LeftDoor.position.x =
+          -0.59 - this.floor5DoorOpenAmount * 1.15;
+        this.elevator.floor5RightDoor.position.x =
+          0.59 + this.floor5DoorOpenAmount * 1.15;
+      }
+
+      if (
+        !this.enteringFloor5Office &&
+        elevFsmState === "IDLE" &&
+        vp.z >= -0.4 &&
+        Math.abs(vp.x) < 1.25 &&
+        this.floor5DoorOpenAmount > 0.55
+      ) {
+        this.enterFloor5Office();
+      }
+
+      if (this.enteringFloor5Office) {
+        this.enterOfficeTimer += dt;
+        const duration = reducedMotion ? 0.08 : 0.55;
+        if (this.enterOfficeTimer >= duration) {
+          this.enteringFloor5Office = false;
+          this.callbacks.onOpenOfficeRoute?.();
+          return;
+        }
+      }
+    }
+    // Entrance Glass Doors Proximity + Manual Override Logic (Floor 1 only)
     const distToDoor = Math.hypot(vp.x, vp.z - HQ_CONFIG.facadeFrontZ);
     const nearDoor = isFloor1 && distToDoor < 4.6;
     const crossedDoor =
@@ -329,7 +565,11 @@ export class HQEngine {
       : false;
     const targetOpen = shouldOpen ? 1 : 0;
     const doorStep = reducedMotion ? 1 : Math.min(1, dt * 5.2);
+    const prevDoorAmt = this.doorOpenAmount;
     this.doorOpenAmount += (targetOpen - this.doorOpenAmount) * doorStep;
+    if (Math.abs(this.doorOpenAmount - prevDoorAmt) > 0.002) {
+      sceneAnimated = true;
+    }
 
     // Smooth lateral sliding leaf positions
     this.exterior.leftEntranceDoor.position.x = -1.08 - this.doorOpenAmount * 1.82;
@@ -450,18 +690,24 @@ export class HQEngine {
       };
     } else if (!isFloor1) {
       const floorInfo = ELEVATOR_FLOORS[curFloorNum - 1] || ELEVATOR_FLOORS[0];
-      this.activeHint =
-        curFloorNum === 5
-          ? {
-              id: "floor5-office-portal",
-              title: "Floor 5 — Main Portfolio Office",
-              actionText: "Press E or Click Plaque to launch 7-Zone Office (/office)",
-            }
-          : {
-              id: "upper-floor-explore",
-              title: `Floor ${curFloorNum} — ${floorInfo.title}`,
-              actionText: "Walk to displays (WASD/Arrows) or Return to Elevator",
-            };
+      if (curFloorNum === 5) {
+        const nearDoorway = vp.z > -2.55;
+        this.activeHint = {
+          id: "floor5-office-portal",
+          title: nearDoorway
+            ? "Main Portfolio Office Entrance"
+            : "Floor 5 — Main Portfolio Office",
+          actionText: nearDoorway
+            ? "Press E or Walk Through Glass Doors to Enter Office"
+            : "Approach Glass Doors or Press E to Enter 7-Zone Office",
+        };
+      } else {
+        this.activeHint = {
+          id: "upper-floor-explore",
+          title: `Floor ${curFloorNum} — ${floorInfo.title}`,
+          actionText: "Walk to displays (WASD/Arrows) or Return to Elevator",
+        };
+      }
     } else if (insideVestibule && !isExteriorView) {
       this.activeHint = {
         id: "lobby",
@@ -472,12 +718,20 @@ export class HQEngine {
       this.activeHint = null;
     }
 
+    if (isFloor1 && (nearReception || this.receptionDialogOpen)) {
+      sceneAnimated = true;
+    }
+    if (this.quality.shadows && (sceneAnimated || this.shadowNeedsRefresh)) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.shadowNeedsRefresh = false;
+    }
+
     this.renderer.render(this.scene, this.camera);
     this.emitState(false);
   }
 
   emitState(force = false) {
-    if (!this.callbacks.onStateChange) return;
+    if (!this.cameraController || !this.callbacks.onStateChange) return;
 
     const vp = this.visitor.root.position;
     const isFloor1 = (this.elevatorController?.currentFloor || 1) === 1;
@@ -507,6 +761,7 @@ export class HQEngine {
     if (
       !force &&
       prev.viewMode === this.cameraController.viewMode &&
+      prev.qualityTier === this.quality.tier &&
       prev.doorsOpen === doorsOpen &&
       prev.nearEntrance === nearEntrance &&
       prev.insideVestibule === insideVestibule &&
@@ -755,8 +1010,36 @@ export class HQEngine {
     this.emitState(true);
   }
 
+  enterFloor5Office() {
+    if (
+      this.disposed ||
+      this.suspended ||
+      this.enteringFloor5Office ||
+      this.elevatorController?.fsm.isBusy() ||
+      this.elevatorController?.currentFloor !== 5
+    ) {
+      return false;
+    }
+
+    this.floorModal = null;
+    this.receptionDialogOpen = false;
+    this.queuedBoardOnArrival = false;
+    this.enteringFloor5Office = true;
+    this.enterOfficeTimer = 0;
+
+    // Walk toward the Floor 5 glass doorway & blend camera gently toward the threshold
+    this.movementController?.walkToPoint(0, 0.35);
+    if (this.cameraController) {
+      this.cameraController.desiredPos.set(0.85, 2.0, -2.5);
+      this.cameraController.desiredTarget.set(0, 1.5, 0.85);
+      this.cameraController.manualPresetBlend = 1;
+    }
+    this.emitState(true);
+    return true;
+  }
+
   triggerInteract() {
-    if (this.elevatorController?.fsm.isBusy()) {
+    if (this.elevatorController?.fsm.isBusy() || this.enteringFloor5Office) {
       return;
     }
 
@@ -771,7 +1054,7 @@ export class HQEngine {
 
     if (!isFloor1) {
       if (curFloor === 5) {
-        this.callbacks.onOpenOfficeRoute?.();
+        this.enterFloor5Office();
         return;
       }
       if (this.floorModal) {
@@ -844,6 +1127,10 @@ export class HQEngine {
       this.renderer.domElement.removeEventListener(
         "webglcontextlost",
         this.handleContextLost,
+      );
+      this.renderer.domElement.removeEventListener(
+        "webglcontextrestored",
+        this.handleContextRestored,
       );
     }
     window.removeEventListener("resize", this.handleResize);

@@ -10,6 +10,9 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   const { mats, track, createSignTexture } = ctx;
   const dummy = new THREE.Object3D();
   const interactiveMeshes = [];
+  // Grouped separately so Floors 2–10 can hide the outer shell & plaza foliage cleanly
+  const exteriorGroup = new THREE.Group();
+  scene.add(exteriorGroup);
 
   const addStaticBox = (
     w,
@@ -21,27 +24,28 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     mat,
     cast = true,
     receive = true,
+    targetParent = exteriorGroup,
   ) => {
     const mesh = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), mat);
     mesh.position.set(x, y, z);
     mesh.castShadow = quality.shadows && cast;
     mesh.receiveShadow = quality.shadows && receive;
-    scene.add(mesh);
+    targetParent.add(mesh);
     return mesh;
   };
 
   // ========================
   // 1. URBAN BOULEVARD, PAVEMENT & ENTRANCE PLAZA
   // ========================
-  addStaticBox(160, 0.2, 150, 0, -0.14, 4, mats.asphalt, false, true);
+  addStaticBox(160, 0.2, 150, 0, -0.14, 4, mats.asphalt, false, true, exteriorGroup);
   // Concrete architectural podium terrace around HQ
-  addStaticBox(52, 0.14, 48, 0, 0.01, 6, mats.sidewalk, false, true);
+  addStaticBox(52, 0.14, 48, 0, 0.01, 6, mats.sidewalk, false, true, exteriorGroup);
   // Polished Ice Silver central approach runway leading into entrance
-  addStaticBox(8.6, 0.06, 20.5, 0, 0.06, 15.8, mats.walkwayTile, false, true);
+  addStaticBox(8.6, 0.06, 20.5, 0, 0.06, 15.8, mats.walkwayTile, false, true, exteriorGroup);
 
   // Foreground multi-lane street + crosswalk
-  addStaticBox(120, 0.06, 9.6, 0, 0.01, 31.2, mats.asphalt, false, true);
-  addStaticBox(120, 0.08, 0.25, 0, 0.02, 26.4, mats.sidewalk, false, false);
+  addStaticBox(120, 0.06, 9.6, 0, 0.01, 31.2, mats.asphalt, false, true, exteriorGroup);
+  addStaticBox(120, 0.08, 0.25, 0, 0.02, 26.4, mats.sidewalk, false, false, exteriorGroup);
 
   const laneDashGeo = track(new THREE.PlaneGeometry(3.2, 0.18));
   const laneDashes = new THREE.InstancedMesh(laneDashGeo, mats.roadLine, 12);
@@ -53,7 +57,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     laneDashes.setMatrixAt(i, dummy.matrix);
   }
   laneDashes.instanceMatrix.needsUpdate = true;
-  scene.add(laneDashes);
+  exteriorGroup.add(laneDashes);
 
   const stripeGeo = track(new THREE.PlaneGeometry(0.68, 5.4));
   const crosswalk = new THREE.InstancedMesh(stripeGeo, mats.roadLine, 7);
@@ -65,7 +69,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     crosswalk.setMatrixAt(i, dummy.matrix);
   }
   crosswalk.instanceMatrix.needsUpdate = true;
-  scene.add(crosswalk);
+  exteriorGroup.add(crosswalk);
 
   // ========================
   // 2. 10-FLOOR TITANIUM GRAPHITE SKYSCRAPER FACADE
@@ -151,7 +155,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   }
   spandrels.instanceMatrix.needsUpdate = true;
   accentStrips.instanceMatrix.needsUpdate = true;
-  scene.add(spandrels, accentStrips);
+  exteriorGroup.add(spandrels, accentStrips);
 
   // Vertical Architectural Columns climbing all 10 floors (front, rear & flanks via InstancedMesh)
   const colPositions = [
@@ -182,7 +186,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     columns.setMatrixAt(idx, dummy.matrix);
   });
   columns.instanceMatrix.needsUpdate = true;
-  scene.add(columns);
+  exteriorGroup.add(columns);
 
   // Thin Vertical Window Mullions across curtain-wall upper facade (High/Medium)
   if (quality.tier !== "low") {
@@ -203,7 +207,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
       mullions.setMatrixAt(idx, dummy.matrix);
     });
     mullions.instanceMatrix.needsUpdate = true;
-    scene.add(mullions);
+    exteriorGroup.add(mullions);
   }
 
   // Rooftop Architectural Crown & Illuminated HETNARIYA.DEV Tower Branding
@@ -221,7 +225,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   const roofSignMat = track(new THREE.MeshBasicMaterial({ map: roofSignTex }));
   const roofSign = new THREE.Mesh(track(new THREE.PlaneGeometry(11.6, 2.2)), roofSignMat);
   roofSign.position.set(0, roofBaseY + 1.85, cz - 0.5 + 5.34);
-  scene.add(roofSign);
+  exteriorGroup.add(roofSign);
 
   // ========================
   // 3. ARCHITECTURAL ENTRANCE CANOPY, BRANDING & ANIMATED GLASS DOORS
@@ -250,7 +254,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   canopySign.position.set(0, 4.45, 9.56);
   // Backing plate for crisp silhouette from oblique angles
   addStaticBox(7.0, 1.25, 0.18, 0, 4.45, 9.46, mats.graphite);
-  scene.add(canopySign);
+  exteriorGroup.add(canopySign);
 
   // Animated Two-Leaf Sliding Entrance Glass Doors (z = 6.0, x in [-2.2, +2.2])
   const buildDoorLeaf = (initX) => {
@@ -284,7 +288,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     });
 
     group.add(glassLeaf, frameTop, frameBot, handleBar);
-    scene.add(group);
+    exteriorGroup.add(group);
     return group;
   };
 
@@ -319,7 +323,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   });
   planters.instanceMatrix.needsUpdate = true;
   soils.instanceMatrix.needsUpdate = true;
-  scene.add(planters, soils);
+  exteriorGroup.add(planters, soils);
 
   const treeCoords = [
     [-16.5, 11.5],
@@ -359,7 +363,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   trunks.instanceMatrix.needsUpdate = true;
   crownsMain.instanceMatrix.needsUpdate = true;
   crownsTop.instanceMatrix.needsUpdate = true;
-  scene.add(trunks, crownsMain, crownsTop);
+  exteriorGroup.add(trunks, crownsMain, crownsTop);
 
   // Avenue Light Bollards along entrance walkway
   const lampCoords = [
@@ -387,7 +391,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   });
   poles.instanceMatrix.needsUpdate = true;
   heads.instanceMatrix.needsUpdate = true;
-  scene.add(poles, heads);
+  exteriorGroup.add(poles, heads);
 
   // Subtle surrounding corporate skyline silhouette towers
   addStaticBox(16, 22, 16, -34, 11, -10, mats.brickBuilding, false, false);
@@ -414,6 +418,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   }
 
   return {
+    exteriorGroup,
     leftEntranceDoor,
     rightEntranceDoor,
     interactiveMeshes,

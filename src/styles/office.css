@@ -27,6 +27,10 @@
 .office-hud {
   position: absolute;
   inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -41,6 +45,8 @@
   pointer-events: none;
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -50,6 +56,8 @@
 .office-hud-bottom {
   pointer-events: none;
   flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -61,9 +69,13 @@
 .office-caption-card,
 .office-bottom-controls {
   pointer-events: auto;
+  box-sizing: border-box;
 }
 
 .office-topbar {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -81,6 +93,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .office-brand-dot {
@@ -113,6 +127,8 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .office-mode-pill,
@@ -156,10 +172,17 @@
 }
 
 .office-quality-pill {
-  border: 1px solid rgba(137, 147, 157, 0.28);
-  background: rgba(220, 225, 229, 0.08);
+  border: 1px solid rgba(137, 147, 157, 0.36);
+  background: rgba(220, 225, 229, 0.12);
   color: #dce1e5;
   text-transform: capitalize;
+  cursor: pointer;
+}
+
+.office-quality-pill:hover {
+  border-color: rgba(220, 225, 229, 0.78);
+  background: rgba(220, 225, 229, 0.22);
+  color: #ffffff;
 }
 
 .office-chip-btn {
@@ -775,8 +798,20 @@
   }
 
   .office-topbar {
-    padding: 10px 12px;
-    gap: 10px;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .office-status-group {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    scrollbar-width: none;
+  }
+
+  .office-status-group::-webkit-scrollbar {
+    display: none;
   }
 
   .office-hud-middle {
@@ -787,6 +822,8 @@
 
   .office-zones-panel {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     max-height: 100%;
     padding: 10px;
   }
@@ -799,6 +836,7 @@
   }
 
   .office-zone-btn {
+    flex-shrink: 0;
     width: auto;
     white-space: nowrap;
     padding: 7px 10px;
@@ -812,8 +850,10 @@
   }
 
   .office-caption-card {
+    width: 100%;
+    min-width: 0;
     max-width: 100%;
-    padding: 12px 14px;
+    padding: 10px 12px;
   }
 
   .office-controls-hint {
@@ -822,7 +862,17 @@
 
   .office-bottom-controls {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 6px;
     justify-content: space-between;
+  }
+
+  .office-step-controls,
+  .office-primary-controls {
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 5px;
   }
 
   .office-zoom-btn {
@@ -920,9 +970,40 @@
   }
 
   .office-btn {
-    min-height: 34px;
-    padding: 0 11px;
-    font-size: 0.74rem;
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 400px), (max-height: 620px) and (max-width: 820px) {
+  .office-brand-sub,
+  .office-scrubber-wrap,
+  .office-caption-card p {
+    display: none;
+  }
+
+  .office-caption-card {
+    padding: 7px 10px;
+  }
+
+  .office-caption-card strong {
+    font-size: 0.8rem;
+    margin-bottom: 0;
+  }
+
+  .office-caption-top {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .office-zones-panel {
+    padding: 6px 8px;
+  }
+
+  .office-zones-header {
+    margin-bottom: 4px;
+    font-size: 0.65rem;
   }
 }
 
@@ -1101,4 +1182,37 @@
 .office-fallback a:focus-visible {
   outline: 2px solid #dce1e5;
   outline-offset: 2px;
+}
+
+@media (max-width: 1120px) and (max-height: 800px) {
+  .office-hud {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .office-topbar {
+    padding: 9px 12px;
+    gap: 8px;
+  }
+
+  .office-mode-pill,
+  .office-quality-pill,
+  .office-chip-btn {
+    padding: 5px 9px;
+    font-size: 0.69rem;
+  }
+
+  .office-zones-panel {
+    width: 210px;
+    padding: 10px;
+  }
+
+  .office-zone-btn {
+    padding: 6px 9px;
+    font-size: 0.74rem;
+  }
+
+  .office-caption-card {
+    padding: 10px 14px;
+  }
 }

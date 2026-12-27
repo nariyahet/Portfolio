@@ -105,8 +105,8 @@ export class HQCameraController {
       this.manualPresetBlend = 1;
     } else if (mode === "upper_landing") {
       const portrait = (this.camera.aspect || 1) < 0.9;
-      this.desiredTarget.set(-0.75, 1.42, -4.8);
-      this.desiredPos.set(portrait ? 2.85 : 4.35, 2.15, portrait ? -0.45 : -0.5);
+      this.desiredTarget.set(-0.85, 1.42, -2.2);
+      this.desiredPos.set(portrait ? 3.9 : 4.85, 2.42, portrait ? -3.15 : -3.4);
       this.manualPresetBlend = 1;
     } else if (mode === "upper_floor") {
       const vp = this.visitorRoot.position;
@@ -218,7 +218,6 @@ export class HQCameraController {
     if (
       (this.viewMode === "follow" ||
         (this.viewMode === "lobby" && !inAlcove) ||
-        this.viewMode === "upper_landing" ||
         this.viewMode === "upper_floor") &&
       !this.isOrbitDragging
     ) {

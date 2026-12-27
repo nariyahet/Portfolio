@@ -293,16 +293,14 @@ function ThreeBackground() {
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
-    const clock = new THREE.Clock();
+    const startTime = performance.now();
 
     const animate = () => {
       animationId = requestAnimationFrame(animate);
 
       if (!isPageVisible) return;
 
-      const elapsed = clock.getElapsedTime();
-
-      const time = elapsed * 1000;
+      const time = performance.now() - startTime;
 
       if (!isMobile) {
         targetX += (mouseX - targetX) * 0.025;

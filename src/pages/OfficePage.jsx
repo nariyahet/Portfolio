@@ -133,6 +133,10 @@ function OfficePage() {
     engineRef.current?.zoomBy(delta);
   }, []);
 
+  const handleCycleQuality = useCallback(() => {
+    engineRef.current?.cycleQualityTier();
+  }, []);
+
   return (
     <section className="office-viewport" aria-label="Interactive 3D Office">
       <div
@@ -174,6 +178,7 @@ function OfficePage() {
           onSelectProject={handleSelectProject}
           onZoom={handleZoom}
           onExit={handleExit}
+          onCycleQuality={handleCycleQuality}
         />
       )}
     </section>

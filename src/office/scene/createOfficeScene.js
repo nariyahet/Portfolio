@@ -74,6 +74,12 @@ export function createOfficeScene(quality) {
     interior,
     characters,
     interactiveObjects,
+    lights: {
+      hemiLight,
+      ambientLight,
+      sunLight,
+      fillLight,
+    },
     dispose,
   };
 }

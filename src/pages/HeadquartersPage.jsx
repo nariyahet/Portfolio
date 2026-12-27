@@ -7,13 +7,38 @@ import HeadquartersHUD from "../components/hq/HeadquartersHUD";
 import OfficeFallback from "../components/office/OfficeFallback";
 import "../styles/hq.css";
 
+const INITIAL_OFFICE_HUD = {
+  zoneIndex: 0,
+  mode: "scroll",
+  progressPct: 0,
+  paused: false,
+  qualityTier: "high",
+  gateOpen: false,
+  nearReception: false,
+  receptionOpen: false,
+  selectedProjectSlug: null,
+  activePanel: null,
+  activeHint: null,
+  tourStatus: "idle",
+  tourStep: 0,
+  receptionistState: "seated",
+  receptionistLabel: "",
+};
+
 function HeadquartersPage() {
   const containerRef = useRef(null);
+  const officeContainerRef = useRef(null);
   const engineRef = useRef(null);
+  const officeEngineRef = useRef(null);
+  const officeHUDRef = useRef(null);
+  const enterOfficeInFlightRef = useRef(false);
+  const transitionTimerRef = useRef(null);
   const { navigate } = useRouter();
 
   const [webglFailed, setWebglFailed] = useState(false);
   const [isSceneReady, setIsSceneReady] = useState(false);
+  const [stageMode, setStageMode] = useState("hq"); // "hq" | "entering-office" | "floor5-office"
+  const [officeHudState, setOfficeHudState] = useState(INITIAL_OFFICE_HUD);
   const [hudState, setHudState] = useState({
     viewMode: "overview",
     qualityTier: "high",
@@ -46,6 +71,79 @@ function HeadquartersPage() {
     navigate("/portfolio");
   }, [navigate]);
 
+  const handleMountIntegratedOffice = useCallback(async () => {
+    if (
+      enterOfficeInFlightRef.current ||
+      !engineRef.current ||
+      officeEngineRef.current
+    ) {
+      return;
+    }
+    enterOfficeInFlightRef.current = true;
+    setStageMode("entering-office");
+
+    try {
+      const [{ OfficeEngine }, { default: OfficeHUD }] = await Promise.all([
+        import("../office/OfficeEngine"),
+        import("../components/office/OfficeHUD"),
+        import("../styles/office.css"),
+      ]);
+      officeHUDRef.current = OfficeHUD;
+
+      const hqEngine = engineRef.current;
+      const officeHost = officeContainerRef.current;
+      if (!hqEngine || !officeHost) {
+        enterOfficeInFlightRef.current = false;
+        setStageMode("hq");
+        return;
+      }
+
+      const sharedRenderer = hqEngine.suspend();
+      const officeEngine = new OfficeEngine(officeHost, {
+        sharedRenderer,
+        initialQualityTier: hqEngine.quality.tier,
+        onStateChange: (nextState) => setOfficeHudState(nextState),
+        onReady: () => {
+          setStageMode("floor5-office");
+          enterOfficeInFlightRef.current = false;
+        },
+        onWebGLError: () => {
+          enterOfficeInFlightRef.current = false;
+          setStageMode("hq");
+          setWebglFailed(true);
+        },
+        onEscape: () => {
+          if (officeEngineRef.current?.paused) {
+            officeEngineRef.current.setPaused(false);
+          }
+        },
+      });
+      officeEngineRef.current = officeEngine;
+    } catch {
+      enterOfficeInFlightRef.current = false;
+      engineRef.current?.resume(containerRef.current);
+      setStageMode("hq");
+    }
+  }, []);
+
+  const handleReturnToHQ = useCallback(() => {
+    if (transitionTimerRef.current) {
+      clearTimeout(transitionTimerRef.current);
+    }
+    setStageMode("entering-office");
+    transitionTimerRef.current = setTimeout(() => {
+      if (officeEngineRef.current) {
+        officeEngineRef.current.dispose();
+        officeEngineRef.current = null;
+      }
+      if (engineRef.current && containerRef.current) {
+        engineRef.current.resume(containerRef.current);
+      }
+      setStageMode("hq");
+      transitionTimerRef.current = null;
+    }, 240);
+  }, []);
+
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -60,7 +158,7 @@ function HeadquartersPage() {
     const engine = new HQEngine(container, {
       onStateChange: (nextState) => setHudState(nextState),
       onReady: () => setIsSceneReady(true),
-      onOpenOfficeRoute: () => navigate("/office"),
+      onOpenOfficeRoute: () => handleMountIntegratedOffice(),
       onWebGLError: () => {
         setIsSceneReady(true);
         setWebglFailed(true);
@@ -71,10 +169,18 @@ function HeadquartersPage() {
 
     return () => {
       document.body.style.overflow = prevOverflow;
+      if (transitionTimerRef.current) {
+        clearTimeout(transitionTimerRef.current);
+      }
+      // Dispose Office first if currently active so shared renderer detaches cleanly before HQ cleanup
+      if (officeEngineRef.current) {
+        officeEngineRef.current.dispose();
+        officeEngineRef.current = null;
+      }
       engine.dispose();
       engineRef.current = null;
     };
-  }, []);
+  }, [handleMountIntegratedOffice]);
 
   const handleSetViewMode = useCallback((mode) => {
     engineRef.current?.setViewMode(mode);
@@ -116,6 +222,10 @@ function HeadquartersPage() {
     engineRef.current?.inspectStationById(stationId);
   }, []);
 
+  const handleEnterFloor5Office = useCallback(() => {
+    engineRef.current?.enterFloor5Office();
+  }, []);
+
   const handleToggleReceptionDialog = useCallback((open) => {
     engineRef.current?.setReceptionDialogOpen(open);
   }, []);
@@ -136,16 +246,117 @@ function HeadquartersPage() {
     engineRef.current?.zoomBy(delta);
   }, []);
 
+  const handleCycleQuality = useCallback(() => {
+    engineRef.current?.cycleQualityTier();
+  }, []);
+
+  const handleOfficeCycleQuality = useCallback(() => {
+    const officeEngine = officeEngineRef.current;
+    if (!officeEngine) return;
+    officeEngine.cycleQualityTier();
+    if (officeEngine.quality?.tier) {
+      engineRef.current?.setQualityTier(officeEngine.quality.tier);
+    }
+  }, []);
+
+  // Integrated Floor 5 Office HUD callbacks
+  const handleOfficeSelectZone = useCallback((zoneIndex) => {
+    officeEngineRef.current?.goToZone(zoneIndex);
+  }, []);
+  const handleOfficeGuideToZone = useCallback((zoneIndex, openPanelId = null) => {
+    officeEngineRef.current?.guideFromReception(zoneIndex, openPanelId);
+  }, []);
+  const handleOfficeSelectPanel = useCallback((panelId) => {
+    officeEngineRef.current?.setActivePanel(panelId);
+  }, []);
+  const handleOfficeTriggerHint = useCallback(() => {
+    officeEngineRef.current?.triggerProximityAction();
+  }, []);
+  const handleOfficeStartTour = useCallback(() => {
+    officeEngineRef.current?.startGuidedTour();
+  }, []);
+  const handleOfficePauseTour = useCallback(() => {
+    officeEngineRef.current?.pauseGuidedTour();
+  }, []);
+  const handleOfficeResumeTour = useCallback(() => {
+    officeEngineRef.current?.resumeGuidedTour();
+  }, []);
+  const handleOfficeSkipTour = useCallback(() => {
+    officeEngineRef.current?.skipGuidedTour();
+  }, []);
+  const handleOfficeEnterFreeExplore = useCallback(() => {
+    officeEngineRef.current?.enterFreeExplore();
+  }, []);
+  const handleOfficeScrubProgress = useCallback((progress) => {
+    officeEngineRef.current?.setScrollProgress(progress);
+  }, []);
+  const handleOfficeTogglePause = useCallback(() => {
+    if (!officeEngineRef.current) return;
+    officeEngineRef.current.setPaused(!officeEngineRef.current.paused);
+  }, []);
+  const handleOfficeReturnToScroll = useCallback(() => {
+    officeEngineRef.current?.releaseFreeExplore();
+  }, []);
+  const handleOfficeToggleGate = useCallback(() => {
+    officeEngineRef.current?.toggleGate();
+  }, []);
+  const handleOfficeToggleReception = useCallback((open) => {
+    officeEngineRef.current?.setReceptionOpen(open);
+  }, []);
+  const handleOfficeSelectProject = useCallback((slug) => {
+    officeEngineRef.current?.setSelectedProject(slug);
+  }, []);
+  const handleOfficeZoom = useCallback((delta) => {
+    officeEngineRef.current?.zoomBy(delta);
+  }, []);
+
+  const LoadedOfficeHUD = officeHUDRef.current;
+
   return (
     <section
       className="hq-viewport"
       aria-label="Het Nariya 10-Floor Corporate Headquarters"
     >
       <div
-        className="hq-canvas-host"
+        className={`hq-canvas-host ${stageMode === "floor5-office" ? "is-hidden" : ""}`}
         ref={containerRef}
-        aria-hidden={webglFailed}
+        aria-hidden={webglFailed || stageMode === "floor5-office"}
       />
+
+      <div
+        className={`hq-office-stage ${stageMode === "floor5-office" ? "is-active" : ""}`}
+        aria-hidden={stageMode !== "floor5-office"}
+      >
+        <div
+          className="office-canvas-host"
+          ref={officeContainerRef}
+          aria-hidden={webglFailed}
+        />
+        {stageMode === "floor5-office" && LoadedOfficeHUD && (
+          <LoadedOfficeHUD
+            hudState={officeHudState}
+            onSelectZone={handleOfficeSelectZone}
+            onGuideToZone={handleOfficeGuideToZone}
+            onSelectPanel={handleOfficeSelectPanel}
+            onTriggerHint={handleOfficeTriggerHint}
+            onStartTour={handleOfficeStartTour}
+            onPauseTour={handleOfficePauseTour}
+            onResumeTour={handleOfficeResumeTour}
+            onSkipTour={handleOfficeSkipTour}
+            onEnterFreeExplore={handleOfficeEnterFreeExplore}
+            onScrubProgress={handleOfficeScrubProgress}
+            onTogglePause={handleOfficeTogglePause}
+            onReturnToScroll={handleOfficeReturnToScroll}
+            onToggleGate={handleOfficeToggleGate}
+            onToggleReception={handleOfficeToggleReception}
+            onSelectProject={handleOfficeSelectProject}
+            onZoom={handleOfficeZoom}
+            onExit={handleExitToPortfolio}
+            onReturnToHQ={handleReturnToHQ}
+            onCycleQuality={handleOfficeCycleQuality}
+          />
+        )}
+      </div>
 
       {!isSceneReady && !webglFailed && (
         <div
@@ -158,27 +369,42 @@ function HeadquartersPage() {
         </div>
       )}
 
+      {stageMode === "entering-office" && (
+        <div
+          className="hq-stage-transition"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="office-loading-spinner" aria-hidden="true" />
+          <span>Stepping through Floor 5 Office Portal...</span>
+        </div>
+      )}
+
       {webglFailed ? (
         <OfficeFallback onExit={handleExitToPortfolio} />
       ) : (
-        <HeadquartersHUD
-          hudState={hudState}
-          onSetViewMode={handleSetViewMode}
-          onWalkToEntrance={handleWalkToEntrance}
-          onEnterBuilding={handleEnterBuilding}
-          onWalkToElevator={handleWalkToElevator}
-          onBoardElevator={handleBoardElevator}
-          onSelectElevatorFloor={handleSelectElevatorFloor}
-          onExitElevator={handleExitElevator}
-          onReturnToFloor1={handleReturnToFloor1}
-          onCloseFloorModal={handleCloseFloorModal}
-          onInspectStation={handleInspectStation}
-          onToggleReceptionDialog={handleToggleReceptionDialog}
-          onToggleDoors={handleToggleDoors}
-          onTriggerInteract={handleTriggerInteract}
-          onVirtualMove={handleVirtualMove}
-          onZoom={handleZoom}
-        />
+        stageMode === "hq" && (
+          <HeadquartersHUD
+            hudState={hudState}
+            onSetViewMode={handleSetViewMode}
+            onWalkToEntrance={handleWalkToEntrance}
+            onEnterBuilding={handleEnterBuilding}
+            onWalkToElevator={handleWalkToElevator}
+            onBoardElevator={handleBoardElevator}
+            onSelectElevatorFloor={handleSelectElevatorFloor}
+            onExitElevator={handleExitElevator}
+            onReturnToFloor1={handleReturnToFloor1}
+            onCloseFloorModal={handleCloseFloorModal}
+            onInspectStation={handleInspectStation}
+            onEnterFloor5Office={handleEnterFloor5Office}
+            onToggleReceptionDialog={handleToggleReceptionDialog}
+            onToggleDoors={handleToggleDoors}
+            onTriggerInteract={handleTriggerInteract}
+            onVirtualMove={handleVirtualMove}
+            onZoom={handleZoom}
+            onCycleQuality={handleCycleQuality}
+          />
+        )
       )}
     </section>
   );

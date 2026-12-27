@@ -23,6 +23,8 @@ function OfficeHUD({
   onSelectProject,
   onZoom,
   onExit,
+  onReturnToHQ,
+  onCycleQuality,
 }) {
   const activeZone = OFFICE_ZONES[hudState.zoneIndex] || OFFICE_ZONES[0];
   const selectedProject = hudState.selectedProjectSlug
@@ -59,7 +61,9 @@ function OfficeHUD({
         <div className="office-brand">
           <span className="office-brand-dot" aria-hidden="true" />
           <strong>THE OFFICE</strong>
-          <span className="office-brand-sub">Interactive Campus</span>
+          <span className="office-brand-sub">
+            {onReturnToHQ ? "HQ Floor 5 · Interactive Office" : "Interactive Campus"}
+          </span>
         </div>
 
         <div className="office-status-group">
@@ -146,9 +150,15 @@ function OfficeHUD({
             {hudState.receptionOpen ? "Close Reception" : "Reception Desk"}
           </button>
 
-          <span className="office-quality-pill">
+          <button
+            type="button"
+            className="office-chip-btn office-quality-pill"
+            onClick={onCycleQuality}
+            title="Switch graphics quality preset (High / Medium / Low)"
+            aria-label={`Quality preset ${hudState.qualityTier}. Click to switch.`}
+          >
             Quality: {hudState.qualityTier}
-          </span>
+          </button>
 
           <Link to="/portfolio" className="office-chip-btn office-portfolio-btn">
             View 2D Portfolio
@@ -471,6 +481,16 @@ function OfficeHUD({
           >
             {hudState.paused ? "Resume" : "Pause"}
           </button>
+
+          {onReturnToHQ && (
+            <button
+              type="button"
+              className="office-btn office-btn-secondary"
+              onClick={onReturnToHQ}
+            >
+              ← Return to HQ
+            </button>
+          )}
 
           <button
             type="button"

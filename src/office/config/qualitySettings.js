@@ -1,4 +1,4 @@
-const QUALITY_TIERS = {
+export const QUALITY_TIERS = {
   high: {
     tier: "high",
     maxPixelRatio: 1.5,
@@ -22,6 +22,33 @@ const QUALITY_TIERS = {
   },
 };
 
+export const QUALITY_ORDER = ["high", "medium", "low"];
+
+export function getNextQualityTier(currentTier) {
+  const idx = QUALITY_ORDER.indexOf(currentTier);
+  return QUALITY_ORDER[(idx + 1) % QUALITY_ORDER.length];
+}
+
+export function getQualityPreset(tier, existing = {}) {
+  const preset = QUALITY_TIERS[tier] || QUALITY_TIERS.high;
+  const prefersReducedMotion =
+    typeof existing.prefersReducedMotion === "boolean"
+      ? existing.prefersReducedMotion
+      : typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isMobile =
+    typeof existing.isMobile === "boolean"
+      ? existing.isMobile
+      : window.innerWidth <= 768;
+
+  return {
+    ...preset,
+    isMobile,
+    prefersReducedMotion,
+    pixelRatio: Math.min(window.devicePixelRatio || 1, preset.maxPixelRatio),
+  };
+}
+
 export function resolveQualitySettings() {
   const params = new URLSearchParams(window.location.search);
   const requested = (params.get("quality") || "").toLowerCase();
@@ -44,12 +71,5 @@ export function resolveQualitySettings() {
     baseTier = "medium";
   }
 
-  const preset = QUALITY_TIERS[baseTier];
-
-  return {
-    ...preset,
-    isMobile,
-    prefersReducedMotion,
-    pixelRatio: Math.min(window.devicePixelRatio || 1, preset.maxPixelRatio),
-  };
+  return getQualityPreset(baseTier, { isMobile, prefersReducedMotion });
 }

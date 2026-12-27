@@ -236,6 +236,9 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   // 4. SAFE UPPER FLOOR LANDING PLATFORM (Floors 2–10 Placeholder Vestibule)
   // Visible ONLY when activeFloor > 1 while doors close/arrive
   // ========================
+  // 4. FLOOR 5 MAIN PORTFOLIO OFFICE ENTRANCE VESTIBULE
+  // Shown ONLY when activeFloor === 5; leads directly into existing 7-Zone Office
+  // ========================
   const landingGroup = new THREE.Group();
   landingGroup.visible = false;
   scene.add(landingGroup);
@@ -248,21 +251,96 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     return mesh;
   };
 
-  // Porcelain upper floor landing deck (x in [-6.3, 6.3], z in [-6.5, -0.2])
+  // Porcelain Floor 5 landing deck + illuminated threshold extending past Office doorway
   addLandingBox(12.6, 0.08, 6.5, 0, 0.06, -3.3, mats.interiorFloor);
+  addLandingBox(4.0, 0.08, 1.5, 0, 0.06, 0.55, mats.graphiteMatte);
   addLandingBox(6.8, 0.025, 4.0, 0, 0.11, -4.4, mats.loungeRug);
-  // Graphite side walls & glass front promenade overlook (z = -0.25)
+  // Threshold walkway runner leading straight from elevator (-4.4) to Office doorway (-0.15)
+  addLandingBox(2.4, 0.022, 3.2, 0, 0.108, -1.5, mats.corridorRunner);
+
+  // Graphite side walls
   addLandingBox(0.32, 3.9, 6.5, -6.35, 2.02, -3.3, mats.graphite);
   addLandingBox(0.32, 3.9, 6.5, 6.35, 2.02, -3.3, mats.graphite);
-  addLandingBox(12.6, 1.15, 0.24, 0, 0.65, -0.15, mats.graphite);
-  addLandingBox(12.4, 2.1, 0.12, 0, 2.25, -0.15, mats.glass);
-  addLandingBox(12.6, 0.16, 0.3, 0, 1.25, -0.15, mats.titanium);
-  // Coffered upper landing ceiling
+
+  // Split South Glazed Partition Wings leaving center doorway opening (x in [-1.3, 1.3])
+  addLandingBox(4.95, 1.15, 0.24, -3.82, 0.65, -0.15, mats.graphite);
+  addLandingBox(4.95, 2.1, 0.12, -3.82, 2.25, -0.15, mats.glass);
+  addLandingBox(4.95, 0.16, 0.3, -3.82, 1.25, -0.15, mats.titanium);
+
+  addLandingBox(4.95, 1.15, 0.24, 3.82, 0.65, -0.15, mats.graphite);
+  addLandingBox(4.95, 2.1, 0.12, 3.82, 2.25, -0.15, mats.glass);
+  addLandingBox(4.95, 0.16, 0.3, 3.82, 1.25, -0.15, mats.titanium);
+
+  // Titanium Graphite Office Entrance Doorway Frame (z = -0.15)
+  addLandingBox(0.22, 2.75, 0.28, -1.32, 1.45, -0.15, mats.titanium);
+  addLandingBox(0.22, 2.75, 0.28, 1.32, 1.45, -0.15, mats.titanium);
+  addLandingBox(2.9, 1.25, 0.28, 0, 3.4, -0.15, mats.graphite);
+  addLandingBox(2.86, 0.18, 0.32, 0, 2.8, -0.15, mats.titanium);
+
+  // Enclosed Vestibule Depth Alcove behind Glass Doors (z = -0.15 .. +1.25)
+  addLandingBox(0.28, 3.9, 1.5, -1.95, 2.02, 0.55, mats.graphiteMatte);
+  addLandingBox(0.28, 3.9, 1.5, 1.95, 2.02, 0.55, mats.graphiteMatte);
+  addLandingBox(4.1, 3.9, 0.2, 0, 2.02, 1.25, mats.iceSilverMatte);
+  addLandingBox(2.0, 0.05, 0.22, 0, 3.85, 0.55, mats.ceilingLight);
+
+  // Coffered Floor 5 ceiling
   addLandingBox(12.8, 0.12, 6.6, 0, 4.02, -3.3, mats.graphiteMatte);
   addLandingBox(4.8, 0.05, 0.26, 0, 3.94, -3.8, mats.ceilingLight);
+  addLandingBox(3.6, 0.05, 0.24, 0, 3.94, -1.3, mats.ceilingLight);
 
-  // Backlit Upper Floor Destination Plaque (interactive Office Portal on Floor 5)
+  // Floor 5 Overhead Office Portal Sign + Clickable Glass Sliding Doors
   const floor5PortalMeshes = [];
+  const portalHeaderTex = ctx.createSignTexture(
+    "MAIN PORTFOLIO OFFICE",
+    "ENTER 7-ZONE 3D CAMPUS · FLOOR 05",
+    "#252930",
+    "#dce1e5",
+    "#89939d",
+  );
+  if (portalHeaderTex) {
+    track(portalHeaderTex);
+    const portalHeaderMat = track(new THREE.MeshBasicMaterial({ map: portalHeaderTex }));
+    const portalHeaderPlane = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(2.55, 0.8)),
+      portalHeaderMat,
+    );
+    portalHeaderPlane.position.set(0, 3.38, -0.31);
+    portalHeaderPlane.rotation.y = Math.PI;
+    portalHeaderPlane.userData = { interactionType: "open_office_route" };
+    landingGroup.add(portalHeaderPlane);
+    floor5PortalMeshes.push(portalHeaderPlane);
+  }
+
+  const buildOfficePortalDoor = (initX) => {
+    const dGroup = new THREE.Group();
+    dGroup.position.set(initX, 0.08, -0.15);
+    const glassLeaf = new THREE.Mesh(
+      track(new THREE.BoxGeometry(1.18, 2.58, 0.07)),
+      mats.glass,
+    );
+    glassLeaf.position.y = 1.29;
+    const frameEdge = new THREE.Mesh(
+      track(new THREE.BoxGeometry(0.08, 2.6, 0.09)),
+      mats.titanium,
+    );
+    frameEdge.position.set(initX < 0 ? 0.56 : -0.56, 1.3, 0);
+    const kickPlate = new THREE.Mesh(
+      track(new THREE.BoxGeometry(1.18, 0.16, 0.09)),
+      mats.graphite,
+    );
+    kickPlate.position.y = 0.08;
+    [glassLeaf, frameEdge, kickPlate].forEach((m) => {
+      m.userData = { interactionType: "open_office_route" };
+      floor5PortalMeshes.push(m);
+    });
+    dGroup.add(glassLeaf, frameEdge, kickPlate);
+    landingGroup.add(dGroup);
+    return dGroup;
+  };
+  const floor5LeftDoor = buildOfficePortalDoor(-0.59);
+  const floor5RightDoor = buildOfficePortalDoor(0.59);
+
+  // Backlit Upper Floor Destination Plaque (left wall, also triggers Office entrance)
   const placardBacking = addLandingBox(0.18, 2.5, 4.8, -6.08, 1.65, -3.4, mats.graphiteMatte);
   const landingPlacardMat = track(new THREE.MeshBasicMaterial({ map: landingTex }));
   const landingPlacard = new THREE.Mesh(
@@ -277,7 +355,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   landingPlacard.userData = { interactionType: "open_office_route" };
   floor5PortalMeshes.push(placardBacking, landingPlacard);
 
-  // Minimalist Waiting Bench & Plant on Upper Landing
+  // Minimalist Waiting Bench on Upper Landing
   addLandingBox(2.4, 0.36, 0.72, 4.2, 0.28, -3.6, mats.loungeSofa);
   addLandingBox(2.5, 0.14, 0.78, 4.2, 0.12, -3.6, mats.graphite);
 
@@ -297,10 +375,12 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     // Sliding elevator doors boundary (passable ONLY when open)
     collisionSystem.addElevatorDoorBox(-1.25, 1.25, portalZ - 0.22, portalZ + 0.22);
 
-    // Upper floor landing perimeter (active ONLY on Floors 2–10)
+    // Floor 5 landing perimeter + doorway flanks (active ONLY on Floor 5)
     collisionSystem.addBox(-6.6, -6.0, -6.7, 0.2, "upper-wall-left", "upperLanding");
     collisionSystem.addBox(6.0, 6.6, -6.7, 0.2, "upper-wall-right", "upperLanding");
-    collisionSystem.addBox(-6.6, 6.6, -0.4, 0.35, "upper-rail-south", "upperLanding");
+    collisionSystem.addBox(-6.6, -1.28, -0.4, 0.35, "upper-rail-south-left", "upperLanding");
+    collisionSystem.addBox(1.28, 6.6, -0.4, 0.35, "upper-rail-south-right", "upperLanding");
+    collisionSystem.addBox(-2.2, 2.2, 0.55, 1.35, "floor5-portal-backstop", "upperLanding");
     collisionSystem.addBox(2.9, 5.5, -4.1, -3.1, "upper-bench", "upperLanding");
   }
 
@@ -309,6 +389,8 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     landingGroup,
     leftDoor,
     rightDoor,
+    floor5LeftDoor,
+    floor5RightDoor,
     cabinLight,
     cabinLedBar1,
     cabinLedBar2,

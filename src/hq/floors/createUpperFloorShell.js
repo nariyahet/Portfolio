@@ -23,6 +23,9 @@ export function createUpperFloorShell(scene, ctx, quality, collisionSystem, floo
     return res;
   };
 
+  // Single unit box shared across upper floor geometry instances to avoid per-box GPU allocations
+  const unitBoxGeo = trackRes(new THREE.BoxGeometry(1, 1, 1));
+
   // Clear previous active upper-floor colliders before populating this floor
   collisionSystem?.clearLayer("upperFloor");
 
@@ -36,7 +39,8 @@ export function createUpperFloorShell(scene, ctx, quality, collisionSystem, floo
     mat,
     { parent = group, castShadow = false, receiveShadow = true, colliderTag = null } = {},
   ) => {
-    const mesh = new THREE.Mesh(trackRes(new THREE.BoxGeometry(w, h, d)), mat);
+    const mesh = new THREE.Mesh(unitBoxGeo, mat);
+    mesh.scale.set(w, h, d);
     mesh.position.set(x, y, z);
     mesh.castShadow = Boolean(quality.shadows && castShadow);
     mesh.receiveShadow = Boolean(quality.shadows && receiveShadow);
@@ -85,11 +89,14 @@ export function createUpperFloorShell(scene, ctx, quality, collisionSystem, floo
       height = 384,
     } = {},
   ) => {
+    const canvasScale = quality.tier === "low" ? 0.65 : 1;
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = Math.max(128, Math.round(width * canvasScale));
+    canvas.height = Math.max(64, Math.round(height * canvasScale));
     const c = canvas.getContext("2d");
     if (c) {
+      c.save();
+      c.scale(canvasScale, canvasScale);
       c.fillStyle = bg;
       c.fillRect(0, 0, width, height);
 
@@ -131,10 +138,15 @@ export function createUpperFloorShell(scene, ctx, quality, collisionSystem, floo
         c.fillStyle = "#dce1e5";
         c.fillText(String(line), 48, yCursor + idx * 42, width - 76);
       });
+      c.restore();
     }
 
     const tex = trackRes(new THREE.CanvasTexture(canvas));
     tex.colorSpace = THREE.SRGBColorSpace;
+    if (quality.tier === "low") {
+      tex.generateMipmaps = false;
+      tex.minFilter = THREE.LinearFilter;
+    }
     tex.needsUpdate = true;
     return trackRes(new THREE.MeshBasicMaterial({ map: tex }));
   };

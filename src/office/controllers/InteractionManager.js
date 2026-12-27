@@ -1,11 +1,12 @@
 import * as THREE from "three";
 
 export class InteractionManager {
-  constructor(domElement, camera, interactiveObjects, onInteract) {
+  constructor(domElement, camera, interactiveObjects, onInteract, options = {}) {
     this.domElement = domElement;
     this.camera = camera;
     this.interactiveObjects = interactiveObjects;
     this.onInteract = onInteract;
+    this.shouldCheckHover = options.shouldCheckHover || (() => true);
 
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
@@ -32,8 +33,14 @@ export class InteractionManager {
           return;
         }
       }
+      if (!this.shouldCheckHover()) {
+        if (this.domElement.style.cursor !== "grab") {
+          this.domElement.style.cursor = "grab";
+        }
+        return;
+      }
       const now = performance.now();
-      if (now - this.lastHoverCheckTime < 32) {
+      if (now - this.lastHoverCheckTime < 45) {
         return;
       }
       this.lastHoverCheckTime = now;

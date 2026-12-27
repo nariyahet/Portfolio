@@ -13,11 +13,13 @@ function HeadquartersHUD({
   onReturnToFloor1,
   onCloseFloorModal,
   onInspectStation,
+  onEnterFloor5Office,
   onToggleReceptionDialog,
   onToggleDoors,
   onTriggerInteract,
   onVirtualMove,
   onZoom,
+  onCycleQuality,
 }) {
   const elev = hudState.elevator || {};
   const currentFloor = elev.currentFloor || 1;
@@ -181,9 +183,15 @@ function HeadquartersHUD({
             </>
           )}
 
-          <span className="hq-quality-pill">
+          <button
+            type="button"
+            className="hq-chip-btn hq-quality-pill"
+            onClick={onCycleQuality}
+            title="Switch graphics quality preset (High / Medium / Low)"
+            aria-label={`Quality preset ${hudState.qualityTier}. Click to switch.`}
+          >
             Quality: {hudState.qualityTier}
-          </span>
+          </button>
 
           <Link to="/office" className="hq-chip-btn">
             Direct Floor 5 (/office)
@@ -482,9 +490,13 @@ function HeadquartersHUD({
           )}
           {currentFloor === 5 && (
             <div className="hq-floor5-shortcut">
-              <Link to="/office" className="hq-chip-btn is-accent">
-                Launch Full Interactive Floor 5 Office (/office) →
-              </Link>
+              <button
+                type="button"
+                className="hq-chip-btn is-accent"
+                onClick={onEnterFloor5Office}
+              >
+                Enter Main Portfolio Office →
+              </button>
             </div>
           )}
           <span className="hq-controls-hint">
