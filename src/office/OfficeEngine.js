@@ -12,6 +12,7 @@ import { ScrollController } from "./controllers/ScrollController";
 import { KeyboardController } from "./controllers/KeyboardController";
 import { InteractionManager } from "./controllers/InteractionManager";
 import { AnimationController } from "./controllers/AnimationController";
+import { OfficeCollisionSystem } from "./controllers/OfficeCollisionSystem";
 
 export class OfficeEngine {
   constructor(container, callbacks = {}) {
@@ -41,9 +42,14 @@ export class OfficeEngine {
     this.tourTimer = 0;
 
     this.visitorTarget = new THREE.Vector3(...OFFICE_ZONES[0].visitorPos);
+    this.manualMoveVec = new THREE.Vector3();
+    this.manualInputActive = false;
+    this.manualMoveDirX = 0;
+    this.manualMoveDirZ = 0;
 
     this.lastReportedState = {
       zoneIndex: 0,
+      targetZoneIndex: 0,
       mode: "scroll",
       progressPct: 0,
       paused: false,
@@ -108,9 +114,11 @@ export class OfficeEngine {
     this.qualityApplyRaf = null;
     this.qualityApplyTimer = null;
     this.disposeScene = built.dispose;
+    this.collisionSystem = new OfficeCollisionSystem();
     this.animationController = new AnimationController(
       this.characters,
       this.quality,
+      this.collisionSystem,
     );
 
     this.cameraRig = new CameraRig(
@@ -119,6 +127,7 @@ export class OfficeEngine {
       this.quality,
       () => this.emitState(),
     );
+    this.cameraRig.setCollisionSystem(this.collisionSystem);
 
     this.scrollController = new ScrollController(container, this.cameraRig);
     this.keyboardController = new KeyboardController(this.cameraRig, {
@@ -147,6 +156,29 @@ export class OfficeEngine {
       },
       onInteract: () => {
         this.triggerProximityAction();
+      },
+      onMove: (forward, right) => {
+        if (forward !== 0 || right !== 0) {
+          if (this.cameraRig.mode !== "free") {
+            this.cameraRig.setMode("free");
+          }
+          if (this.tourStatus === "running") {
+            this.tourStatus = "paused";
+          }
+          this.cameraRig.getWorldMovementDirection(forward, right, this.manualMoveVec);
+          this.animationController.setManualMove(
+            this.manualMoveVec.x,
+            this.manualMoveVec.z,
+          );
+          this.manualInputActive = true;
+          this.manualMoveDirX = this.manualMoveVec.x;
+          this.manualMoveDirZ = this.manualMoveVec.z;
+        } else {
+          this.animationController.clearManualMove();
+          this.manualInputActive = false;
+          this.manualMoveDirX = 0;
+          this.manualMoveDirZ = 0;
+        }
       },
     });
 
@@ -252,7 +284,11 @@ export class OfficeEngine {
 
     if (payload.interactionType === "panel" && payload.panelId) {
       const zoneMatch = OFFICE_ZONES.findIndex((z) => z.panelId === payload.panelId);
-      if (zoneMatch >= 0) {
+      if (
+        zoneMatch >= 0 &&
+        this.cameraRig?.mode === "scroll" &&
+        this.cameraRig.getActiveZoneIndex() !== zoneMatch
+      ) {
         this.goToZone(zoneMatch);
       }
       this.setActivePanel(payload.panelId);
@@ -260,20 +296,30 @@ export class OfficeEngine {
     }
 
     if (payload.interactionType === "project" && payload.projectSlug) {
-      const projectsZoneIdx = OFFICE_ZONES.findIndex((z) => z.id === "projects");
-      this.goToZone(projectsZoneIdx >= 0 ? projectsZoneIdx : 4);
       this.setSelectedProject(payload.projectSlug);
     }
   }
 
   computeProximityHint(vPos) {
     const recPos = this.characters.receptionist.root.position;
+    const isReceptionistGuiding =
+      this.animationController?.receptionState === "guiding" ||
+      this.animationController?.receptionState === "arrived";
+
+    const inReceptionZone = vPos.z >= 3.4 && vPos.z <= 9.8 && Math.abs(vPos.x) <= 3.6;
+    const inAboutZone = vPos.x <= -3.35 && vPos.z >= 5.2 && vPos.z <= 9.8;
+    const inSkillsZone = vPos.x <= -3.35 && vPos.z < 5.3 && vPos.z > -9.9;
+    const inProjectsZone = vPos.x >= 3.35 && vPos.z >= -6.3 && vPos.z < 5.35;
+    const inServicesZone = vPos.x >= 3.35 && vPos.z <= -6.2 && vPos.z > -9.9;
+    const inContactZone = Math.abs(vPos.x) <= 7.35 && vPos.z <= -9.95;
+
     const candidates = [
       {
         id: "gate",
         x: 0,
         z: 14,
-        radius: 4.2,
+        radius: 3.4,
+        allowed: Math.abs(vPos.x) <= 4.0 && vPos.z >= 10.2,
         title: "Security Gate",
         actionText: "Press E or Click to Toggle Gate",
         payload: { interactionType: "gate" },
@@ -282,7 +328,8 @@ export class OfficeEngine {
         id: "guard",
         x: -3.9,
         z: 13.3,
-        radius: 4.6,
+        radius: 2.7,
+        allowed: vPos.z >= 9.9,
         title: "Security Guard",
         actionText: "Press E or Click to Greet & Toggle Gate",
         payload: { interactionType: "gate" },
@@ -291,7 +338,8 @@ export class OfficeEngine {
         id: "reception",
         x: 0,
         z: 5.8,
-        radius: 3.8,
+        radius: 3.2,
+        allowed: inReceptionZone,
         title: "Reception Desk",
         actionText: "Press E or Click for Reception Concierge",
         payload: { interactionType: "reception" },
@@ -300,7 +348,8 @@ export class OfficeEngine {
         id: "receptionist",
         x: recPos.x,
         z: recPos.z,
-        radius: 3.1,
+        radius: 2.6,
+        allowed: inReceptionZone && !isReceptionistGuiding && recPos.z >= 3.5,
         title: "Receptionist",
         actionText: "Press E or Click to Talk",
         payload: { interactionType: "reception" },
@@ -309,16 +358,18 @@ export class OfficeEngine {
         id: "about",
         x: -7.4,
         z: 6.4,
-        radius: 5.0,
+        radius: 3.8,
+        allowed: inAboutZone,
         title: "About Me Display",
         actionText: "Press E or Click to Read About Het Nariya",
         payload: { interactionType: "panel", panelId: "about" },
       },
       {
         id: "skills",
-        x: -7.8,
+        x: -8.2,
         z: -1.5,
-        radius: 6.6,
+        radius: 5.8,
+        allowed: inSkillsZone,
         title: "Engineering Workstations",
         actionText: "Press E or Click to Inspect Skills & Stack",
         payload: { interactionType: "panel", panelId: "skills" },
@@ -327,7 +378,8 @@ export class OfficeEngine {
         id: "services-experience",
         x: 8.6,
         z: -7.8,
-        radius: 7.2,
+        radius: 5.6,
+        allowed: inServicesZone,
         title: "Services & Experience Lounge",
         actionText: "Press E or Click to View Services & Experience",
         payload: { interactionType: "panel", panelId: "services-experience" },
@@ -336,7 +388,8 @@ export class OfficeEngine {
         id: "contact",
         x: 0,
         z: -13.0,
-        radius: 4.8,
+        radius: 4.6,
+        allowed: inContactZone,
         title: "Executive Office & Contact",
         actionText: "Press E or Click to Open Contact Panel",
         payload: { interactionType: "panel", panelId: "contact" },
@@ -351,7 +404,8 @@ export class OfficeEngine {
           id: `project-${project.slug}`,
           x: coords[0],
           z: coords[1],
-          radius: 5.4,
+          radius: 3.1,
+          allowed: inProjectsZone,
           title: `${project.title} Kiosk`,
           actionText: "Press E or Click to Inspect Project",
           payload: { interactionType: "project", projectSlug: project.slug },
@@ -363,6 +417,13 @@ export class OfficeEngine {
     let bestScore = Infinity;
 
     for (const item of candidates) {
+      if (item.allowed === false) continue;
+      if (
+        this.collisionSystem &&
+        this.collisionSystem.isSeparatedByWall(vPos.x, vPos.z, item.x, item.z)
+      ) {
+        continue;
+      }
       const dist = Math.hypot(vPos.x - item.x, vPos.z - item.z);
       if (dist <= item.radius) {
         const score = dist / item.radius;
@@ -403,20 +464,12 @@ export class OfficeEngine {
     const elapsedSeconds = timestamp * 0.001;
 
     this.keyboardController.update(deltaSeconds);
-    this.cameraRig.update(deltaSeconds);
 
-    const activeIndex = this.cameraRig.getActiveZoneIndex();
-    const activeZone = OFFICE_ZONES[activeIndex] || OFFICE_ZONES[0];
+    const targetIndex = this.cameraRig.getTargetZoneIndex();
+    const targetZone = OFFICE_ZONES[targetIndex] || OFFICE_ZONES[0];
 
-    // Visitor follows active zone waypoint in scroll mode, or approaches camera target in free mode
     if (this.cameraRig.mode === "scroll") {
-      this.visitorTarget.set(...activeZone.visitorPos);
-    } else {
-      this.visitorTarget.set(
-        Math.max(-12, Math.min(12, this.cameraRig.controls.target.x)),
-        0.16,
-        Math.max(-14, Math.min(18, this.cameraRig.controls.target.z)),
-      );
+      this.visitorTarget.set(...targetZone.visitorPos);
     }
 
     // Gate proximity check (auto-opens on approach/threshold; manual toggle overrides until next approach/cross)
@@ -452,20 +505,36 @@ export class OfficeEngine {
 
     this.exterior.leftGatePivot.rotation.y = this.gateOpenAmount * 1.45;
     this.exterior.rightGatePivot.rotation.y = -this.gateOpenAmount * 1.45;
+    if (this.collisionSystem) {
+      this.collisionSystem.setGateOpen(this.gateOpenAmount > 0.45 || shouldOpenGate);
+    }
 
-    const distToReception = Math.hypot(vPos.x - 0, vPos.z - 7.2);
-    const nearReception = distToReception < 3.6;
+    const distToReception = Math.hypot(vPos.x - 0, vPos.z - 7.1);
+    const nearReception = distToReception < 3.4 && Math.abs(vPos.x) <= 3.35;
 
-    // Update articulated characters via delta-time AnimationController
+    // Update articulated characters first so camera tracks exact same-frame position
     this.animationController.update({
       deltaSeconds,
       elapsedSeconds,
-      visitorTargetPos: this.visitorTarget,
+      visitorTargetPos: this.cameraRig.mode === "scroll" ? this.visitorTarget : null,
+      visitorFaceLookAt:
+        this.cameraRig.mode === "scroll" ? targetZone.faceLookAt : null,
       gateOpenAmount: this.gateOpenAmount,
       nearReception,
       receptionOpen: this.receptionOpen,
-      activeZoneIndex: activeIndex,
+      activeZoneIndex: this.cameraRig.getActiveZoneIndex(),
     });
+
+    this.cameraRig.update(deltaSeconds, {
+      visitorPos: this.characters.visitor.root.position,
+      visitorYaw: this.characters.visitor.root.rotation.y,
+      isVisitorMoving: this.animationController.isVisitorMoving(),
+      isManualMove: this.manualInputActive,
+      moveDirX: this.manualMoveDirX,
+      moveDirZ: this.manualMoveDirZ,
+    });
+
+    const activeIndex = this.cameraRig.getActiveZoneIndex();
 
     // Check Receptionist arrival trigger for destination-linked panel (e.g. Contact Me)
     const recStatus = this.animationController.getReceptionStatus();
@@ -485,15 +554,15 @@ export class OfficeEngine {
 
     // Close modals automatically if scroll navigation moves away from their owning zone
     if (this.cameraRig.mode === "scroll") {
-      const targetIndex = this.cameraRig.getTargetZoneIndex();
-      if (this.selectedProjectSlug && activeIndex !== 4 && targetIndex !== 4) {
+      const navTargetIndex = this.cameraRig.getTargetZoneIndex();
+      if (this.selectedProjectSlug && activeIndex !== 4 && navTargetIndex !== 4) {
         this.selectedProjectSlug = null;
       }
-      if (this.receptionOpen && activeIndex !== 1 && targetIndex !== 1) {
+      if (this.receptionOpen && activeIndex !== 1 && navTargetIndex !== 1) {
         this.receptionOpen = false;
       }
       const activePanelOwner = OFFICE_ZONES[activeIndex]?.panelId;
-      const targetPanelOwner = OFFICE_ZONES[targetIndex]?.panelId;
+      const targetPanelOwner = OFFICE_ZONES[navTargetIndex]?.panelId;
       if (
         this.activePanel &&
         activePanelOwner !== this.activePanel &&
@@ -503,14 +572,19 @@ export class OfficeEngine {
       }
     }
 
-    // Guided Tour progression (pauses automatically during Free Explore or open modals)
+    // Guided Tour progression (waits for visitor arrival before dwelling)
     if (this.tourStatus === "running") {
       if (this.cameraRig.mode === "free") {
         this.tourStatus = "paused";
       } else if (!this.receptionOpen && !this.selectedProjectSlug && !this.activePanel) {
         const currentZone = OFFICE_ZONES[this.tourStep] || OFFICE_ZONES[0];
+        const distToTourGoal = Math.hypot(
+          vPos.x - currentZone.visitorPos[0],
+          vPos.z - currentZone.visitorPos[2],
+        );
         const nearTarget =
-          Math.abs(this.cameraRig.currentProgress - currentZone.scrollAt) < 0.025;
+          distToTourGoal < 0.85 &&
+          Math.abs(this.cameraRig.currentProgress - currentZone.scrollAt) < 0.05;
         if (nearTarget) {
           this.tourTimer += deltaSeconds;
           const dwell = this.tourStep === 0 ? 2.4 : 4.2;
@@ -567,6 +641,7 @@ export class OfficeEngine {
     if (!this.cameraRig || !this.callbacks.onStateChange) return;
 
     const nextZoneIndex = this.cameraRig.getActiveZoneIndex();
+    const nextTargetZoneIndex = this.cameraRig.getTargetZoneIndex();
     const nextMode = this.cameraRig.mode;
     const nextProgressPct = Math.round(this.cameraRig.currentProgress * 100);
     const gateOpen = dynamicFlags
@@ -584,6 +659,7 @@ export class OfficeEngine {
     if (
       !force &&
       prev.zoneIndex === nextZoneIndex &&
+      prev.targetZoneIndex === nextTargetZoneIndex &&
       prev.mode === nextMode &&
       prev.progressPct === nextProgressPct &&
       prev.paused === this.paused &&
@@ -603,10 +679,10 @@ export class OfficeEngine {
 
     this.lastReportedState = {
       zoneIndex: nextZoneIndex,
+      targetZoneIndex: nextTargetZoneIndex,
       mode: nextMode,
       progressPct: nextProgressPct,
       paused: this.paused,
-      qualityTier: this.quality.tier,
       qualityTier: this.quality.tier,
       gateOpen,
       nearReception,

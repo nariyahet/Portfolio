@@ -6,251 +6,441 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+function normalizeAngle(angle) {
+  let a = angle;
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+function lerpAngle(current, target, alpha) {
+  const diff = normalizeAngle(target - current);
+  return current + diff * clamp(alpha, 0, 1);
+}
+
+/**
+ * Maps a world XZ coordinate to its active architectural Office zone (0..6).
+ */
+export function getZoneIndexForPosition(pos) {
+  if (!pos) return 0;
+  const x = pos.x;
+  const z = pos.z;
+
+  if (z >= 10.0) return 0; // Entrance & Exterior Plaza
+  if (z <= -10.0 && Math.abs(x) <= 7.4) return 6; // Executive Suite / Contact
+
+  if (x <= -3.35) {
+    if (z >= 5.3) return 2; // About Me
+    return 3; // Skills Workstations
+  }
+
+  if (x >= 3.35) {
+    if (z >= 5.35) return 1; // Front Lounge (Reception atrium)
+    if (z <= -6.2) return 5; // Services & Experience Lounge
+    return 4; // Projects Kiosk Wing
+  }
+
+  // Central corridor / Reception lobby
+  if (z >= 0.8) return 1; // Reception & Lobby
+  if (z >= -4.5) return x < 0 ? 3 : 4;
+  if (z >= -8.8) return 5;
+  return 6;
+}
+
+/**
+ * Unified Third-Person Follow + Orbit Camera Controller for the Interactive 3D Office.
+ * Keeps `OrbitControls.target` synchronized with the visitor avatar's upper body,
+ * follows turns smoothly in both Zone Navigation and Free Explore, preserves user
+ * orbit/zoom, and clamps against architectural walls and glass partitions.
+ */
 export class CameraRig {
-  constructor(camera, domElement, quality, onModeChange) {
+  constructor(camera, domElement, quality, onChange) {
     this.camera = camera;
+    this.domElement = domElement;
     this.quality = quality;
-    this.onModeChange = onModeChange;
+    this.onChange = onChange;
 
     this.mode = "scroll"; // "scroll" | "free"
     this.paused = false;
+    this.collisionSystem = null;
 
-    this.targetProgress = 0;
+    this.targetZoneIndex = 0;
+    this.activeZoneIndex = 0;
     this.currentProgress = 0;
+    this.targetProgress = 0;
 
-    // Blend factor from free-roam camera back onto scroll spline (0..1)
-    this.splineBlend = 1;
-    this.scrollZoomScale = 1;
+    // Third-person spherical offset around visitor upper body
+    const initialZone = OFFICE_ZONES[0];
+    this.followAzimuth = initialZone.followAzimuth ?? 0;
+    this.followPitch = initialZone.followPitch ?? 0.38;
+    this.desiredDistance = initialZone.followDistance ?? 5.2;
+    this.actualDistance = this.desiredDistance;
+    this.minDistance = 2.1;
+    this.maxDistance = 9.5;
+    this.minPitch = 0.14;
+    this.maxPitch = 0.88;
 
-    this.controls = new OrbitControls(camera, domElement);
-    this.controls.enableDamping = !quality.prefersReducedMotion;
-    this.controls.dampingFactor = 0.065;
-    this.controls.enableZoom = false; // Normal wheel drives scroll tour cleanly
-    this.controls.enablePan = true;
-    this.controls.screenSpacePanning = false;
-    this.controls.minPolarAngle = 0.28;
-    this.controls.maxPolarAngle = Math.PI / 2 - 0.14;
-    this.controls.minDistance = 6;
-    this.controls.maxDistance = 42;
-    this.controls.rotateSpeed = 0.72;
-    this.controls.panSpeed = 0.85;
+    this.userOrbitCooldown = 0;
+    this.isUserDragging = false;
+    this._suppressControlsChange = false;
 
-    const camPoints = OFFICE_ZONES.map((z) => new THREE.Vector3(...z.cameraPos));
-    const lookPoints = OFFICE_ZONES.map((z) => new THREE.Vector3(...z.lookAt));
+    // Initial target on entrance visitor upper body
+    const ivp = initialZone.visitorPos;
+    this.followTarget = new THREE.Vector3(ivp[0], ivp[1] + 1.46, ivp[2]);
+    this.desiredCamPos = new THREE.Vector3();
+    this.safeCamPos = new THREE.Vector3();
+    this.scratchVec = new THREE.Vector3();
+    this.scratchLook = new THREE.Vector3();
+    this.wheelAccumulator = 0;
 
-    this.cameraCurve = new THREE.CatmullRomCurve3(camPoints, false, "catmullrom", 0.45);
-    this.lookAtCurve = new THREE.CatmullRomCurve3(lookPoints, false, "catmullrom", 0.45);
+    this.controls = new OrbitControls(this.camera, this.domElement);
+    this.controls.enableDamping = false;
+    this.controls.enablePan = false;
+    this.controls.enableRotate = true;
+    this.controls.enableZoom = true;
+    this.controls.minDistance = this.minDistance;
+    this.controls.maxDistance = this.maxDistance;
+    this.controls.minPolarAngle = Math.PI * 0.5 - this.maxPitch;
+    this.controls.maxPolarAngle = Math.PI * 0.5 - this.minPitch;
+    this.controls.rotateSpeed = 0.65;
+    this.controls.zoomSpeed = 0.85;
+    this.controls.target.copy(this.followTarget);
 
-    this.desiredPos = new THREE.Vector3();
-    this.desiredLookAt = new THREE.Vector3();
-    this.forwardVec = new THREE.Vector3();
-    this.rightVec = new THREE.Vector3();
-    this.moveDelta = new THREE.Vector3();
-    this.zoomOffsetVec = new THREE.Vector3();
+    this.controls.addEventListener("start", () => {
+      if (this.paused) return;
+      this.isUserDragging = true;
+      this.userOrbitCooldown = 2.2;
+    });
 
-    this.handleControlsStart = () => {
-      if (this.mode !== "free") {
-        this.setMode("free");
+    this.controls.addEventListener("end", () => {
+      this.isUserDragging = false;
+      this.userOrbitCooldown = 1.6;
+      this.syncSphericalFromCamera(true);
+    });
+
+    this.controls.addEventListener("change", () => {
+      if (this._suppressControlsChange || this.paused) return;
+      if (this.isUserDragging) {
+        this.userOrbitCooldown = 2.0;
+        this.syncSphericalFromCamera(false);
       }
-    };
+      if (this.onChange) this.onChange();
+    });
 
-    this.controls.addEventListener("start", this.handleControlsStart);
-
-    // Initialize at Zone 0
-    this.cameraCurve.getPointAt(0, this.desiredPos);
-    this.lookAtCurve.getPointAt(0, this.desiredLookAt);
-    this.camera.position.copy(this.desiredPos);
-    this.controls.target.copy(this.desiredLookAt);
-    this.controls.update();
+    this._applyCameraTransform(this.followTarget);
   }
 
-  setMode(nextMode) {
-    if (this.mode === nextMode) return;
-    this.mode = nextMode;
-    if (nextMode === "scroll") {
-      // Start smoothly blending from current camera position back onto the spline
-      this.splineBlend = 0;
-    }
-    if (this.onModeChange) {
-      this.onModeChange(nextMode);
-    }
+  setCollisionSystem(collisionSystem) {
+    this.collisionSystem = collisionSystem;
+  }
+
+  setQuality(quality) {
+    this.quality = quality;
   }
 
   setPaused(paused) {
     this.paused = paused;
+    this.controls.enabled = !paused;
+    if (paused) {
+      this.isUserDragging = false;
+    }
   }
 
-  addScrollDelta(deltaProgress) {
-    if (this.paused) return;
-    this.setMode("scroll");
-    this.targetProgress = clamp(this.targetProgress + deltaProgress, 0, 1);
+  syncSphericalFromCamera(updateDesiredDistance = false) {
+    this.scratchVec.subVectors(this.camera.position, this.controls.target);
+    const r = this.scratchVec.length();
+    if (r < 0.05) return;
+
+    const pitch = Math.asin(clamp(this.scratchVec.y / r, -0.95, 0.95));
+    const azimuth = Math.atan2(this.scratchVec.x, this.scratchVec.z);
+
+    this.followPitch = clamp(pitch, this.minPitch, this.maxPitch);
+    this.followAzimuth = azimuth;
+    if (updateDesiredDistance || !this.collisionSystem) {
+      this.desiredDistance = clamp(r, this.minDistance, this.maxDistance);
+      this.actualDistance = this.desiredDistance;
+    }
   }
 
-  setScrollProgress(progress) {
-    this.setMode("scroll");
-    this.targetProgress = clamp(progress, 0, 1);
-  }
-
-  goToZone(zoneIndex) {
-    const zone = OFFICE_ZONES[zoneIndex];
-    if (!zone) return;
-    this.setPaused(false);
-    this.setMode("scroll");
-    this.targetProgress = zone.scrollAt;
+  setMode(mode) {
+    if (this.mode === mode) return;
+    this.mode = mode;
+    this.syncSphericalFromCamera(true);
+    if (this.onChange) this.onChange();
   }
 
   releaseFreeExplore() {
-    this.setMode("scroll");
+    this.mode = "scroll";
+    this.targetZoneIndex = this.activeZoneIndex;
+    this.targetProgress = OFFICE_ZONES[this.activeZoneIndex]?.scrollAt ?? this.currentProgress;
+    this.userOrbitCooldown = 0;
+    if (this.onChange) this.onChange();
+  }
+
+  goToZone(zoneIndex) {
+    const clampedIndex = Math.max(0, Math.min(OFFICE_ZONES.length - 1, zoneIndex));
+    this.mode = "scroll";
+    this.targetZoneIndex = clampedIndex;
+    this.targetProgress = OFFICE_ZONES[clampedIndex].scrollAt;
+    this.userOrbitCooldown = 0;
+    if (this.onChange) this.onChange();
+  }
+
+  setScrollProgress(progress) {
+    const clamped = clamp(progress, 0, 1);
+    this.mode = "scroll";
+    this.targetProgress = clamped;
+    this.userOrbitCooldown = 0;
+
+    let closestIndex = 0;
+    let minDiff = Infinity;
+    for (let i = 0; i < OFFICE_ZONES.length; i += 1) {
+      const diff = Math.abs(OFFICE_ZONES[i].scrollAt - clamped);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closestIndex = i;
+      }
+    }
+    this.targetZoneIndex = closestIndex;
+    if (this.onChange) this.onChange();
+  }
+
+  addScrollDelta(deltaY) {
+    if (this.paused) return;
+    if (this.mode === "free") {
+      // Smoothly zoom in/out during Free Explore
+      this.zoomBy(deltaY > 0 ? 0.45 : -0.45);
+      return;
+    }
+
+    this.wheelAccumulator += deltaY;
+    if (Math.abs(this.wheelAccumulator) >= 60) {
+      const step = this.wheelAccumulator > 0 ? 1 : -1;
+      this.wheelAccumulator = 0;
+      const nextIndex = clamp(this.targetZoneIndex + step, 0, OFFICE_ZONES.length - 1);
+      this.goToZone(nextIndex);
+    }
   }
 
   zoomBy(delta) {
-    if (this.mode === "scroll") {
-      this.scrollZoomScale = clamp(
-        this.scrollZoomScale + delta * 0.04,
-        0.68,
-        1.4,
-      );
-      return;
-    }
-
-    this.zoomOffsetVec.copy(this.camera.position).sub(this.controls.target);
-    const currentDist = this.zoomOffsetVec.length();
-    const nextDist = clamp(
-      currentDist + delta,
-      this.controls.minDistance,
-      this.controls.maxDistance,
+    this.desiredDistance = clamp(
+      this.desiredDistance + delta,
+      this.minDistance,
+      this.maxDistance,
     );
-    this.zoomOffsetVec.setLength(nextDist);
-    this.camera.position.copy(this.controls.target).add(this.zoomOffsetVec);
+    if (!this.collisionSystem) {
+      this.actualDistance = this.desiredDistance;
+    }
+    if (this.onChange) this.onChange();
   }
 
-  moveHorizontal(inputForward, inputRight, deltaSeconds) {
-    if (this.paused || (inputForward === 0 && inputRight === 0)) return;
+  /**
+   * Computes normalized world-space XZ movement direction relative to current camera azimuth.
+   */
+  getWorldMovementDirection(forwardInput, rightInput, outVec) {
+    const fLen = Math.hypot(forwardInput, rightInput);
+    if (fLen < 1e-4) {
+      outVec.set(0, 0, 0);
+      return outVec;
+    }
+    const fNorm = forwardInput / fLen;
+    const rNorm = rightInput / fLen;
 
-    this.setMode("free");
+    const fwdX = -Math.sin(this.followAzimuth);
+    const fwdZ = -Math.cos(this.followAzimuth);
+    const rightX = Math.cos(this.followAzimuth);
+    const rightZ = -Math.sin(this.followAzimuth);
 
-    this.camera.getWorldDirection(this.forwardVec);
-    this.forwardVec.y = 0;
-    if (this.forwardVec.lengthSq() > 0.0001) {
-      this.forwardVec.normalize();
+    const mx = fwdX * fNorm + rightX * rNorm;
+    const mz = fwdZ * fNorm + rightZ * rNorm;
+    const len = Math.hypot(mx, mz);
+    if (len < 1e-4) {
+      outVec.set(0, 0, 0);
     } else {
-      this.forwardVec.set(0, 0, -1);
+      outVec.set(mx / len, 0, mz / len);
     }
-
-    this.rightVec.crossVectors(this.forwardVec, this.camera.up).normalize();
-
-    const speed = this.quality.prefersReducedMotion ? 9 : 13;
-    this.moveDelta
-      .set(0, 0, 0)
-      .addScaledVector(this.forwardVec, inputForward)
-      .addScaledVector(this.rightVec, inputRight);
-
-    if (this.moveDelta.lengthSq() > 1) {
-      this.moveDelta.normalize();
-    }
-
-    this.moveDelta.multiplyScalar(speed * deltaSeconds);
-
-    const nextTargetX = clamp(
-      this.controls.target.x + this.moveDelta.x,
-      OFFICE_BOUNDS.minX,
-      OFFICE_BOUNDS.maxX,
-    );
-    const nextTargetZ = clamp(
-      this.controls.target.z + this.moveDelta.z,
-      OFFICE_BOUNDS.minZ,
-      OFFICE_BOUNDS.maxZ,
-    );
-
-    const actualDx = nextTargetX - this.controls.target.x;
-    const actualDz = nextTargetZ - this.controls.target.z;
-
-    this.controls.target.x = nextTargetX;
-    this.controls.target.z = nextTargetZ;
-    this.camera.position.x += actualDx;
-    this.camera.position.z += actualDz;
+    return outVec;
   }
 
-  getActiveZoneIndex() {
-    let closestIndex = 0;
-    let smallestDiff = Infinity;
-    OFFICE_ZONES.forEach((zone, index) => {
-      const diff = Math.abs(zone.scrollAt - this.currentProgress);
-      if (diff < smallestDiff) {
-        smallestDiff = diff;
-        closestIndex = index;
-      }
-    });
-    return closestIndex;
+  // Fallback compatibility helper
+  moveHorizontal(forwardInput, rightInput) {
+    if (forwardInput !== 0 || rightInput !== 0) {
+      this.mode = "free";
+    }
   }
 
   getTargetZoneIndex() {
-    let closestIndex = 0;
-    let smallestDiff = Infinity;
-    OFFICE_ZONES.forEach((zone, index) => {
-      const diff = Math.abs(zone.scrollAt - this.targetProgress);
-      if (diff < smallestDiff) {
-        smallestDiff = diff;
-        closestIndex = index;
-      }
-    });
-    return closestIndex;
+    return this.targetZoneIndex;
   }
 
-  update(deltaSeconds) {
-    if (this.paused) {
-      return;
-    }
+  getActiveZoneIndex() {
+    return this.activeZoneIndex;
+  }
 
-    if (this.mode === "scroll") {
-      const progressRate = this.quality.prefersReducedMotion ? 1 : 1 - Math.exp(-5.5 * deltaSeconds);
-      this.currentProgress +=
-        (this.targetProgress - this.currentProgress) * progressRate;
+  _applyCameraTransform(target) {
+    const horizDist = this.actualDistance * Math.cos(this.followPitch);
+    const vertDist = this.actualDistance * Math.sin(this.followPitch);
 
-      const u = clamp(this.currentProgress, 0, 1);
-      this.cameraCurve.getPointAt(u, this.desiredPos);
-      this.lookAtCurve.getPointAt(u, this.desiredLookAt);
-
-      if (Math.abs(this.scrollZoomScale - 1) > 0.005) {
-        this.zoomOffsetVec
-          .copy(this.desiredPos)
-          .sub(this.desiredLookAt)
-          .multiplyScalar(this.scrollZoomScale);
-        this.desiredPos.copy(this.desiredLookAt).add(this.zoomOffsetVec);
-      }
-
-      const blendStep = this.quality.prefersReducedMotion
-        ? 1
-        : 1 - Math.exp(-4.8 * deltaSeconds);
-      this.splineBlend = Math.min(1, this.splineBlend + blendStep * 0.55);
-
-      const lerpAlpha = this.splineBlend < 0.99 ? blendStep : 1 - Math.exp(-7 * deltaSeconds);
-      this.camera.position.lerp(this.desiredPos, lerpAlpha);
-      this.controls.target.lerp(this.desiredLookAt, lerpAlpha);
-    } else {
-      // Clamp OrbitControls pan target inside compound bounds
-      this.controls.target.x = clamp(
-        this.controls.target.x,
+    this.desiredCamPos.set(
+      clamp(
+        target.x + Math.sin(this.followAzimuth) * horizDist,
         OFFICE_BOUNDS.minX,
         OFFICE_BOUNDS.maxX,
-      );
-      this.controls.target.z = clamp(
-        this.controls.target.z,
+      ),
+      clamp(target.y + vertDist, OFFICE_BOUNDS.minY, OFFICE_BOUNDS.maxY),
+      clamp(
+        target.z + Math.cos(this.followAzimuth) * horizDist,
         OFFICE_BOUNDS.minZ,
         OFFICE_BOUNDS.maxZ,
+      ),
+    );
+
+    if (this.collisionSystem) {
+      // Compute unobstructed ray from target toward full desiredDistance camera position
+      const fullHoriz = this.desiredDistance * Math.cos(this.followPitch);
+      const fullVert = this.desiredDistance * Math.sin(this.followPitch);
+      this.scratchLook.set(
+        clamp(
+          target.x + Math.sin(this.followAzimuth) * fullHoriz,
+          OFFICE_BOUNDS.minX,
+          OFFICE_BOUNDS.maxX,
+        ),
+        clamp(target.y + fullVert, OFFICE_BOUNDS.minY, OFFICE_BOUNDS.maxY),
+        clamp(
+          target.z + Math.cos(this.followAzimuth) * fullHoriz,
+          OFFICE_BOUNDS.minZ,
+          OFFICE_BOUNDS.maxZ,
+        ),
       );
-      this.camera.position.y = clamp(
-        this.camera.position.y,
-        OFFICE_BOUNDS.minY,
-        OFFICE_BOUNDS.maxY,
+      this.collisionSystem.resolveCameraRay(target, this.scratchLook, this.safeCamPos, 0.28);
+      const safeDist = this.safeCamPos.distanceTo(target);
+      const clampedSafeDist = clamp(safeDist, 1.35, this.desiredDistance);
+      // Fast pull-in on obstruction, smooth restore when clear
+      if (clampedSafeDist < this.actualDistance) {
+        this.actualDistance = clampedSafeDist;
+      }
+      const nextHoriz = this.actualDistance * Math.cos(this.followPitch);
+      const nextVert = this.actualDistance * Math.sin(this.followPitch);
+      this.desiredCamPos.set(
+        target.x + Math.sin(this.followAzimuth) * nextHoriz,
+        clamp(target.y + nextVert, 0.55, OFFICE_BOUNDS.maxY),
+        target.z + Math.cos(this.followAzimuth) * nextHoriz,
       );
+      // Final safety pass
+      this.collisionSystem.resolveCameraRay(target, this.desiredCamPos, this.safeCamPos, 0.22);
+      this.camera.position.copy(this.safeCamPos);
+    } else {
+      this.camera.position.copy(this.desiredCamPos);
     }
 
+    this._suppressControlsChange = true;
+    this.controls.target.copy(target);
+    this.camera.lookAt(target);
     this.controls.update();
+    this._suppressControlsChange = false;
+  }
+
+  update(deltaSeconds, followState = null) {
+    if (this.paused) return;
+
+    const dt = Math.min(Math.max(deltaSeconds, 0.001), 0.05);
+    const reduced = Boolean(this.quality?.prefersReducedMotion);
+
+    if (this.userOrbitCooldown > 0 && !this.isUserDragging) {
+      this.userOrbitCooldown = Math.max(0, this.userOrbitCooldown - dt);
+    }
+
+    const vPos = followState?.visitorPos;
+    const vYaw = followState?.visitorYaw ?? Math.PI;
+    const isMoving = Boolean(followState?.isVisitorMoving);
+    const isManualMove = Boolean(followState?.isManualMove);
+    const moveDirX = followState?.moveDirX ?? 0;
+    const moveDirZ = followState?.moveDirZ ?? 0;
+
+    if (vPos) {
+      // 1. Update activeZoneIndex cleanly from visitor physical position / arrival
+      const physicalZone = getZoneIndexForPosition(vPos);
+      if (this.mode === "free") {
+        this.activeZoneIndex = physicalZone;
+        this.targetZoneIndex = physicalZone;
+      } else {
+        const goalZone = OFFICE_ZONES[this.targetZoneIndex];
+        const gPos = goalZone?.visitorPos || [0, 0.16, 19.6];
+        const distToGoal = Math.hypot(vPos.x - gPos[0], vPos.z - gPos[2]);
+        if (distToGoal < 0.85 || !isMoving) {
+          this.activeZoneIndex = this.targetZoneIndex;
+        } else {
+          this.activeZoneIndex = physicalZone;
+        }
+      }
+
+      // Smooth progress bar readout
+      const activeScrollAt = OFFICE_ZONES[this.activeZoneIndex]?.scrollAt ?? 0;
+      this.targetProgress =
+        this.mode === "scroll"
+          ? activeScrollAt
+          : activeScrollAt;
+      const progAlpha = reduced ? 1 : 1 - Math.exp(-8 * dt);
+      this.currentProgress += (this.targetProgress - this.currentProgress) * progAlpha;
+
+      // 2. Smoothly track visitor upper body (x, y + 1.46, z)
+      this.scratchLook.set(vPos.x, vPos.y + 1.46, vPos.z);
+      const targetAlpha = reduced ? 1 : 1 - Math.exp(-14 * dt);
+      this.followTarget.lerp(this.scratchLook, targetAlpha);
+
+      // 3. Smooth third-person follow & station framing (unless user is dragging)
+      if (!this.isUserDragging) {
+        if (this.mode === "scroll") {
+          const targetZone = OFFICE_ZONES[this.targetZoneIndex] || OFFICE_ZONES[0];
+          const gPos = targetZone.visitorPos;
+          const distToGoal = Math.hypot(vPos.x - gPos[0], vPos.z - gPos[2]);
+
+          if (isMoving && distToGoal > 1.75) {
+            // Smoothly swing behind the walking character during long transits
+            const behindYaw = normalizeAngle(vYaw + Math.PI);
+            const yawAlpha = reduced ? 0.35 : 1 - Math.exp(-2.8 * dt);
+            this.followAzimuth = lerpAngle(this.followAzimuth, behindYaw, yawAlpha);
+            this.followPitch += (0.38 - this.followPitch) * (1 - Math.exp(-3.5 * dt));
+            this.desiredDistance += (4.35 - this.desiredDistance) * (1 - Math.exp(-3.5 * dt));
+          } else if (this.userOrbitCooldown <= 0) {
+            // Settle into clean unobstructed third-person station framing
+            const desiredAzimuth = targetZone.followAzimuth ?? 0;
+            const desiredPitch = targetZone.followPitch ?? 0.34;
+            const desiredDist = targetZone.followDistance ?? 4.2;
+            const settleAlpha = reduced ? 0.6 : 1 - Math.exp(-4.2 * dt);
+            this.followAzimuth = lerpAngle(this.followAzimuth, desiredAzimuth, settleAlpha);
+            this.followPitch += (desiredPitch - this.followPitch) * settleAlpha;
+            this.desiredDistance += (desiredDist - this.desiredDistance) * settleAlpha;
+          }
+        } else if (isManualMove && this.userOrbitCooldown <= 0) {
+          // Free Explore manual chase: gently align behind curved forward/lateral walking,
+          // never flipping wildly when backing up with S.
+          const camFwdX = -Math.sin(this.followAzimuth);
+          const camFwdZ = -Math.cos(this.followAzimuth);
+          const fwdDot = moveDirX * camFwdX + moveDirZ * camFwdZ;
+          if (fwdDot > -0.25) {
+            const behindYaw = normalizeAngle(vYaw + Math.PI);
+            const chaseAlpha = reduced ? 0.25 : 1 - Math.exp(-1.55 * dt);
+            this.followAzimuth = lerpAngle(this.followAzimuth, behindYaw, chaseAlpha);
+          }
+        }
+
+        // Smoothly restore camera distance when obstructions clear
+        this.actualDistance +=
+          (this.desiredDistance - this.actualDistance) * (1 - Math.exp(-6 * dt));
+
+        this._applyCameraTransform(this.followTarget);
+      } else {
+        // Keep OrbitControls anchored to visitor while dragging
+        this._suppressControlsChange = true;
+        this.controls.target.copy(this.followTarget);
+        this.controls.update();
+        this._suppressControlsChange = false;
+      }
+    }
   }
 
   dispose() {
-    this.controls.removeEventListener("start", this.handleControlsStart);
     this.controls.dispose();
   }
 }

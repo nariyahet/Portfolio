@@ -28,11 +28,14 @@ function isHudGuardedTarget(target) {
 }
 
 export class KeyboardController {
-  constructor(cameraRig, { onEscape, onInteract } = {}) {
+  constructor(cameraRig, { onEscape, onInteract, onMove } = {}) {
     this.cameraRig = cameraRig;
     this.onEscape = onEscape;
     this.onInteract = onInteract;
+    this.onMove = onMove;
     this.pressedKeys = new Set();
+    this.queuedTapKeys = new Set();
+    this.wasMoving = false;
 
     this.handleKeyDown = (event) => {
       if (isEditableTarget(document.activeElement) || isEditableTarget(event.target)) {
@@ -78,6 +81,7 @@ export class KeyboardController {
       if (MOVEMENT_KEYS.has(event.code)) {
         event.preventDefault();
         this.pressedKeys.add(event.code);
+        this.queuedTapKeys.add(event.code);
       }
     };
 
@@ -87,6 +91,7 @@ export class KeyboardController {
 
     this.handleBlur = () => {
       this.pressedKeys.clear();
+      this.queuedTapKeys.clear();
     };
 
     window.addEventListener("keydown", this.handleKeyDown);
@@ -95,25 +100,38 @@ export class KeyboardController {
   }
 
   update(deltaSeconds) {
-    if (this.pressedKeys.size === 0) return;
-
     let forward = 0;
     let right = 0;
 
-    if (this.pressedKeys.has("KeyW") || this.pressedKeys.has("ArrowUp")) {
+    const isKeyActive = (code) =>
+      this.pressedKeys.has(code) || this.queuedTapKeys.has(code);
+
+    if (isKeyActive("KeyW") || isKeyActive("ArrowUp")) {
       forward += 1;
     }
-    if (this.pressedKeys.has("KeyS") || this.pressedKeys.has("ArrowDown")) {
+    if (isKeyActive("KeyS") || isKeyActive("ArrowDown")) {
       forward -= 1;
     }
-    if (this.pressedKeys.has("KeyD") || this.pressedKeys.has("ArrowRight")) {
+    if (isKeyActive("KeyD") || isKeyActive("ArrowRight")) {
       right += 1;
     }
-    if (this.pressedKeys.has("KeyA") || this.pressedKeys.has("ArrowLeft")) {
+    if (isKeyActive("KeyA") || isKeyActive("ArrowLeft")) {
       right -= 1;
     }
 
-    if (forward !== 0 || right !== 0) {
+    this.queuedTapKeys.clear();
+
+    const isMoving = forward !== 0 || right !== 0;
+
+    if (this.onMove) {
+      if (isMoving || this.wasMoving) {
+        this.onMove(forward, right, deltaSeconds);
+      }
+      this.wasMoving = isMoving;
+      return;
+    }
+
+    if (isMoving) {
       this.cameraRig.moveHorizontal(forward, right, deltaSeconds);
     }
   }

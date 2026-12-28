@@ -23,18 +23,108 @@ function lerpAngle(current, target, alpha) {
 function getGuideDestination(zoneIndex) {
   switch (zoneIndex) {
     case 2:
-      return new THREE.Vector3(-4.6, 0.16, 6.5);
+      return new THREE.Vector3(-4.85, 0.16, 7.6);
     case 3:
-      return new THREE.Vector3(-1.05, 0.16, 0.5);
+      return new THREE.Vector3(-6.2, 0.16, -0.35);
     case 4:
-      return new THREE.Vector3(1.05, 0.16, -1.2);
+      return new THREE.Vector3(6.4, 0.16, 0.4);
     case 5:
-      return new THREE.Vector3(1.05, 0.16, -7.5);
+      return new THREE.Vector3(4.9, 0.16, -7.8);
     case 6:
-      return new THREE.Vector3(0.85, 0.16, -10.6);
+      return new THREE.Vector3(0.95, 0.16, -11.35);
     default:
-      return new THREE.Vector3(1.05, 0.16, -1.2);
+      return new THREE.Vector3(4.9, 0.16, -7.8);
   }
+}
+
+// Connected open-floor portal graph routing around exterior gate, courtyard glass,
+// reception desk, corridor glass dividers (x = ±3.4), and CEO cabin doorway (z = -10.2).
+const PORTAL_NODES = [
+  { id: 0, x: 0.0, y: 0.12, z: 15.2 }, // 0: GATE_OUT
+  { id: 1, x: 0.0, y: 0.16, z: 11.4 }, // 1: COURTYARD
+  { id: 2, x: 0.0, y: 0.16, z: 6.9 }, // 2: LOBBY_CENTER
+  { id: 3, x: -4.85, y: 0.16, z: 6.9 }, // 3: LOBBY_WEST (About Me)
+  { id: 4, x: 4.35, y: 0.16, z: 6.9 }, // 4: LOBBY_EAST
+  { id: 5, x: 2.68, y: 0.16, z: 5.3 }, // 5: RECEPTION_BYPASS
+  { id: 6, x: 2.05, y: 0.16, z: 3.3 }, // 6: HALL_NORTH
+  { id: 7, x: 0.0, y: 0.16, z: -8.1 }, // 7: HALL_SOUTH
+  { id: 8, x: -4.25, y: 0.16, z: -0.35 }, // 8: WEST_AISLE_MID (Skills)
+  { id: 9, x: -4.25, y: 0.16, z: -8.1 }, // 9: WEST_AISLE_REAR
+  { id: 10, x: 4.35, y: 0.16, z: 0.4 }, // 10: EAST_AISLE_MID (Projects)
+  { id: 11, x: 4.35, y: 0.16, z: -7.8 }, // 11: EAST_AISLE_REAR (Services)
+  { id: 12, x: 0.0, y: 0.16, z: -10.2 }, // 12: CEO_DOOR
+];
+
+const PORTAL_EDGES = [
+  [1, 0],
+  [0, 2], // Wait: handled via 0<->1<->2
+];
+const PORTAL_ADJ = [
+  [1], // 0 -> 1
+  [0, 2], // 1 -> 0, 2
+  [1, 3, 4, 5], // 2 -> 1, 3, 4, 5
+  [2, 8], // 3 -> 2, 8
+  [2, 10], // 4 -> 2, 10
+  [2, 6], // 5 -> 2, 6
+  [5, 7], // 6 -> 5, 7
+  [6, 9, 11, 12], // 7 -> 6, 9, 11, 12
+  [3, 9], // 8 -> 3, 9
+  [8, 7], // 9 -> 8, 7
+  [4, 11], // 10 -> 4, 11
+  [10, 7], // 11 -> 10, 7
+  [7], // 12 -> 7
+];
+
+function getRegionPortalId(pos) {
+  const x = pos.x;
+  const z = pos.z;
+  if (z >= 14.0) return 0; // GATE_OUT
+  if (z >= 9.6) return 1; // COURTYARD
+  if (z <= -10.1) return 12; // CEO_CABIN -> doorway
+  if (x <= -3.35) {
+    if (z >= 5.3) return 3; // LOBBY_WEST / About Me
+    if (z <= -6.8) return 9; // WEST_AISLE_REAR
+    return 8; // WEST_AISLE_MID
+  }
+  if (x >= 3.35) {
+    if (z >= 5.35) return 4; // LOBBY_EAST
+    if (z <= -6.2) return 11; // EAST_AISLE_REAR / Services
+    return 10; // EAST_AISLE_MID
+  }
+  if (z >= 5.35) return 2; // LOBBY_CENTER
+  if (z <= -3.5) return 7; // HALL_SOUTH
+  return 6; // HALL_NORTH
+}
+
+function findPortalChain(startId, endId) {
+  if (startId === endId) return [startId];
+  const visited = new Uint8Array(PORTAL_NODES.length);
+  const parent = new Int8Array(PORTAL_NODES.length).fill(-1);
+  const queue = [startId];
+  visited[startId] = 1;
+
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    const neighbors = PORTAL_ADJ[cur] || [];
+    for (let i = 0; i < neighbors.length; i += 1) {
+      const nxt = neighbors[i];
+      if (visited[nxt]) continue;
+      visited[nxt] = 1;
+      parent[nxt] = cur;
+      if (nxt === endId) {
+        const path = [];
+        let p = endId;
+        while (p !== -1) {
+          path.push(p);
+          p = parent[p];
+        }
+        path.reverse();
+        return path;
+      }
+      queue.push(nxt);
+    }
+  }
+  return [startId, endId];
 }
 
 const RECEPTION_SEAT_POS = new THREE.Vector3(0.35, 0.16, 4.24);
@@ -64,14 +154,17 @@ const RECEPTION_STATUS_LABELS = {
  * Security Guard, 8-step Receptionist sequence, and Office Employees.
  */
 export class AnimationController {
-  constructor(characters, quality) {
+  constructor(characters, quality, collisionSystem = null) {
     this.characters = characters;
     this.quality = quality;
+    this.collisionSystem = collisionSystem;
 
-    // Visitor pathing state
+    // Visitor pathing & manual control state
     this.visitorTargetGoal = new THREE.Vector3().copy(characters.visitor.root.position);
     this.visitorWaypoints = [];
     this.visitorFacingTarget = null;
+    this.visitorManualMove = { active: false, dirX: 0, dirZ: 0, speedScale: 1 };
+    this._visitorMoving = false;
 
     // Receptionist state machine
     // "seated" -> "greeting" -> "standing" -> "approaching" -> "waiting_visitor"
@@ -97,50 +190,72 @@ export class AnimationController {
     };
   }
 
+  setCollisionSystem(collisionSystem) {
+    this.collisionSystem = collisionSystem;
+  }
+
   /**
-   * Builds obstacle-safe waypoints between lobby/exterior and interior corridor
-   * so neither Visitor nor Receptionist walks through the reception desk or glass.
+   * Builds obstacle-safe waypoints using the architectural room/portal graph
+   * so neither Visitor nor Receptionist walks through glass partitions or desks.
    */
-  buildSafePath(fromPos, toPos, preferRightCorridor = true) {
+  buildSafePath(fromPos, toPos) {
     const waypoints = [];
-    const bypassX = preferRightCorridor ? 2.85 : -2.85;
-    const fromLobbySide = fromPos.z > 6.2;
-    const toCorridorSide = toPos.z < 4.75;
-    const fromCorridorSide = fromPos.z < 4.75;
-    const toLobbySide = toPos.z > 6.2;
+    const startPortal = getRegionPortalId(fromPos);
+    const endPortal = getRegionPortalId(toPos);
 
-    if (fromLobbySide && toCorridorSide) {
-      waypoints.push(new THREE.Vector3(bypassX, 0.16, 6.75));
-      waypoints.push(new THREE.Vector3(bypassX, 0.16, 4.18));
-    } else if (fromCorridorSide && toLobbySide) {
-      waypoints.push(new THREE.Vector3(bypassX, 0.16, 4.18));
-      waypoints.push(new THREE.Vector3(bypassX, 0.16, 6.75));
-    } else if (
-      (fromLobbySide && toPos.z >= 4.75 && toPos.z <= 6.2 && Math.abs(toPos.x) < 2.5) ||
-      (toCorridorSide && !fromLobbySide && fromPos.z >= 4.75 && Math.abs(fromPos.x) < 2.5)
-    ) {
-      waypoints.push(new THREE.Vector3(bypassX, 0.16, fromPos.z > 5.5 ? 6.75 : 4.18));
-    }
-
-    // Center alignment through executive doorway (z = -10.2, opening x in [-2, 2])
-    if (
-      (fromPos.z > -10.0 && toPos.z <= -10.4 && Math.abs(fromPos.x) > 1.35) ||
-      (fromPos.z <= -10.4 && toPos.z > -10.0 && Math.abs(toPos.x) > 1.35)
-    ) {
-      waypoints.push(new THREE.Vector3(0.75, 0.16, -9.85));
+    if (startPortal !== endPortal) {
+      const chain = findPortalChain(startPortal, endPortal);
+      for (let i = 0; i < chain.length; i += 1) {
+        const node = PORTAL_NODES[chain[i]];
+        const distFromPrev =
+          waypoints.length > 0
+            ? Math.hypot(node.x - waypoints[waypoints.length - 1].x, node.z - waypoints[waypoints.length - 1].z)
+            : Math.hypot(node.x - fromPos.x, node.z - fromPos.z);
+        if (distFromPrev > 0.35) {
+          waypoints.push(new THREE.Vector3(node.x, node.y, node.z));
+        }
+      }
     }
 
     waypoints.push(toPos.clone());
     return waypoints;
   }
 
-  setVisitorTarget(targetVec3, forceReset = false) {
-    const goalChanged = this.visitorTargetGoal.distanceToSquared(targetVec3) > 0.09;
+  setManualMove(dirX, dirZ, speedScale = 1) {
+    this.visitorFacingTarget = null;
+    const len = Math.hypot(dirX, dirZ);
+    if (len < 1e-4) {
+      this.visitorManualMove.active = false;
+      this.visitorManualMove.dirX = 0;
+      this.visitorManualMove.dirZ = 0;
+      return;
+    }
+    this.visitorManualMove.active = true;
+    this.visitorManualMove.dirX = dirX / len;
+    this.visitorManualMove.dirZ = dirZ / len;
+    this.visitorManualMove.speedScale = speedScale;
+    this.visitorWaypoints.length = 0;
+  }
+
+  clearManualMove() {
+    this.visitorManualMove.active = false;
+  }
+
+  isVisitorMoving() {
+    return this._visitorMoving || this.visitorWaypoints.length > 0 || this.visitorManualMove.active;
+  }
+
+  setVisitorTarget(targetVec3, forceReset = false, facingTarget = null) {
+    if (facingTarget) {
+      this.visitorFacingTarget = facingTarget;
+    }
+    const goalChanged = this.visitorTargetGoal.distanceToSquared(targetVec3) > 0.04;
     if (!goalChanged && !forceReset) return;
 
+    this.visitorManualMove.active = false;
     this.visitorTargetGoal.copy(targetVec3);
     const vPos = this.characters.visitor.root.position;
-    this.visitorWaypoints = this.buildSafePath(vPos, targetVec3, true);
+    this.visitorWaypoints = this.buildSafePath(vPos, targetVec3);
   }
 
   /**
@@ -199,9 +314,11 @@ export class AnimationController {
     const dz = nextPt.z - pos.z;
     const dist = Math.hypot(dx, dz);
 
-    if (dist < 0.14) {
+    if (dist < 0.16) {
       waypoints.shift();
       if (waypoints.length === 0) {
+        pos.x = nextPt.x;
+        pos.z = nextPt.z;
         pos.y = nextPt.y;
         char.speed = damp(char.speed, 0, 8, dt);
         char.walkWeight = damp(char.walkWeight, 0, 8, dt);
@@ -212,22 +329,33 @@ export class AnimationController {
 
     const isFinalStop = waypoints.length === 1;
     const desiredSpeed = isFinalStop
-      ? Math.min(maxSpeed, Math.max(0.45, dist * 2.8))
+      ? Math.min(maxSpeed, Math.max(0.55, dist * 3.0))
       : maxSpeed;
 
     char.speed = reducedMotion
       ? desiredSpeed * 0.9
-      : damp(char.speed, desiredSpeed, 6.5, dt);
+      : damp(char.speed, desiredSpeed, 7.5, dt);
 
+    const prevX = pos.x;
+    const prevZ = pos.z;
     const step = Math.min(dist, char.speed * dt);
     pos.x += (dx / dist) * step;
     pos.z += (dz / dist) * step;
-    pos.y = damp(pos.y, nextPt.y, 8, dt);
+    pos.y = damp(pos.y, pos.z > 13.75 ? 0.12 : 0.16, 10, dt);
 
-    const targetYaw = Math.atan2(dx, dz);
+    if (char === this.characters.visitor && this.collisionSystem) {
+      this.collisionSystem.resolveWalk(pos);
+    }
+
+    const moveDx = pos.x - prevX;
+    const moveDz = pos.z - prevZ;
+    const moveLen = Math.hypot(moveDx, moveDz);
+    const yawDx = moveLen > 0.002 ? moveDx : dx;
+    const yawDz = moveLen > 0.002 ? moveDz : dz;
+    const targetYaw = Math.atan2(yawDx, yawDz);
     char.root.rotation.y = reducedMotion
-      ? lerpAngle(char.root.rotation.y, targetYaw, Math.min(1, dt * 12))
-      : lerpAngle(char.root.rotation.y, targetYaw, Math.min(1, dt * 9));
+      ? lerpAngle(char.root.rotation.y, targetYaw, Math.min(1, dt * 13))
+      : lerpAngle(char.root.rotation.y, targetYaw, Math.min(1, dt * 10));
 
     char.walkWeight = damp(char.walkWeight, reducedMotion ? 0.25 : 1, 8, dt);
     char.walkPhase += dt * (2.6 + char.speed * 2.35);
@@ -363,20 +491,71 @@ export class AnimationController {
     char.headPivot.rotation.x = damp(char.headPivot.rotation.x, headX, 7, dt);
   }
 
-  updateVisitor(dt, t, reducedMotion, visitorTargetPos, activeZoneIndex) {
+  updateVisitor(dt, t, reducedMotion, visitorTargetPos, activeZoneIndex, visitorFaceLookAt = null) {
     const visitor = this.characters.visitor;
-    this.setVisitorTarget(visitorTargetPos);
-    const isMoving = this.moveCharacterAlongWaypoints(
-      visitor,
-      this.visitorWaypoints,
-      3.35,
-      dt,
-      reducedMotion,
-    );
+    let isMoving = false;
 
-    // When stopped at Reception or Gate, gently orient toward Receptionist/interior
-    if (!isMoving && visitor.speed < 0.12) {
-      if (activeZoneIndex === 1) {
+    if (this.visitorManualMove.active) {
+      const targetSpeed = 4.2 * this.visitorManualMove.speedScale;
+      visitor.speed = reducedMotion ? targetSpeed : damp(visitor.speed, targetSpeed, 10, dt);
+      const pos = visitor.root.position;
+      const prevX = pos.x;
+      const prevZ = pos.z;
+      pos.x += this.visitorManualMove.dirX * visitor.speed * dt;
+      pos.z += this.visitorManualMove.dirZ * visitor.speed * dt;
+      pos.y = damp(pos.y, pos.z > 13.75 ? 0.12 : 0.16, 10, dt);
+
+      if (this.collisionSystem) {
+        this.collisionSystem.resolveWalk(pos);
+      }
+
+      const movedX = pos.x - prevX;
+      const movedZ = pos.z - prevZ;
+      const movedLen = Math.hypot(movedX, movedZ);
+      const yawDx = movedLen > 0.002 ? movedX : this.visitorManualMove.dirX;
+      const yawDz = movedLen > 0.002 ? movedZ : this.visitorManualMove.dirZ;
+      const targetYaw = Math.atan2(yawDx, yawDz);
+      visitor.root.rotation.y = lerpAngle(
+        visitor.root.rotation.y,
+        targetYaw,
+        Math.min(1, dt * (reducedMotion ? 14 : 11)),
+      );
+      visitor.walkWeight = damp(visitor.walkWeight, reducedMotion ? 0.25 : 1, 9, dt);
+      visitor.walkPhase += dt * (2.6 + Math.max(1.2, movedLen / Math.max(0.001, dt)) * 2.2);
+      this.visitorTargetGoal.copy(pos);
+      isMoving = true;
+    } else if (visitorTargetPos) {
+      this.setVisitorTarget(visitorTargetPos, false, visitorFaceLookAt);
+      isMoving = this.moveCharacterAlongWaypoints(
+        visitor,
+        this.visitorWaypoints,
+        4.1,
+        dt,
+        reducedMotion,
+      );
+    } else {
+      visitor.speed = damp(visitor.speed, 0, 10, dt);
+      visitor.walkWeight = damp(visitor.walkWeight, 0, 10, dt);
+    }
+
+    this._visitorMoving = isMoving;
+
+    // When stopped at a destination station in Zone/Tour mode, smoothly face the station or Receptionist
+    const faceTarget = visitorTargetPos ? visitorFaceLookAt || this.visitorFacingTarget : null;
+    if (visitorTargetPos && !isMoving && !this.visitorManualMove.active && visitor.speed < 0.15) {
+      if (faceTarget) {
+        const fx = Array.isArray(faceTarget) ? faceTarget[0] : faceTarget.x;
+        const fz = Array.isArray(faceTarget) ? faceTarget[2] : faceTarget.z;
+        const faceYaw = Math.atan2(
+          fx - visitor.root.position.x,
+          fz - visitor.root.position.z,
+        );
+        visitor.root.rotation.y = lerpAngle(
+          visitor.root.rotation.y,
+          faceYaw,
+          Math.min(1, dt * 6),
+        );
+      } else if (activeZoneIndex === 1) {
         const rPos = this.characters.receptionist.root.position;
         const faceYaw = Math.atan2(
           rPos.x - visitor.root.position.x,
@@ -385,7 +564,7 @@ export class AnimationController {
         visitor.root.rotation.y = lerpAngle(
           visitor.root.rotation.y,
           faceYaw,
-          Math.min(1, dt * 4),
+          Math.min(1, dt * 6),
         );
       }
     }
@@ -681,6 +860,7 @@ export class AnimationController {
     deltaSeconds,
     elapsedSeconds,
     visitorTargetPos,
+    visitorFaceLookAt = null,
     gateOpenAmount,
     nearReception,
     receptionOpen,
@@ -690,7 +870,14 @@ export class AnimationController {
     const t = elapsedSeconds;
     const reducedMotion = Boolean(this.quality?.prefersReducedMotion);
 
-    this.updateVisitor(dt, t, reducedMotion, visitorTargetPos, activeZoneIndex);
+    this.updateVisitor(
+      dt,
+      t,
+      reducedMotion,
+      visitorTargetPos,
+      activeZoneIndex,
+      visitorFaceLookAt,
+    );
     this.updateGuard(dt, t, reducedMotion, gateOpenAmount);
     this.updateReceptionist(
       dt,

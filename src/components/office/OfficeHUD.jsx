@@ -189,11 +189,18 @@ function OfficeHUD({
         <div className="office-zones-list">
           {OFFICE_ZONES.map((zone, index) => {
             const isActive = index === hudState.zoneIndex;
+            const isNavigatingTarget =
+              hudState.mode === "scroll" &&
+              typeof hudState.targetZoneIndex === "number" &&
+              hudState.targetZoneIndex !== hudState.zoneIndex &&
+              index === hudState.targetZoneIndex;
             return (
               <button
                 key={zone.id}
                 type="button"
-                className={`office-zone-btn ${isActive ? "active" : ""}`}
+                className={`office-zone-btn ${isActive ? "active" : ""} ${
+                  isNavigatingTarget ? "is-target" : ""
+                }`}
                 aria-current={isActive ? "step" : undefined}
                 onClick={() => onSelectZone(index)}
               >
