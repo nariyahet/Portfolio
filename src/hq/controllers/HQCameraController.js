@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { HQ_CONFIG } from "../config/hqConfig";
-import { ELEVATOR_CONFIG } from "../elevator/elevatorConfig";
+import { ELEVATOR_CONFIG, getElevatorPose } from "../elevator/elevatorConfig";
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -198,14 +198,22 @@ export class HQCameraController {
     }
 
     if (mode === "elevator") {
-      this.desiredPos.set(...ELEVATOR_CONFIG.cabinCamera.pos);
-      this.desiredTarget.set(...ELEVATOR_CONFIG.cabinCamera.lookAt);
+      const pose = getElevatorPose(this.collisionSystem?.activeFloor || 1);
+      this.desiredPos.set(...pose.cabinCamera.pos);
+      this.desiredTarget.set(...pose.cabinCamera.lookAt);
       this.controls.enablePan = false;
       this.controls.minDistance = 1.1;
       this.controls.maxDistance = 3.8;
       this.controls.minPolarAngle = 0.35;
       this.controls.maxPolarAngle = Math.PI / 2 - 0.05;
-      this.manualPresetBlend = 1;
+      if (snap) {
+        this.camera.position.copy(this.desiredPos);
+        this.controls.target.copy(this.desiredTarget);
+        this.manualPresetBlend = 0;
+        this.controls.update();
+      } else {
+        this.manualPresetBlend = 1;
+      }
       return;
     }
 
@@ -349,8 +357,9 @@ export class HQCameraController {
       }
 
       if (this.viewMode === "elevator") {
-        this.camera.position.x = clamp(this.camera.position.x, -1.4, 1.4);
-        this.camera.position.z = clamp(this.camera.position.z, -8.92, -6.72);
+        const b = getElevatorPose(this.collisionSystem?.activeFloor || 1).cabinBounds;
+        this.camera.position.x = clamp(this.camera.position.x, b.minX + 0.04, b.maxX - 0.04);
+        this.camera.position.z = clamp(this.camera.position.z, b.minZ + 0.04, b.maxZ - 0.04);
         this.camera.position.y = clamp(this.camera.position.y, 0.9, 2.65);
       } else {
         this.camera.position.y = clamp(this.camera.position.y, 1.4, 52);

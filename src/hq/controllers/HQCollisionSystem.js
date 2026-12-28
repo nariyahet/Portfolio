@@ -38,12 +38,12 @@ export class HQCollisionSystem {
     this.doorCameraBoxes.push({ minX, maxX, minY, maxY, minZ, maxZ });
   }
 
-  addElevatorDoorBox(minX, maxX, minZ, maxZ) {
-    this.elevatorDoorBoxes.push({ minX, maxX, minZ, maxZ });
+  addElevatorDoorBox(minX, maxX, minZ, maxZ, layer = "shared") {
+    this.elevatorDoorBoxes.push({ minX, maxX, minZ, maxZ, layer });
   }
 
-  addElevatorDoorCameraBox(minX, maxX, minY, maxY, minZ, maxZ) {
-    this.elevatorDoorCameraBoxes.push({ minX, maxX, minY, maxY, minZ, maxZ });
+  addElevatorDoorCameraBox(minX, maxX, minY, maxY, minZ, maxZ, layer = "shared") {
+    this.elevatorDoorCameraBoxes.push({ minX, maxX, minY, maxY, minZ, maxZ, layer });
   }
 
   setDoorsPassable(passable) {
@@ -62,6 +62,7 @@ export class HQCollisionSystem {
     return (
       layer === "shared" ||
       (layer === "floor1" && this.activeFloor === 1) ||
+      (layer === "elevatorUpper" && this.activeFloor > 1) ||
       (layer === "upperLanding" && this.activeFloor === 5) ||
       (layer === "upperFloor" && this.activeFloor > 1 && this.activeFloor !== 5)
     );
@@ -89,7 +90,12 @@ export class HQCollisionSystem {
       activeBoxes.push(...this.doorBoxes);
     }
     if (!this.elevatorDoorsPassable) {
-      activeBoxes.push(...this.elevatorDoorBoxes);
+      for (let i = 0; i < this.elevatorDoorBoxes.length; i++) {
+        const box = this.elevatorDoorBoxes[i];
+        if (this.isLayerActive(box.layer)) {
+          activeBoxes.push(box);
+        }
+      }
     }
 
     // Two solver passes prevent corner jitter when sliding between adjacent colliders
@@ -260,6 +266,8 @@ export class HQCollisionSystem {
 
     if (!this.elevatorDoorsPassable) {
       for (let i = 0; i < this.elevatorDoorCameraBoxes.length; i++) {
+        const box = this.elevatorDoorCameraBoxes[i];
+        if (!this.isLayerActive(box.layer)) continue;
         const t = this.intersectSegmentAABB(
           targetX,
           targetY,
@@ -267,7 +275,7 @@ export class HQCollisionSystem {
           dx,
           dy,
           dz,
-          this.elevatorDoorCameraBoxes[i],
+          box,
           padding,
           rayLen,
         );

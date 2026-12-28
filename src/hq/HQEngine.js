@@ -9,7 +9,11 @@ import { HQ_CONFIG } from "./config/hqConfig";
 import { createHQScene } from "./scene/createHQScene";
 import { HQCameraController } from "./controllers/HQCameraController";
 import { HQMovementController } from "./controllers/HQMovementController";
-import { ELEVATOR_CONFIG, ELEVATOR_FLOORS } from "./elevator/elevatorConfig";
+import {
+  ELEVATOR_CONFIG,
+  ELEVATOR_FLOORS,
+  getElevatorPose,
+} from "./elevator/elevatorConfig";
 import { ElevatorController } from "./elevator/ElevatorController";
 
 export class HQEngine {
@@ -630,13 +634,8 @@ export class HQEngine {
     this.collisionSystem.setDoorsPassable(isFloor1 && this.doorOpenAmount > 0.65);
 
     const insideVestibule = isFloor1 && vp.z < 5.35 && Math.abs(vp.x) < 10.2;
-    const nearReception =
-      isFloor1 &&
-      vp.z < 3.4 &&
-      vp.z > -3.2 &&
-      Math.abs(vp.x) < 4.4 &&
-      Math.hypot(vp.x, vp.z - -1.95) < 4.6;
-    const inElevatorAlcove = vp.z < -4.2 && Math.abs(vp.x) < 6.4;
+    const nearReception = this.isNearFloor1Reception(vp, isFloor1);
+    const inElevatorAlcove = this.isInElevatorAlcove(vp, isFloor1);
     const nearElevatorPortal = Boolean(
       this.elevatorController?.isVisitorNearOutsidePortal(),
     );
@@ -650,11 +649,13 @@ export class HQEngine {
         this.elevatorController?.requestBoardElevator();
       } else if (!this.movementController.autoWalkTarget) {
         // Failsafe if diagonal approach clipped a piece of furniture: clear directly to portal entrance
+        const curFloor = this.elevatorController?.currentFloor || 1;
+        const boardPos = getElevatorPose(curFloor).outsideBoardPos;
         this.queuedBoardOnArrival = false;
         this.visitor.root.position.set(
-          ELEVATOR_CONFIG.outsideBoardPos.x,
+          boardPos.x,
           0.08,
-          ELEVATOR_CONFIG.outsideBoardPos.z,
+          boardPos.z,
         );
         this.elevatorController?.requestBoardElevator();
       }
@@ -774,6 +775,28 @@ export class HQEngine {
     this.emitState(false);
   }
 
+  isNearFloor1Reception(vp, isFloor1 = (this.elevatorController?.currentFloor || 1) === 1) {
+    return (
+      isFloor1 &&
+      vp.z < -0.3 &&
+      vp.z > -6.5 &&
+      Math.abs(vp.x) < 4.9 &&
+      Math.hypot(vp.x, vp.z - -3.8) < 4.8
+    );
+  }
+
+  isInElevatorAlcove(vp, isFloor1 = (this.elevatorController?.currentFloor || 1) === 1) {
+    if (isFloor1) {
+      const f1 = getElevatorPose(1);
+      return (
+        vp.x <= f1.portalX + 3.6 &&
+        vp.x >= f1.portalX - 0.15 &&
+        Math.abs(vp.z - f1.portalZ) < 2.8
+      );
+    }
+    return vp.z < -4.2 && Math.abs(vp.x) < 6.4;
+  }
+
   emitState(force = false) {
     if (!this.cameraController || !this.callbacks.onStateChange) return;
 
@@ -783,13 +806,8 @@ export class HQEngine {
     const nearEntrance =
       isFloor1 && Math.hypot(vp.x, vp.z - HQ_CONFIG.facadeFrontZ) < 4.6;
     const insideVestibule = isFloor1 && vp.z < 5.35 && Math.abs(vp.x) < 10.2;
-    const nearReception =
-      isFloor1 &&
-      vp.z < 3.4 &&
-      vp.z > -3.2 &&
-      Math.abs(vp.x) < 4.4 &&
-      Math.hypot(vp.x, vp.z - -1.95) < 4.6;
-    const inElevatorAlcove = vp.z < -4.2 && Math.abs(vp.x) < 6.4;
+    const nearReception = this.isNearFloor1Reception(vp, isFloor1);
+    const inElevatorAlcove = this.isInElevatorAlcove(vp, isFloor1);
     const elevSnap = this.elevatorController?.getSnapshot() || this.lastReportedState.elevator;
     const prev = this.lastReportedState;
 
@@ -889,9 +907,27 @@ export class HQEngine {
     this.doorOverride = true;
     this.cameraController?.setViewMode("lobby");
     this.movementController?.walkPath([
-      { x: 0, z: 6.2 },
-      { x: 0, z: 1.2 },
+      { x: 0, z: 6.0 },
+      { x: 0, z: 0.4 },
     ]);
+  }
+
+  getFloor1ElevatorPath(vp) {
+    const f1 = getElevatorPose(1).outsideBoardPos;
+    if (vp.z >= 5.35) {
+      return [
+        { x: 0, z: 5.0 },
+        { x: -3.2, z: -0.6 },
+        { x: f1.x, z: f1.z },
+      ];
+    }
+    if (vp.x > 3.2) {
+      return [
+        { x: 0.6, z: -1.4 },
+        { x: f1.x, z: f1.z },
+      ];
+    }
+    return [{ x: f1.x, z: f1.z }];
   }
 
   walkToElevatorAlcove() {
@@ -900,35 +936,18 @@ export class HQEngine {
     }
     this.receptionDialogOpen = false;
     this.queuedBoardOnArrival = false;
-    const isFloor1 = (this.elevatorController?.currentFloor || 1) === 1;
-    const bx = ELEVATOR_CONFIG.outsideBoardPos.x;
-    const bz = ELEVATOR_CONFIG.outsideBoardPos.z;
+    const curFloor = this.elevatorController?.currentFloor || 1;
+    const isFloor1 = curFloor === 1;
+    const boardPos = getElevatorPose(curFloor).outsideBoardPos;
     if (!isFloor1) {
-      this.movementController?.walkToPoint(bx, bz);
+      this.movementController?.walkToPoint(boardPos.x, boardPos.z);
       this.cameraController?.setViewMode("upper_landing");
       this.emitState(true);
       return;
     }
 
     this.doorOverride = true;
-    const vp = this.visitor.root.position;
-    if (vp.z >= 5.35) {
-      this.movementController?.walkPath([
-        { x: 0, z: 6.2 },
-        { x: 4.85, z: 1.2 },
-        { x: 4.85, z: -5.2 },
-        { x: bx, z: bz },
-      ]);
-    } else if (vp.z > -4.0) {
-      const sideX = vp.x < 0 ? -4.85 : 4.85;
-      this.movementController?.walkPath([
-        { x: sideX, z: 0.6 },
-        { x: sideX, z: -5.2 },
-        { x: bx, z: bz },
-      ]);
-    } else {
-      this.movementController?.walkToPoint(bx, bz);
-    }
+    this.movementController?.walkPath(this.getFloor1ElevatorPath(this.visitor.root.position));
     this.cameraController?.setViewMode("lobby");
     this.emitState(true);
   }
@@ -985,34 +1004,17 @@ export class HQEngine {
     }
 
     this.queuedBoardOnArrival = true;
-    if (isFloor1 && vp.z >= 5.35) {
-      this.doorOverride = true;
+    if (isFloor1) {
+      if (vp.z >= 5.35) {
+        this.doorOverride = true;
+      }
       this.cameraController?.setViewMode("lobby");
-      this.movementController?.walkPath([
-        { x: 0, z: 6.2 },
-        { x: 4.85, z: 1.2 },
-        { x: 4.85, z: -5.1 },
-        { x: ELEVATOR_CONFIG.outsideBoardPos.x, z: ELEVATOR_CONFIG.outsideBoardPos.z },
-      ]);
-    } else if (isFloor1 && vp.z > -3.8) {
-      const sideX = vp.x < 0 ? -4.85 : 4.85;
-      this.cameraController?.setViewMode("lobby");
-      this.movementController?.walkPath([
-        { x: sideX, z: 0.6 },
-        { x: sideX, z: -5.1 },
-        { x: ELEVATOR_CONFIG.outsideBoardPos.x, z: ELEVATOR_CONFIG.outsideBoardPos.z },
-      ]);
-    } else if (!isFloor1) {
+      this.movementController?.walkPath(this.getFloor1ElevatorPath(vp));
+    } else {
       this.cameraController?.setViewMode(
         this.elevatorController?.getFloorViewMode(curFloor) || "upper_landing",
       );
       this.movementController?.walkPath(this.getUpperFloorAislePath(curFloor, vp));
-    } else {
-      this.cameraController?.setViewMode("lobby");
-      this.movementController?.walkToPoint(
-        ELEVATOR_CONFIG.outsideBoardPos.x,
-        ELEVATOR_CONFIG.outsideBoardPos.z,
-      );
     }
     this.emitState(true);
     return true;
@@ -1152,18 +1154,12 @@ export class HQEngine {
       return;
     }
 
-    const nearReception =
-      vp.z < 3.4 &&
-      vp.z > -3.2 &&
-      Math.abs(vp.x) < 4.4 &&
-      Math.hypot(vp.x, vp.z - -1.95) < 4.6;
-
-    if (nearReception) {
+    if (this.isNearFloor1Reception(vp, true)) {
       this.setReceptionDialogOpen(!this.receptionDialogOpen);
       return;
     }
 
-    if (vp.z < -4.2 && Math.abs(vp.x) < 6.4) {
+    if (this.isInElevatorAlcove(vp, true)) {
       this.boardElevator();
       return;
     }

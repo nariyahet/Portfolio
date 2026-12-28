@@ -100,6 +100,9 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   // 3. SHARED ELEVATOR PORTAL FRAME, SLIDING DOORS & CABIN INTERIOR
   // ========================
   const cabinGroup = new THREE.Group();
+  const f1Pose = ELEVATOR_CONFIG.floor1Pose;
+  cabinGroup.position.set(f1Pose.origin.x, f1Pose.origin.y, f1Pose.origin.z);
+  cabinGroup.rotation.y = f1Pose.rotY;
   scene.add(cabinGroup);
 
   const addCabinBox = (w, h, d, x, y, z, mat, parent = cabinGroup) => {
@@ -111,11 +114,15 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
 
   const portalZ = ELEVATOR_CONFIG.portalZ; // -6.55
 
-  // Flanking Portal Wall Wings (concealing open sliding door pockets!)
-  addCabinBox(5.1, 3.9, 0.46, -3.9, 2.02, portalZ - 0.12, mats.graphiteMatte);
-  addCabinBox(5.1, 3.9, 0.46, 3.9, 2.02, portalZ - 0.12, mats.graphiteMatte);
+  // Upper-floor dark flanking portal wall wings (hidden on Floor 1 luxury lobby)
+  const upperPortalWingsGroup = new THREE.Group();
+  upperPortalWingsGroup.visible = false;
+  cabinGroup.add(upperPortalWingsGroup);
+
+  addCabinBox(5.1, 3.9, 0.46, -3.9, 2.02, portalZ - 0.12, mats.graphiteMatte, upperPortalWingsGroup);
+  addCabinBox(5.1, 3.9, 0.46, 3.9, 2.02, portalZ - 0.12, mats.graphiteMatte, upperPortalWingsGroup);
   // Header above Elevator Doorway (y = 2.68..3.97)
-  addCabinBox(3.1, 1.32, 0.48, 0, 3.31, portalZ - 0.12, mats.graphiteMatte);
+  addCabinBox(3.1, 1.32, 0.48, 0, 3.31, portalZ - 0.12, mats.graphiteMatte, upperPortalWingsGroup);
   // Brushed Titanium Door Jamb & Architrave
   addCabinBox(0.18, 2.7, 0.24, -1.26, 1.43, portalZ + 0.04, mats.titanium);
   addCabinBox(0.18, 2.7, 0.24, 1.26, 1.43, portalZ + 0.04, mats.titanium);
@@ -363,17 +370,23 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   // 5. REGISTER ELEVATOR & CABIN COLLIDERS
   // ========================
   if (collisionSystem) {
-    // Flanking portal walls beside elevator doors (x < -1.2 or x > +1.2 at z ~ -6.65)
-    collisionSystem.addBox(-6.5, -1.22, portalZ - 0.38, portalZ + 0.18, "elev-wall-left", "shared");
-    collisionSystem.addBox(1.22, 6.5, portalZ - 0.38, portalZ + 0.18, "elev-wall-right", "shared");
+    // Upper-floor elevator portal walls & cabin ("elevatorUpper", active on Floors 2-10)
+    collisionSystem.addBox(-6.5, -1.22, portalZ - 0.38, portalZ + 0.18, "elev-wall-left", "elevatorUpper");
+    collisionSystem.addBox(1.22, 6.5, portalZ - 0.38, portalZ + 0.18, "elev-wall-right", "elevatorUpper");
+    collisionSystem.addBox(-1.9, -1.38, -9.2, portalZ, "cabin-wall-left", "elevatorUpper");
+    collisionSystem.addBox(1.38, 1.9, -9.2, portalZ, "cabin-wall-right", "elevatorUpper");
+    collisionSystem.addBox(-1.8, 1.8, -9.5, -8.88, "cabin-wall-rear", "elevatorUpper");
+    collisionSystem.addElevatorDoorBox(-1.25, 1.25, portalZ - 0.22, portalZ + 0.22, "elevatorUpper");
 
-    // Cabin interior left, right, rear walls (always active)
-    collisionSystem.addBox(-1.9, -1.38, -9.2, portalZ, "cabin-wall-left", "shared");
-    collisionSystem.addBox(1.38, 1.9, -9.2, portalZ, "cabin-wall-right", "shared");
-    collisionSystem.addBox(-1.8, 1.8, -9.5, -8.88, "cabin-wall-rear", "shared");
-
-    // Sliding elevator doors boundary (passable ONLY when open)
-    collisionSystem.addElevatorDoorBox(-1.25, 1.25, portalZ - 0.22, portalZ + 0.22);
+    // Floor 1 relocated elevator portal & cabin on visitor's LEFT (West alcove bay x = -8.85, z = -2.0)
+    const f1x = f1Pose.portalX; // -8.85
+    const f1z = f1Pose.portalZ; // -2.0
+    collisionSystem.addBox(f1x - 0.38, f1x + 0.18, f1z - 3.85, f1z - 1.22, "f1-elev-wall-north", "floor1");
+    collisionSystem.addBox(f1x - 0.38, f1x + 0.18, f1z + 1.22, f1z + 2.65, "f1-elev-wall-south", "floor1");
+    collisionSystem.addBox(-11.55, f1x, f1z - 1.9, f1z - 1.38, "f1-cabin-wall-north", "floor1");
+    collisionSystem.addBox(-11.55, f1x, f1z + 1.38, f1z + 1.9, "f1-cabin-wall-south", "floor1");
+    collisionSystem.addBox(-11.8, -11.18, f1z - 1.8, f1z + 1.8, "f1-cabin-wall-rear", "floor1");
+    collisionSystem.addElevatorDoorBox(f1x - 0.22, f1x + 0.22, f1z - 1.25, f1z + 1.25, "floor1");
 
     // Floor 5 landing perimeter + doorway flanks (active ONLY on Floor 5)
     collisionSystem.addBox(-6.6, -6.0, -6.7, 0.2, "upper-wall-left", "upperLanding");
@@ -383,16 +396,29 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     collisionSystem.addBox(-2.2, 2.2, 0.55, 1.35, "floor5-portal-backstop", "upperLanding");
     collisionSystem.addBox(2.9, 5.5, -4.1, -3.1, "upper-bench", "upperLanding");
 
-    // 3D Camera Occluders for Elevator Portal, Cabin, and Floor 5 Landing
-    collisionSystem.addCameraBox(-6.5, -1.22, 0, 4.05, portalZ - 0.38, portalZ + 0.18, "cam-elev-wall-l", "shared");
-    collisionSystem.addCameraBox(1.22, 6.5, 0, 4.05, portalZ - 0.38, portalZ + 0.18, "cam-elev-wall-r", "shared");
-    collisionSystem.addCameraBox(-1.4, 1.4, 2.66, 4.05, portalZ - 0.38, portalZ + 0.18, "cam-elev-header", "shared");
-    collisionSystem.addElevatorDoorCameraBox(-1.25, 1.25, 0, 2.68, portalZ - 0.2, portalZ + 0.2);
+    // 3D Camera Occluders for Upper Elevator Portal & Cabin
+    collisionSystem.addCameraBox(-6.5, -1.22, 0, 4.05, portalZ - 0.38, portalZ + 0.18, "cam-elev-wall-l", "elevatorUpper");
+    collisionSystem.addCameraBox(1.22, 6.5, 0, 4.05, portalZ - 0.38, portalZ + 0.18, "cam-elev-wall-r", "elevatorUpper");
+    collisionSystem.addCameraBox(-1.4, 1.4, 2.66, 4.05, portalZ - 0.38, portalZ + 0.18, "cam-elev-header", "elevatorUpper");
+    collisionSystem.addElevatorDoorCameraBox(-1.25, 1.25, 0, 2.68, portalZ - 0.2, portalZ + 0.2, "elevatorUpper");
 
-    collisionSystem.addCameraBox(-1.8, -1.45, 0, 3.0, -9.2, portalZ, "cam-cabin-wall-l", "shared");
-    collisionSystem.addCameraBox(1.45, 1.8, 0, 3.0, -9.2, portalZ, "cam-cabin-wall-r", "shared");
-    collisionSystem.addCameraBox(-1.8, 1.8, 0, 3.0, -9.5, -8.98, "cam-cabin-rear", "shared");
-    collisionSystem.addCameraBox(-1.8, 1.8, 2.78, 3.1, -9.3, portalZ, "cam-cabin-ceil", "shared");
+    collisionSystem.addCameraBox(-1.8, -1.45, 0, 3.0, -9.2, portalZ, "cam-cabin-wall-l", "elevatorUpper");
+    collisionSystem.addCameraBox(1.45, 1.8, 0, 3.0, -9.2, portalZ, "cam-cabin-wall-r", "elevatorUpper");
+    collisionSystem.addCameraBox(-1.8, 1.8, 0, 3.0, -9.5, -8.98, "cam-cabin-rear", "elevatorUpper");
+    collisionSystem.addCameraBox(-1.8, 1.8, 2.78, 3.1, -9.3, portalZ, "cam-cabin-ceil", "elevatorUpper");
+
+    // 3D Camera Occluders for Floor 1 Relocated Elevator Portal & Cabin
+    collisionSystem.addCameraBox(f1x - 0.38, f1x + 0.18, 0, 4.25, f1z - 3.85, f1z - 1.22, "cam-f1-elev-wall-n", "floor1");
+    collisionSystem.addCameraBox(f1x - 0.38, f1x + 0.18, 0, 4.25, f1z + 1.22, f1z + 2.65, "cam-f1-elev-wall-s", "floor1");
+    collisionSystem.addCameraBox(f1x - 0.38, f1x + 0.18, 2.66, 4.25, f1z - 1.4, f1z + 1.4, "cam-f1-elev-header", "floor1");
+    collisionSystem.addCameraBox(-10.5, f1x + 0.1, 0, 4.25, f1z + 2.45, f1z + 2.8, "cam-f1-elev-ret-s", "floor1");
+    collisionSystem.addCameraBox(-10.5, f1x + 0.1, 0, 4.25, f1z - 3.95, f1z - 3.65, "cam-f1-elev-ret-n", "floor1");
+    collisionSystem.addElevatorDoorCameraBox(f1x - 0.2, f1x + 0.2, 0, 2.68, f1z - 1.25, f1z + 1.25, "floor1");
+
+    collisionSystem.addCameraBox(-11.55, f1x, 0, 3.0, f1z - 1.8, f1z - 1.45, "cam-f1-cabin-n", "floor1");
+    collisionSystem.addCameraBox(-11.55, f1x, 0, 3.0, f1z + 1.45, f1z + 1.8, "cam-f1-cabin-s", "floor1");
+    collisionSystem.addCameraBox(-11.8, -11.28, 0, 3.0, f1z - 1.8, f1z + 1.8, "cam-f1-cabin-rear", "floor1");
+    collisionSystem.addCameraBox(-11.6, f1x, 2.78, 3.1, f1z - 1.8, f1z + 1.8, "cam-f1-cabin-ceil", "floor1");
 
     collisionSystem.addCameraBox(-6.6, 6.6, 3.9, 4.25, -6.8, 1.4, "cam-fl5-ceiling", "upperLanding");
     collisionSystem.addCameraBox(-6.6, -6.15, 0, 4.1, -6.7, 0.2, "cam-fl5-wall-l", "upperLanding");
@@ -408,6 +434,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
 
   return {
     cabinGroup,
+    upperPortalWingsGroup,
     landingGroup,
     leftDoor,
     rightDoor,

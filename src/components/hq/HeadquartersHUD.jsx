@@ -490,7 +490,7 @@ function HeadquartersHUD({
             {!isFloor1
               ? `${currentFloorInfo.subtitle} · Walk around to inspect displays (E / Click) or return to the Elevator.`
               : hudState.insideVestibule
-                ? "Speak with the Receptionist (E), explore the waiting lounges, or walk through the rear Elevator Bank to travel Floors 1–10."
+                ? "Speak with the Receptionist (E), explore the waiting lounges, or step into the left-side Elevator Bank to travel Floors 1–10."
                 : "Explore the 10-story Titanium Graphite headquarters exterior, walk through the automated glass doors, and ride the elevator."}
           </p>
           {!isFloor1 && currentFloor !== 5 && floorStations.length > 0 && (

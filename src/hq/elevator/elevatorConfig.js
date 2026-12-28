@@ -95,6 +95,25 @@ export const ELEVATOR_CONFIG = {
     pos: [-1.18, 2.02, -8.72],
     lookAt: [0.28, 1.32, -6.82],
   },
+  floor1Pose: {
+    origin: { x: -2.3, y: 0, z: -2.0 },
+    rotY: Math.PI / 2,
+    portalX: -8.85,
+    portalZ: -2.0,
+    cabinCenter: { x: -10.25, z: -2.0 },
+    outsideBoardPos: { x: -6.15, z: -2.0 },
+    facingRotY: Math.PI / 2,
+    cabinBounds: {
+      minX: -11.22,
+      maxX: -9.02,
+      minZ: -3.42,
+      maxZ: -0.58,
+    },
+    cabinCamera: {
+      pos: [-11.02, 2.02, -0.82],
+      lookAt: [-9.12, 1.32, -2.28],
+    },
+  },
   doorOpenDuration: 0.65,
   doorCloseDuration: 0.6,
   perFloorTravelSeconds: 0.42,
@@ -103,3 +122,20 @@ export const ELEVATOR_CONFIG = {
   arrivalPauseSeconds: 0.48,
   failsafeTimeoutSeconds: 8.5,
 };
+
+export function getElevatorPose(floorNumber = 1) {
+  if (floorNumber === 1) {
+    return ELEVATOR_CONFIG.floor1Pose;
+  }
+  return {
+    origin: { x: 0, y: 0, z: 0 },
+    rotY: 0,
+    portalX: 0,
+    portalZ: ELEVATOR_CONFIG.portalZ,
+    cabinCenter: ELEVATOR_CONFIG.cabinCenter,
+    outsideBoardPos: ELEVATOR_CONFIG.outsideBoardPos,
+    facingRotY: 0,
+    cabinBounds: ELEVATOR_CONFIG.cabinBounds,
+    cabinCamera: ELEVATOR_CONFIG.cabinCamera,
+  };
+}
