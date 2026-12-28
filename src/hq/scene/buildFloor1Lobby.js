@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createReceptionistAvatar } from "./createReceptionistAvatar";
 import { buildLuxuryWaitingLounges } from "./createLuxuryLoungeFurniture";
+import { createLuxuryFurnitureFactory } from "../../shared/furniture/createLuxuryFurniture";
 import { getElevatorPose } from "../elevator/elevatorConfig";
 
 const PALETTE = {
@@ -913,14 +914,19 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
 
   deskMeshes.push(deskMatPad, laptopBase, laptopScreen, monStand, monBase, monPanel);
 
-  // White / Cream Ergonomic Chair behind Receptionist
-  const chairGroup = new THREE.Group();
-  chairGroup.position.set(0, 0.08, -5.52);
-  lobbyGroup.add(chairGroup);
-  addBox(0.56, 0.09, 0.54, 0, 0.48, 0, ivoryStoneMat, true, true, chairGroup);
-  addBox(0.5, 0.62, 0.08, 0, 0.82, -0.23, ivoryStoneMat, true, true, chairGroup);
-  addBox(0.1, 0.42, 0.1, 0, 0.24, 0, champagneGoldMat, false, false, chairGroup);
-  addBox(0.46, 0.04, 0.46, 0, 0.04, 0, champagneGoldMat, false, false, chairGroup);
+  // Contoured Ivory & Champagne Gold Ergonomic Receptionist Chair
+  const lobbyFurniture = createLuxuryFurnitureFactory(quality, track);
+  lobbyFurniture.buildExecutiveChair({
+    x: 0,
+    y: 0.08,
+    z: -5.52,
+    rotY: 0,
+    outerMat: ivoryStoneMat,
+    cushionMat: sandBeigeMat,
+    metalMat: champagneGoldMat,
+    highBack: false,
+    parent: lobbyGroup,
+  });
 
   // 3D Receptionist positioned cleanly behind center of desk
   const receptionist = createReceptionistAvatar(lobbyGroup, ctx, quality, {

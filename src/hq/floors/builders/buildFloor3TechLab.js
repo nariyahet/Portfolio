@@ -1,5 +1,9 @@
 import { createUpperFloorShell } from "../createUpperFloorShell";
 import { FLOOR3_TECH_DATA } from "../floorContentData";
+import {
+  animateAmbientHuman,
+  createHumanRigFactory,
+} from "../../../shared/characters/createRealisticHuman";
 
 /**
  * Floor 3 — Technology Lab
@@ -109,20 +113,38 @@ export function buildFloor3TechLab(scene, ctx, quality, collisionSystem) {
     interactPos: { x: 7.4, z: 1.4 },
   });
 
-  // Center-South Collaboration Area (Table + Display Kiosk + Chairs)
-  const collabTable = shell.addBox(3.4, 0.1, 1.65, 0.8, 0.84, 2.3, mats.iceSilver, {
-    castShadow: true,
-    colliderTag: "fl3-collab-table",
+  // Center-South Collaboration Area (Beveled Collaboration Table + 4 Barrel Armchairs)
+  const { primaryMesh: collabTable } = shell.furniture.buildLuxuryCoffeeTable({
+    x: 0.8,
+    y: 0.1,
+    z: 2.3,
+    width: 3.35,
+    depth: 1.62,
+    height: 0.74,
+    topMat: mats.iceSilver,
+    baseMat: mats.titanium,
+    woodMat: mats.graphite,
+    withDecor: false,
+    parent: shell.group,
   });
-  shell.addBox(0.32, 0.72, 0.9, 0.8, 0.44, 2.3, mats.graphite);
+  shell.addCollider(-0.9, 2.5, 1.45, 3.15, "fl3-collab-table");
   [
-    [-0.1, 1.25],
-    [1.7, 1.25],
-    [-0.1, 3.35],
-    [1.7, 3.35],
-  ].forEach(([cx, cz]) => {
-    shell.addBox(0.52, 0.1, 0.52, cx, 0.52, cz, mats.chairFabric);
-    shell.addBox(0.1, 0.42, 0.1, cx, 0.28, cz, mats.titanium);
+    [-0.1, 1.25, 0],
+    [1.7, 1.25, 0],
+    [-0.1, 3.35, Math.PI],
+    [1.7, 3.35, Math.PI],
+  ].forEach(([cx, cz, crot]) => {
+    shell.furniture.buildVisitorArmchair({
+      x: cx,
+      y: 0.1,
+      z: cz,
+      rotY: crot,
+      upholsteryMat: mats.chairFabric,
+      accentMat: mats.graphite,
+      frameMat: mats.titanium,
+      backDirection: "back",
+      parent: shell.group,
+    });
   });
   shell.registerInteractive([collabTable], {
     ...stations.collaboration,
@@ -152,15 +174,53 @@ export function buildFloor3TechLab(scene, ctx, quality, collisionSystem) {
     },
   });
 
+  // Female Full-Stack Engineering Lead between West Workstations & Lab
+  const humanFactory = createHumanRigFactory(quality, shell.trackRes);
+  const techLead = humanFactory.createHuman({
+    x: -3.6,
+    y: 0.1,
+    z: 0.25,
+    rotY: 1.05,
+    gender: "female",
+    heightScale: 0.97,
+    jawWidth: 0.93,
+    faceTone: 0xd9a886,
+    lipColor: 0xb67164,
+    hairColor: 0x251b18,
+    eyeColor: 0x2d231d,
+    hairStyle: "classicBun",
+    hasGlasses: true,
+    glassesStyle: "dark",
+    hasBlazer: true,
+    hasWatch: true,
+    shirtMat: humanFactory.makeMat(0x2f3b52, { roughness: 0.62, cloth: true }),
+    pantsMat: humanFactory.makeMat(0x242932, { roughness: 0.72, cloth: true }),
+    beltTone: "dark",
+    idlePhase: 1.1,
+    role: "techLead",
+  });
+  shell.group.add(techLead.root);
+  shell.addCollider(-3.92, -3.28, -0.07, 0.57, "fl3-tech-lead");
+  shell.registerInteractive(techLead.interactiveParts, {
+    ...stations.workstations,
+    id: "fl3-lead-host",
+    interactPos: { x: -2.4, z: 0.25 },
+  });
+
   shell.addPlant(-8.8, -5.2, 1.0);
   shell.addPlant(8.8, -5.2, 1.0);
   shell.addPlant(-8.8, 4.6, 1.0);
+
+  const onUpdate = (elapsed, dt, visitorPos, reducedMotion) => {
+    animateAmbientHuman(techLead, elapsed, dt, visitorPos, reducedMotion);
+  };
 
   return {
     floorNumber: 3,
     group: shell.group,
     stations: shell.stations,
     interactiveMeshes: shell.interactiveMeshes,
+    onUpdate,
     dispose: shell.dispose,
   };
 }

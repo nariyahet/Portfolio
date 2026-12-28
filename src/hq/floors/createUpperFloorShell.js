@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { ELEVATOR_FLOORS } from "../elevator/elevatorConfig";
+import { createLuxuryFurnitureFactory } from "../../shared/furniture/createLuxuryFurniture";
 
 /**
  * Shared architectural shell and lightweight furniture/display builders for Floors 2–4 and 6–10.
@@ -25,6 +26,11 @@ export function createUpperFloorShell(scene, ctx, quality, collisionSystem, floo
 
   // Single unit box shared across upper floor geometry instances to avoid per-box GPU allocations
   const unitBoxGeo = trackRes(new THREE.BoxGeometry(1, 1, 1));
+  const furniture = createLuxuryFurnitureFactory(quality, trackRes);
+  const loungeFabricMat = furniture.makeFabricMat(0xe5dfd6, 0xcfc7bc, 0.88);
+  const loungePillowWarm = furniture.makeFabricMat(0x9b6448, 0x7f5038, 0.85);
+  const loungePillowDark = furniture.makeLeatherMat(0x3b3532, 0.45);
+  const marbleTableMat = furniture.makeMarbleMat(0xebe4da, 0xcac0b3, 0.25);
 
   // Clear previous active upper-floor colliders before populating this floor
   collisionSystem?.clearLayer("upperFloor");
@@ -406,12 +412,18 @@ export function createUpperFloorShell(scene, ctx, quality, collisionSystem, floo
     dGroup.rotation.y = rotY;
     group.add(dGroup);
 
-    const deskTop = addBox(2.35, 0.09, 1.05, 0, 0.76, 0, mats.iceSilver, {
+    const { primaryMesh: deskTop } = furniture.buildWorkstationDesk({
+      x: 0,
+      y: 0,
+      z: 0,
+      width: 2.35,
+      depth: 1.05,
+      height: 0.72,
+      topMat: mats.iceSilver,
+      legMat: mats.graphite,
+      trimMat: mats.titanium,
       parent: dGroup,
-      castShadow: true,
     });
-    addBox(0.12, 0.74, 0.94, -1.04, 0.37, 0, mats.graphite, { parent: dGroup });
-    addBox(0.12, 0.74, 0.94, 1.04, 0.37, 0, mats.graphite, { parent: dGroup });
 
     const interactiveParts = [deskTop];
     const offsets =
@@ -440,16 +452,22 @@ export function createUpperFloorShell(scene, ctx, quality, collisionSystem, floo
     });
 
     // Keyboard & mouse
-    addBox(0.56, 0.02, 0.18, 0, 0.81, 0.14, mats.graphiteMatte, { parent: dGroup });
-    addBox(0.08, 0.02, 0.12, 0.4, 0.81, 0.14, mats.titanium, { parent: dGroup });
+    addBox(0.56, 0.02, 0.18, 0, 0.78, 0.14, mats.graphiteMatte, { parent: dGroup });
+    addBox(0.08, 0.02, 0.12, 0.4, 0.78, 0.14, mats.titanium, { parent: dGroup });
 
-    // Ergonomic chair behind desk
+    // Contoured ergonomic chair behind desk
     const chairZ = chairFacing === "front" ? 0.88 : -0.88;
-    const chair = addBox(0.56, 0.1, 0.56, 0, 0.48, chairZ, mats.chairFabric, { parent: dGroup });
-    addBox(0.52, 0.62, 0.08, 0, 0.82, chairZ + (chairFacing === "front" ? 0.24 : -0.24), mats.chairFabric, {
+    const { primaryMesh: chair } = furniture.buildExecutiveChair({
+      x: 0,
+      y: 0,
+      z: chairZ,
+      rotY: chairFacing === "front" ? Math.PI : 0,
+      outerMat: mats.graphite,
+      cushionMat: mats.chairFabric,
+      metalMat: mats.titanium,
+      highBack: false,
       parent: dGroup,
     });
-    addBox(0.1, 0.44, 0.1, 0, 0.22, chairZ, mats.titanium, { parent: dGroup });
     interactiveParts.push(chair);
 
     const cos = Math.abs(Math.cos(rotY));
@@ -471,17 +489,37 @@ export function createUpperFloorShell(scene, ctx, quality, collisionSystem, floo
     group.add(lGroup);
 
     addBox(4.2, 0.02, 3.0, 0, 0.015, 0, mats.loungeRug, { parent: lGroup });
-    const sofaSeat = addBox(2.5, 0.34, 0.92, 0, 0.28, -0.78, mats.loungeSofa, {
+    const { primaryMesh: sofaSeat } = furniture.buildCurvedLoungeSofa({
+      x: 0,
+      y: 0.02,
+      z: -0.78,
+      rotY: 0,
+      upholsteryMat: loungeFabricMat,
+      baseMat: mats.graphite,
+      pillowMats: [loungePillowWarm, loungePillowDark, loungeFabricMat],
+      seatWidth: 2.5,
+      seatDepth: 0.9,
+      pillowCount: 3,
       parent: lGroup,
-      castShadow: true,
     });
-    addBox(2.5, 0.62, 0.18, 0, 0.64, -1.16, mats.graphite, { parent: lGroup });
-    addBox(1.4, 0.08, 0.82, 0, 0.38, 0.35, mats.glass, { parent: lGroup });
-    addBox(1.46, 0.12, 0.88, 0, 0.16, 0.35, mats.titanium, { parent: lGroup });
+    const { primaryMesh: tableTop } = furniture.buildLuxuryCoffeeTable({
+      x: 0,
+      y: 0.02,
+      z: 0.35,
+      width: 1.44,
+      depth: 0.84,
+      height: 0.36,
+      topMat: marbleTableMat,
+      baseMat: mats.titanium,
+      woodMat: mats.graphite,
+      accentMat: loungePillowWarm,
+      withDecor: true,
+      parent: lGroup,
+    });
 
     addCollider(x - 1.55, x + 1.55, z - 1.4, z + 1.1, tag);
     if (station) {
-      registerInteractive([sofaSeat], station);
+      registerInteractive([sofaSeat, tableTop], station);
     }
     return lGroup;
   };
@@ -525,6 +563,7 @@ export function createUpperFloorShell(scene, ctx, quality, collisionSystem, floo
     group,
     stations,
     interactiveMeshes,
+    furniture,
     trackRes,
     addBox,
     addCollider,

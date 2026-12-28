@@ -1,5 +1,9 @@
 import { createUpperFloorShell } from "../createUpperFloorShell";
 import { FLOOR4_SERVICES_DATA } from "../floorContentData";
+import {
+  animateAmbientHuman,
+  createHumanRigFactory,
+} from "../../../shared/characters/createRealisticHuman";
 
 /**
  * Floor 4 — Digital Services Studio
@@ -123,36 +127,90 @@ export function buildFloor4Services(scene, ctx, quality, collisionSystem) {
     tag: "fl4-saas-stand",
   });
 
-  // Center-East Panoramic Client Consultation Lounge
-  const consultTable = shell.addBox(2.6, 0.08, 1.5, 4.6, 0.78, 2.5, mats.iceSilver, {
-    castShadow: true,
-    colliderTag: "fl4-consult-table",
-  });
-  shell.addBox(0.32, 0.68, 0.75, 4.6, 0.4, 2.5, mats.graphite);
+  // Center-East Panoramic Client Consultation Lounge (Sculpted Marble Table + 4 Barrel Armchairs)
   shell.addBox(3.4, 0.02, 2.6, 4.6, 0.11, 2.5, mats.loungeRug);
+  const { primaryMesh: consultTable } = shell.furniture.buildLuxuryCoffeeTable({
+    x: 4.6,
+    y: 0.12,
+    z: 2.5,
+    width: 2.55,
+    depth: 1.48,
+    height: 0.7,
+    topMat: mats.iceSilver,
+    baseMat: mats.titanium,
+    woodMat: mats.graphite,
+    withDecor: true,
+    parent: shell.group,
+  });
+  shell.addCollider(3.3, 5.9, 1.75, 3.25, "fl4-consult-table");
   [
-    [3.1, 2.5],
-    [6.1, 2.5],
-    [4.6, 1.2],
-    [4.6, 3.8],
-  ].forEach(([cx, cz]) => {
-    shell.addBox(0.56, 0.1, 0.56, cx, 0.48, cz, mats.loungeChair);
-    shell.addBox(0.12, 0.4, 0.12, cx, 0.26, cz, mats.titanium);
+    [3.1, 2.5, Math.PI * 0.5],
+    [6.1, 2.5, -Math.PI * 0.5],
+    [4.6, 1.2, 0],
+    [4.6, 3.8, Math.PI],
+  ].forEach(([cx, cz, crot]) => {
+    shell.furniture.buildVisitorArmchair({
+      x: cx,
+      y: 0.12,
+      z: cz,
+      rotY: crot,
+      upholsteryMat: mats.loungeChair,
+      accentMat: mats.graphite,
+      frameMat: mats.titanium,
+      backDirection: "back",
+      parent: shell.group,
+    });
   });
   shell.registerInteractive([consultTable], {
     ...stations.consultation,
     interactPos: { x: 2.3, z: 2.0 },
   });
 
+  // Female UI/UX & Digital Product Specialist by Consultation Wing
+  const humanFactory = createHumanRigFactory(quality, shell.trackRes);
+  const studioLead = humanFactory.createHuman({
+    x: 3.2,
+    y: 0.1,
+    z: -1.6,
+    rotY: -0.55,
+    gender: "female",
+    heightScale: 0.98,
+    jawWidth: 0.94,
+    faceTone: 0xf1d1bb,
+    lipColor: 0xc4776a,
+    hairColor: 0x5a3122,
+    eyeColor: 0x453528,
+    hairStyle: "sleekPonytail",
+    hasBlazer: true,
+    hasWatch: true,
+    shirtMat: humanFactory.makeMat(0x9c5a42, { roughness: 0.62, cloth: true }),
+    pantsMat: humanFactory.makeMat(0xe0d6c8, { roughness: 0.68, cloth: true }),
+    beltTone: "cognac",
+    idlePhase: 1.7,
+    role: "designLead",
+  });
+  shell.group.add(studioLead.root);
+  shell.addCollider(2.88, 3.52, -1.92, -1.28, "fl4-design-lead");
+  shell.registerInteractive(studioLead.interactiveParts, {
+    ...stations.consultation,
+    id: "fl4-design-host",
+    interactPos: { x: 2.0, z: -1.2 },
+  });
+
   shell.addPlant(-8.8, -5.2, 1.0);
   shell.addPlant(8.8, -5.2, 1.0);
   shell.addPlant(8.8, 4.3, 1.0);
+
+  const onUpdate = (elapsed, dt, visitorPos, reducedMotion) => {
+    animateAmbientHuman(studioLead, elapsed, dt, visitorPos, reducedMotion);
+  };
 
   return {
     floorNumber: 4,
     group: shell.group,
     stations: shell.stations,
     interactiveMeshes: shell.interactiveMeshes,
+    onUpdate,
     dispose: shell.dispose,
   };
 }

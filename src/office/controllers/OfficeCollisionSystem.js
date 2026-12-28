@@ -139,9 +139,19 @@ export class OfficeCollisionSystem {
     this._add(createBox("services-lounge", 7.35, 11.75, 0.16, 1.25, -9.25, -6.55, { blocksCamera: false }));
     this._add(createBox("services-board", 11.75, 12.6, 0.16, 2.35, -9.2, -6.4));
 
-    // 7. Executive / CEO suite desk & visitor lounge
-    this._add(createBox("ceo-desk", -3.65, 0.5, 0.16, 1.35, -14.8, -12.7));
-    this._add(createBox("ceo-lounge", 2.15, 5.95, 0.16, 1.15, -14.55, -11.95, { blocksCamera: false }));
+    // 7. Executive / CEO suite desk, visitor chairs, bookshelves & lounge
+    this._add(createBox("ceo-desk", -3.65, 0.45, 0.16, 1.35, -14.85, -12.75));
+    this._add(
+      createBox("ceo-visitor-chairs", -2.8, -0.42, 0.16, 1.05, -12.75, -11.95, {
+        blocksCamera: false,
+      }),
+    );
+    this._add(
+      createBox("ceo-bookshelf-left", -6.45, -3.55, 0.16, 2.45, -15.7, -14.95, {
+        blocksCamera: true,
+      }),
+    );
+    this._add(createBox("ceo-lounge", 2.25, 6.05, 0.16, 1.15, -14.65, -11.95, { blocksCamera: false }));
 
     // 8. Stationary NPCs & large floor planters (walk-only small circular approximations)
     this._add(createBox("npc-waiting-lobby", -3.15, -2.55, 0.16, 1.85, 7.35, 7.95, { blocksCamera: false }));

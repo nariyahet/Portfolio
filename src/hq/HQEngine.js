@@ -167,6 +167,17 @@ export class HQEngine {
     this.handleContextRestored = () => {
       if (this.disposed || this.suspended || !this.renderer) return;
       this.contextLost = false;
+      this.scene.traverse((obj) => {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => {
+          if (!m) return;
+          if (m.map) m.map.needsUpdate = true;
+          if (m.bumpMap) m.bumpMap.needsUpdate = true;
+          if (m.roughnessMap) m.roughnessMap.needsUpdate = true;
+          if (m.emissiveMap) m.emissiveMap.needsUpdate = true;
+          m.needsUpdate = true;
+        });
+      });
       this.renderer.setPixelRatio(this.quality.pixelRatio);
       this.renderer.shadowMap.enabled = this.quality.shadows;
       this.renderer.shadowMap.autoUpdate = false;
@@ -670,6 +681,8 @@ export class HQEngine {
         nearReception || this.receptionDialogOpen,
         reducedMotion,
       );
+    } else if (this.activeFloorInstance?.onUpdate) {
+      this.activeFloorInstance.onUpdate(elapsed, dt, vp, reducedMotion);
     }
 
     const viewMode = this.cameraController.viewMode;

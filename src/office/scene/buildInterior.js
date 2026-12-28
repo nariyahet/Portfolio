@@ -1,9 +1,14 @@
 import * as THREE from "three";
 import projects from "../../data/projects";
+import {
+  createLuxuryFurnitureFactory,
+  createRoundedSlabGeometry,
+} from "../../shared/furniture/createLuxuryFurniture";
 
 export function buildInteriorOffice(scene, ctx, quality) {
   const { mats, track, createSignTexture, loadProjectTexture } = ctx;
   const dummy = new THREE.Object3D();
+  const furniture = createLuxuryFurnitureFactory(quality, track);
 
   const addBox = (w, h, d, x, y, z, mat, cast = true, receive = true) => {
     const geo = track(new THREE.BoxGeometry(w, h, d));
@@ -130,12 +135,12 @@ export function buildInteriorOffice(scene, ctx, quality) {
   const receptionMeshes = [];
 
   // 7-segment sweeping convex architectural arc facing +Z incoming visitors
-  // Keeps x within [-2.4, 2.4] so x = 2.85 walkway remains cleanly open
+  // Sculpted beveled slabs keep x within [-2.4, 2.4] so x = 2.85 walkway remains cleanly open
   const arcSegments = 7;
   const arcSpan = Math.PI * 0.78;
-  const segBodyGeo = track(new THREE.BoxGeometry(0.78, 0.96, 0.92));
-  const segPlinthGeo = track(new THREE.BoxGeometry(0.8, 0.14, 0.94));
-  const segTopGeo = track(new THREE.BoxGeometry(0.86, 0.11, 1.12));
+  const segBodyGeo = track(createRoundedSlabGeometry(0.8, 0.92, 0.96, 0.08, 0.018, 4, 1));
+  const segPlinthGeo = track(createRoundedSlabGeometry(0.82, 0.94, 0.14, 0.08, 0.012, 4, 1));
+  const segTopGeo = track(createRoundedSlabGeometry(0.88, 1.12, 0.11, 0.1, 0.02, 4, 2));
   const ribGeo = track(new THREE.BoxGeometry(0.06, 0.88, 0.06));
 
   for (let i = 0; i < arcSegments; i++) {
@@ -205,29 +210,60 @@ export function buildInteriorOffice(scene, ctx, quality) {
   addBox(0.28, 0.18, 0.28, 1.4, 1.56, 5.38, mats.foliage);
   receptionMeshes.push(recMonitor);
 
-  // Receptionist ergonomic chair at [0.35, 0.16, 4.18]
-  addBox(0.56, 0.1, 0.52, 0.35, 0.52, 4.18, mats.chairFabric);
-  addBox(0.52, 0.62, 0.09, 0.35, 0.86, 3.92, mats.graphite);
-  addBox(0.1, 0.32, 0.1, 0.35, 0.32, 4.18, mats.titanium);
+  // Contoured ergonomic chair behind curved reception desk ([0.35, 0.16, 4.18])
+  furniture.buildExecutiveChair({
+    x: 0.35,
+    y: 0.16,
+    z: 4.18,
+    rotY: 0,
+    outerMat: mats.graphite,
+    cushionMat: mats.chairFabric,
+    metalMat: mats.titanium,
+    highBack: false,
+    parent: scene,
+  });
 
   // ========================
   // 2. FRONT LOBBY WAITING LOUNGE (Front-Right inside lobby [8.2, 7.6])
   // ========================
+  const loungeBoucleMat = furniture.makeFabricMat(0xe2dfd8, 0xcac6be, 0.88);
+  const loungeWarmPillowMat = furniture.makeFabricMat(0xa1765a, 0x865f47, 0.86);
+  const loungeSlatePillowMat = furniture.makeLeatherMat(0x3a404a, 0.44);
+  const loungeMarbleMat = furniture.makeMarbleMat(0xe5e6e8, 0xc4c9cf, 0.25);
+
   addBox(4.2, 0.05, 2.8, 8.2, 0.185, 7.55, mats.loungeRug, false, true);
-  // Modern 2-seat Ice Silver Waiting Sofa facing -Z
-  addBox(2.5, 0.14, 0.92, 8.2, 0.23, 8.3, mats.graphite);
-  addBox(2.35, 0.24, 0.82, 8.2, 0.42, 8.25, mats.loungeSofa);
-  addBox(2.45, 0.46, 0.2, 8.2, 0.68, 8.66, mats.loungeChair);
-  addBox(0.2, 0.4, 0.86, 7.02, 0.5, 8.28, mats.titanium);
-  addBox(0.2, 0.4, 0.86, 9.38, 0.5, 8.28, mats.titanium);
-  // Lobby coffee table
-  addBox(1.4, 0.08, 0.78, 8.2, 0.52, 6.95, mats.glass, false, false);
-  addBox(1.36, 0.06, 0.74, 8.2, 0.46, 6.95, mats.titanium);
-  addBox(0.1, 0.3, 0.1, 7.65, 0.31, 6.95, mats.graphite);
-  addBox(0.1, 0.3, 0.1, 8.75, 0.31, 6.95, mats.graphite);
+  // Curved Bouclé Waiting Sofa facing -Z toward Lobby Coffee Table
+  furniture.buildCurvedLoungeSofa({
+    x: 8.2,
+    y: 0.19,
+    z: 8.25,
+    rotY: Math.PI,
+    upholsteryMat: loungeBoucleMat,
+    baseMat: mats.graphite,
+    pillowMats: [loungeWarmPillowMat, loungeSlatePillowMat, loungeBoucleMat],
+    seatWidth: 2.5,
+    seatDepth: 0.88,
+    pillowCount: 3,
+    parent: scene,
+  });
+  // Honed Stone & Titanium Lobby Coffee Table
+  furniture.buildLuxuryCoffeeTable({
+    x: 8.2,
+    y: 0.19,
+    z: 6.95,
+    width: 1.4,
+    depth: 0.8,
+    height: 0.36,
+    topMat: loungeMarbleMat,
+    baseMat: mats.titanium,
+    woodMat: mats.graphite,
+    accentMat: loungeWarmPillowMat,
+    withDecor: true,
+    parent: scene,
+  });
 
   // ========================
-  // 3. ENGINEERING WORKSTATIONS (Left Wing — InstancedMesh Titanium Graphite)
+  // 3. ENGINEERING WORKSTATIONS (Left Wing — InstancedMesh Beveled Architectural Forms)
   // ========================
   const stationPositions = [
     [-9.8, 2.2],
@@ -238,13 +274,13 @@ export function buildInteriorOffice(scene, ctx, quality) {
     [-6.2, -6.5],
   ];
 
-  const wsDeskGeo = track(new THREE.BoxGeometry(2.55, 0.1, 1.15));
+  const wsDeskGeo = track(createRoundedSlabGeometry(2.55, 1.15, 0.09, 0.1, 0.018, 4, 2));
   const wsMonitorGeo = track(new THREE.BoxGeometry(1.05, 0.58, 0.06));
   const wsScreenGeo = track(new THREE.PlaneGeometry(0.96, 0.5));
   const wsKeyboardGeo = track(new THREE.BoxGeometry(0.55, 0.04, 0.2));
-  const wsChairSeatGeo = track(new THREE.BoxGeometry(0.54, 0.09, 0.52));
-  const wsChairBackGeo = track(new THREE.BoxGeometry(0.5, 0.64, 0.08));
-  const wsChairBaseGeo = track(new THREE.CylinderGeometry(0.26, 0.3, 0.32, 8));
+  const wsChairSeatGeo = track(createRoundedSlabGeometry(0.58, 0.54, 0.095, 0.12, 0.024, 4, 2));
+  const wsChairBackGeo = track(createRoundedSlabGeometry(0.52, 0.08, 0.62, 0.04, 0.02, 4, 2));
+  const wsChairBaseGeo = track(new THREE.CylinderGeometry(0.055, 0.3, 0.32, 10));
 
   const count = stationPositions.length;
   const wsDesks = new THREE.InstancedMesh(wsDeskGeo, mats.iceSilverMatte, count);
@@ -325,8 +361,8 @@ export function buildInteriorOffice(scene, ctx, quality) {
     "skills",
   );
 
-  // Desk leg frames (Graphite underframes via InstancedMesh)
-  const legGeo = track(new THREE.BoxGeometry(0.1, 0.7, 0.95));
+  // Desk leg frames (Rounded Graphite panel frames via InstancedMesh)
+  const legGeo = track(createRoundedSlabGeometry(0.11, 0.96, 0.7, 0.045, 0.012, 3, 1));
   const wsLegs = new THREE.InstancedMesh(legGeo, mats.graphite, count * 2);
   stationPositions.forEach(([wx, wz], idx) => {
     dummy.position.set(wx - 1.12, 0.45, wz);
@@ -414,25 +450,50 @@ export function buildInteriorOffice(scene, ctx, quality) {
   // 5. LUXURY EXECUTIVE / SERVICES WAITING LOUNGE (Rear-Right [8.6, -7.8])
   // ========================
   addBox(4.0, 0.06, 3.2, 8.8, 0.185, -7.8, mats.loungeRug, false, true);
-  // Modern tufted Ice Silver sofa with Graphite plinth & Titanium bolsters
-  const loungePlinth = addBox(2.9, 0.14, 0.98, 8.6, 0.23, -8.7, mats.graphite);
-  const loungeSofa = addBox(2.75, 0.26, 0.88, 8.6, 0.43, -8.66, mats.loungeSofa);
-  const loungeBack = addBox(2.85, 0.52, 0.22, 8.6, 0.72, -9.08, mats.loungeChair);
-  addBox(0.22, 0.44, 0.94, 7.22, 0.52, -8.68, mats.titanium);
-  addBox(0.22, 0.44, 0.94, 9.98, 0.52, -8.68, mats.titanium);
+  const { primaryMesh: loungeSofa } = furniture.buildCurvedLoungeSofa({
+    x: 8.6,
+    y: 0.19,
+    z: -8.66,
+    rotY: 0,
+    upholsteryMat: loungeBoucleMat,
+    baseMat: mats.graphite,
+    pillowMats: [loungeWarmPillowMat, loungeSlatePillowMat, loungeBoucleMat],
+    seatWidth: 2.75,
+    seatDepth: 0.92,
+    pillowCount: 3,
+    parent: scene,
+  });
 
-  // Luxury Lounge Chair
-  const loungeChair = addBox(0.95, 0.38, 0.95, 11.1, 0.38, -7.6, mats.loungeChair);
-  addBox(0.92, 0.44, 0.18, 11.5, 0.68, -7.6, mats.graphite);
-  // Frosted Glass & Titanium Coffee Table
-  const loungeTable = addBox(1.6, 0.08, 0.9, 8.6, 0.5, -7.2, mats.glass, false, false);
-  addBox(1.56, 0.06, 0.86, 8.6, 0.44, -7.2, mats.titanium);
-  addBox(0.12, 0.26, 0.12, 8.0, 0.29, -7.2, mats.graphite);
-  addBox(0.12, 0.26, 0.12, 9.2, 0.29, -7.2, mats.graphite);
-  // Minimal coffee table accent book
-  addBox(0.36, 0.05, 0.26, 8.5, 0.56, -7.2, mats.graphite);
+  // Coordinated Rounded Barrel Accent Armchair
+  const { primaryMesh: loungeChair } = furniture.buildRoundedArmchair({
+    x: 11.1,
+    y: 0.19,
+    z: -7.6,
+    rotY: -Math.PI * 0.5,
+    upholsteryMat: loungeSlatePillowMat,
+    baseMat: mats.titanium,
+    pillowMat: loungeBoucleMat,
+    parent: scene,
+  });
 
-  [loungePlinth, loungeSofa, loungeBack, loungeChair, loungeTable].forEach((m) => {
+  // Honed Stone & Brushed Titanium Coffee Table w/ Book & Bowl
+  const { primaryMesh: loungeTable } = furniture.buildLuxuryCoffeeTable({
+    x: 8.6,
+    y: 0.19,
+    z: -7.2,
+    width: 1.6,
+    depth: 0.9,
+    height: 0.38,
+    topMat: loungeMarbleMat,
+    baseMat: mats.titanium,
+    woodMat: mats.graphite,
+    accentMat: loungeWarmPillowMat,
+    withDecor: true,
+    parent: scene,
+  });
+
+  [loungeSofa, loungeChair, loungeTable].forEach((m) => {
+    if (!m) return;
     m.userData = { interactionType: "panel", panelId: "services-experience" };
     panelMeshes.push(m);
   });
@@ -450,25 +511,42 @@ export function buildInteriorOffice(scene, ctx, quality) {
   );
 
   // ========================
-  // 6. PRIVATE EXECUTIVE / CEO CABIN (Rear Center z ~ -10.2..-15.65)
+  // 6. LUXURY EXECUTIVE / CEO CABIN (Warm Ivory, Walnut, Champagne Gold & Deep Brown)
   // ========================
-  // Framed floor-to-ceiling architectural glass partitions with wide central entrance (x in [-2.1, 2.1])
+  const ceoIvoryStoneMat = furniture.makeMarbleMat(0xe9ded0, 0xcab69b, 0.25);
+  const ceoWarmBeigeMat = furniture.makeFabricMat(0xd5bba5, 0xc4a78f, 0.88);
+  const ceoWalnutMat = furniture.makeWoodMat(0x62412c, 0x452b1b, 0.36);
+  const ceoDeepBrownMat = furniture.makeLeatherMat(0x49352c, 0.42);
+  const ceoCognacLeatherMat = furniture.makeLeatherMat(0x824d31, 0.42);
+  const ceoChampagneGoldMat = furniture.makeMetalMat(0xc5a477, 0.28, 0.85);
+  const ceoWarmGlowMat = track(
+    new THREE.MeshBasicMaterial({ color: 0xffe4bd }),
+  );
+  const ceoIvoryBoucleMat = furniture.makeFabricMat(0xede4d8, 0xd8cab7, 0.88);
+
+  // Full-height architectural glass partitions (Titanium Graphite framing + Champagne Gold accent sill)
   addGlassPartition(5.1, 0.12, -4.65, -10.2, 1.98);
   addGlassPartition(5.1, 0.12, 4.65, -10.2, 1.98);
-  addBox(4.3, 0.1, 0.16, 0, 2.12, -10.2, mats.titanium);
+  addBox(4.3, 0.1, 0.16, 0, 2.12, -10.2, mats.graphite);
+  addBox(4.3, 0.03, 0.18, 0, 2.08, -10.2, ceoChampagneGoldMat, false, false);
   addGlassPartition(0.12, 5.6, -7.2, -13, 1.98);
   addGlassPartition(0.12, 5.6, 7.2, -13, 1.98);
 
-  // Fluted Titanium & Graphite feature back wall with recessed soft LED cove strips
-  const fluteGeo = track(new THREE.BoxGeometry(0.08, 1.98, 0.06));
+  // Luxury Honed Ivory Marble Cabin Floor Inlay framed in Champagne Gold
+  addBox(14.08, 0.018, 5.34, 0, 0.168, -12.95, ceoChampagneGoldMat, false, true);
+  addBox(13.9, 0.022, 5.18, 0, 0.171, -12.95, ceoIvoryStoneMat, false, true);
+
+  // Warm Ivory Plaster Back Wall + Fluted Walnut Panels + Warm 2900K Cove Strips
+  addBox(14.1, 2.38, 0.08, 0, 1.38, -15.72, ceoIvoryStoneMat, false, true);
+  const fluteGeo = track(new THREE.BoxGeometry(0.11, 2.05, 0.055));
   const fluteCoords = [];
   for (let i = 0; i < 20; i++) {
-    const fx = -6.4 + i * 0.67;
-    if (fx < -2.95 || fx > 2.15) {
-      fluteCoords.push([fx, 1.56, -15.65]);
+    const fx = -6.35 + i * 0.67;
+    if (fx < -3.05 || fx > 2.2) {
+      fluteCoords.push([fx, 1.36, -15.64]);
     }
   }
-  const flutes = new THREE.InstancedMesh(fluteGeo, mats.titanium, fluteCoords.length);
+  const flutes = new THREE.InstancedMesh(fluteGeo, ceoWalnutMat, fluteCoords.length);
   fluteCoords.forEach(([fx, fy, fz], idx) => {
     dummy.position.set(fx, fy, fz);
     dummy.rotation.set(0, 0, 0);
@@ -479,164 +557,243 @@ export function buildInteriorOffice(scene, ctx, quality) {
   flutes.instanceMatrix.needsUpdate = true;
   scene.add(flutes);
 
-  // Center Graphite monolith backdrop + subtle integrated vertical/horizontal LED trim
-  addBox(5.0, 2.02, 0.16, -0.4, 1.56, -15.66, mats.graphite);
-  addBox(0.05, 1.88, 0.04, -2.92, 1.56, -15.56, mats.ceilingLight, false, false);
-  addBox(0.05, 1.88, 0.04, 2.12, 1.56, -15.56, mats.ceilingLight, false, false);
-  addBox(5.04, 0.06, 0.18, -0.4, 2.58, -15.65, mats.titanium);
+  // Center Deep Walnut & Deep Brown Architectural Feature Backdrop + Champagne Gold Frame
+  addBox(5.04, 2.1, 0.14, -0.4, 1.42, -15.65, ceoDeepBrownMat);
+  addBox(5.12, 0.06, 0.18, -0.4, 2.5, -15.64, ceoChampagneGoldMat);
+  addBox(0.05, 1.94, 0.04, -2.95, 1.42, -15.56, ceoWarmGlowMat, false, false);
+  addBox(0.05, 1.94, 0.04, 2.15, 1.42, -15.56, ceoWarmGlowMat, false, false);
 
-  // Executive wall branding mounted above desk sightline
+  // Architectural Built-In Illuminated Walnut Bookshelf (West Cabin Feature Wall)
+  const shelfFrameX = -5.0;
+  const shelfFrameZ = -15.32;
+  addBox(2.7, 2.12, 0.56, shelfFrameX, 1.24, shelfFrameZ, ceoDeepBrownMat);
+  addBox(2.48, 1.94, 0.34, shelfFrameX, 1.24, shelfFrameZ + 0.04, ceoDeepBrownMat);
+  for (let sy = 0; sy < 4; sy += 1) {
+    const shelfY = 0.52 + sy * 0.46;
+    addBox(2.5, 0.045, 0.48, shelfFrameX, shelfY, shelfFrameZ + 0.08, ceoWalnutMat);
+    addBox(2.34, 0.015, 0.025, shelfFrameX, shelfY - 0.022, shelfFrameZ + 0.18, ceoWarmGlowMat, false, false);
+  }
+  // Curated books, brass sculpture & miniature ceramic accents on shelves
+  const bookColors = [ceoCognacLeatherMat, ceoIvoryStoneMat, ceoChampagneGoldMat, ceoWalnutMat];
+  for (let b = 0; b < 6; b += 1) {
+    addBox(0.08, 0.25 + (b % 3) * 0.03, 0.24, -5.82 + b * 0.105, 1.11, -15.1, bookColors[b % bookColors.length]);
+  }
+  for (let b = 0; b < 5; b += 1) {
+    addBox(0.085, 0.23 + (b % 2) * 0.04, 0.24, -4.55 + b * 0.1, 1.57, -15.1, bookColors[(b + 1) % bookColors.length]);
+  }
+  addBox(0.24, 0.26, 0.22, -5.65, 1.58, -15.1, ceoChampagneGoldMat);
+  addBox(0.28, 0.18, 0.24, -4.45, 0.65, -15.1, ceoIvoryStoneMat);
+
+  // Executive Wall Branding mounted prominently above CEO sightline
   const ceoWallTex = createSignTexture(
     "HETNARIYA.DEV",
     "EXECUTIVE SUITE · CEO CABIN",
-    "#30343b",
-    "#dce1e5",
-    "#89939d",
+    "#49352C",
+    "#E9DED0",
+    "#C5A477",
   );
   const ceoWallMat = track(new THREE.MeshBasicMaterial({ map: ceoWallTex }));
-  const ceoWallGeo = track(new THREE.PlaneGeometry(3.2, 0.78));
+  const ceoWallGeo = track(new THREE.PlaneGeometry(3.25, 0.8));
   const ceoWallSign = new THREE.Mesh(ceoWallGeo, ceoWallMat);
-  ceoWallSign.position.set(-0.4, 2.05, -15.56);
+  ceoWallSign.position.set(-0.4, 2.02, -15.55);
   ceoWallSign.userData = { interactionType: "panel", panelId: "contact" };
   scene.add(ceoWallSign);
   panelMeshes.push(ceoWallSign);
 
-  // Executive desk area rug (Graphite center with subtle Titanium outer trim, top y = 0.1975)
-  addBox(4.9, 0.03, 3.5, -1.6, 0.175, -13.85, mats.titanium, false, true);
-  addBox(4.66, 0.035, 3.26, -1.6, 0.18, -13.85, mats.loungeRug, false, true);
+  // Warm Sand-Beige & Ivory Woven Rug under Executive Desk (trimmed in Champagne Gold)
+  addBox(4.95, 0.024, 3.55, -1.6, 0.182, -13.78, ceoChampagneGoldMat, false, true);
+  addBox(4.74, 0.028, 3.34, -1.6, 0.186, -13.78, ceoWarmBeigeMat, false, true);
 
-  // Luxury Open-Knee-Well Executive Desk ([-1.6, -13.55], desktop top y = 0.92, underside y = 0.84)
-  const execDesk = addBox(4.14, 0.08, 1.48, -1.6, 0.88, -13.55, mats.iceSilver);
-  addBox(4.16, 0.05, 1.5, -1.6, 0.835, -13.55, mats.titanium);
-  addBox(0.96, 0.66, 1.36, -3.12, 0.5, -13.55, mats.graphite);
-  addBox(0.96, 0.66, 1.36, -0.08, 0.5, -13.55, mats.graphite);
-  addBox(2.2, 0.62, 0.08, -1.6, 0.51, -12.93, mats.graphite);
-  addBox(1.5, 0.1, 0.04, -1.6, 0.64, -12.88, mats.titanium);
-
-  // Matte Graphite desk pad + Keyboard + Ergonomic Mouse positioned under CEO hands (z = -13.84)
-  addBox(1.38, 0.016, 0.58, -1.6, 0.928, -13.78, mats.graphiteMatte);
-  addBox(0.54, 0.024, 0.17, -1.68, 0.948, -13.84, mats.graphite);
-  addBox(0.5, 0.01, 0.13, -1.68, 0.962, -13.84, mats.iceSilverMatte);
-  addBox(0.08, 0.026, 0.13, -1.24, 0.948, -13.84, mats.titanium);
-
-  // Grouped Executive Monitors facing CEO (-Z) with flush stands on desk y = 0.92
-  const execMonFootGeo = track(new THREE.BoxGeometry(0.28, 0.022, 0.2));
-  const execMonNeckGeo = track(new THREE.BoxGeometry(0.075, 0.34, 0.055));
-  const execMonBodyGeo = track(new THREE.BoxGeometry(0.88, 0.44, 0.04));
-  const execMonSpineGeo = track(new THREE.BoxGeometry(0.24, 0.22, 0.02));
-  const execMonScreenGeo = track(new THREE.BoxGeometry(0.82, 0.38, 0.012));
-
-  const createExecMonitor = (mx, mz, rotY) => {
-    const monGroup = new THREE.Group();
-    monGroup.position.set(mx, 0.92, mz);
-    monGroup.rotation.y = rotY;
-
-    const foot = new THREE.Mesh(execMonFootGeo, mats.titanium);
-    foot.position.set(0, 0.011, 0);
-    const neck = new THREE.Mesh(execMonNeckGeo, mats.graphite);
-    neck.position.set(0, 0.18, -0.02);
-    const bezel = new THREE.Mesh(execMonBodyGeo, mats.monitorBody);
-    bezel.position.set(0, 0.36, 0.015);
-    bezel.castShadow = quality.shadows;
-    const spine = new THREE.Mesh(execMonSpineGeo, mats.titanium);
-    spine.position.set(0, 0.35, -0.012);
-    const screen = new THREE.Mesh(execMonScreenGeo, mats.screenGlow);
-    screen.position.set(0, 0.36, 0.036);
-
-    [foot, neck, bezel, spine].forEach((m) => {
-      m.userData = { interactionType: "panel", panelId: "contact" };
+  // Luxury Waterfall Ivory Marble & Fluted Walnut Executive Desk (center open so CEO stays 100% visible!)
+  const { group: execDeskGroup, topMesh: execDesk, frontMesh: execDeskApron } =
+    furniture.buildExecutiveDesk({
+      x: -1.6,
+      y: 0.19,
+      z: -13.62,
+      rotY: 0,
+      width: 3.96,
+      depth: 1.32,
+      topMat: ceoIvoryStoneMat,
+      woodMat: ceoWalnutMat,
+      trimMat: ceoChampagneGoldMat,
+      chairFacingSide: "back",
+      parent: scene,
     });
-    monGroup.add(foot, neck, bezel, spine, screen);
-    scene.add(monGroup);
-    return bezel;
-  };
 
-  const execMonitorLeft = createExecMonitor(-2.1, -13.32, Math.PI - 0.22);
-  const execMonitorRight = createExecMonitor(-1.1, -13.32, Math.PI + 0.22);
+  // Warm Espresso Leather Desk Blotter & Brass Accessories
+  addBox(1.24, 0.014, 0.52, -1.6, 0.962, -13.78, ceoDeepBrownMat);
+  addBox(0.5, 0.02, 0.16, -1.65, 0.978, -13.84, ceoIvoryStoneMat);
+  addBox(0.08, 0.024, 0.12, -1.25, 0.978, -13.84, ceoChampagneGoldMat);
+  // Brass pen stand & hardcover executive planner
+  addBox(0.085, 0.11, 0.085, -0.82, 1.015, -13.28, ceoChampagneGoldMat);
+  addBox(0.24, 0.022, 0.32, -2.06, 0.968, -13.82, ceoCognacLeatherMat);
 
-  // Grouped Hinged Executive Laptop on right wing cleanly separated from Right Monitor
+  // Single Sleek Curved Display positioned on Left Wing so Center CEO Sightline stays 100% open
+  const execMonFootGeo = track(new THREE.BoxGeometry(0.26, 0.02, 0.19));
+  const execMonNeckGeo = track(new THREE.BoxGeometry(0.065, 0.32, 0.05));
+  const execMonBodyGeo = track(new THREE.BoxGeometry(0.86, 0.43, 0.038));
+  const execMonScreenGeo = track(new THREE.BoxGeometry(0.8, 0.37, 0.012));
+
+  const monGroup = new THREE.Group();
+  monGroup.position.set(-2.78, 0.958, -13.42);
+  monGroup.rotation.y = Math.PI - 0.36;
+
+  const monFoot = new THREE.Mesh(execMonFootGeo, ceoChampagneGoldMat);
+  monFoot.position.set(0, 0.01, 0);
+  const monNeck = new THREE.Mesh(execMonNeckGeo, mats.graphite);
+  monNeck.position.set(0, 0.17, -0.02);
+  const execMonitorLeft = new THREE.Mesh(execMonBodyGeo, mats.monitorBody);
+  execMonitorLeft.position.set(0, 0.35, 0.015);
+  execMonitorLeft.castShadow = quality.shadows;
+  const monScreen = new THREE.Mesh(execMonScreenGeo, mats.screenGlow);
+  monScreen.position.set(0, 0.35, 0.035);
+  monGroup.add(monFoot, monNeck, execMonitorLeft, monScreen);
+  scene.add(monGroup);
+
+  // Slim Architectural Open Laptop on Right Wing (keeps center desk surface open)
   const laptopGroup = new THREE.Group();
-  laptopGroup.position.set(-0.05, 0.92, -13.52);
-  laptopGroup.rotation.y = Math.PI + 0.36;
+  laptopGroup.position.set(-0.42, 0.958, -13.56);
+  laptopGroup.rotation.y = Math.PI + 0.42;
 
   const laptopBase = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.42, 0.018, 0.28)),
-    mats.titanium,
+    track(new THREE.BoxGeometry(0.4, 0.016, 0.27)),
+    ceoChampagneGoldMat,
   );
-  laptopBase.position.set(0, 0.009, 0);
+  laptopBase.position.set(0, 0.008, 0);
   const laptopKeys = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.36, 0.006, 0.14)),
+    track(new THREE.BoxGeometry(0.34, 0.006, 0.14)),
     mats.graphite,
   );
-  laptopKeys.position.set(0, 0.02, -0.025);
-  const laptopTrackpad = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.12, 0.004, 0.075)),
-    mats.iceSilverMatte,
-  );
-  laptopTrackpad.position.set(0, 0.019, 0.085);
-
+  laptopKeys.position.set(0, 0.018, -0.025);
   const laptopHinge = new THREE.Group();
-  laptopHinge.position.set(0, 0.018, -0.135);
+  laptopHinge.position.set(0, 0.016, -0.13);
   laptopHinge.rotation.x = -0.26;
-
   const laptopLidShell = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.42, 0.27, 0.014)),
+    track(new THREE.BoxGeometry(0.4, 0.26, 0.014)),
     mats.graphite,
   );
-  laptopLidShell.position.set(0, 0.135, 0);
+  laptopLidShell.position.set(0, 0.13, 0);
   const laptopDisplay = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.38, 0.23, 0.008)),
+    track(new THREE.BoxGeometry(0.36, 0.22, 0.008)),
     mats.screenGlow,
   );
-  laptopDisplay.position.set(0, 0.135, 0.008);
-
+  laptopDisplay.position.set(0, 0.13, 0.008);
   laptopHinge.add(laptopLidShell, laptopDisplay);
-  laptopGroup.add(laptopBase, laptopKeys, laptopTrackpad, laptopHinge);
+  laptopGroup.add(laptopBase, laptopKeys, laptopHinge);
   scene.add(laptopGroup);
 
-  // Minimalist desk lamp & executive mug/notebook flush on desk left wing (y = 0.92)
-  addBox(0.18, 0.025, 0.18, -3.18, 0.9325, -13.38, mats.graphite);
-  addBox(0.045, 0.36, 0.045, -3.21, 1.12, -13.41, mats.titanium);
-  addBox(0.28, 0.035, 0.11, -3.09, 1.31, -13.36, mats.graphite);
-  addBox(0.26, 0.022, 0.34, -2.84, 0.931, -13.78, mats.graphite);
-  addBox(0.09, 0.1, 0.09, -3.12, 0.97, -13.84, mats.iceSilver);
+  // Minimalist Warm Brass & Walnut Desk Lamp on Left Edge
+  addBox(0.18, 0.024, 0.18, -3.28, 0.968, -13.86, ceoChampagneGoldMat);
+  addBox(0.036, 0.36, 0.036, -3.3, 1.155, -13.88, ceoWalnutMat);
+  addBox(0.26, 0.04, 0.11, -3.18, 1.345, -13.86, ceoChampagneGoldMat);
+  addBox(0.2, 0.014, 0.08, -3.18, 1.32, -13.86, ceoWarmGlowMat, false, false);
 
-  // Premium High-Back Executive Leather Chair (tucked cleanly under open knee-well, seat top y = 0.56)
-  addBox(0.68, 0.11, 0.62, -1.6, 0.505, -14.42, mats.executiveLeather);
-  addBox(0.62, 0.84, 0.11, -1.6, 0.98, -14.74, mats.executiveLeather);
-  addBox(0.42, 0.18, 0.1, -1.6, 1.48, -14.72, mats.titanium);
-  addBox(0.09, 0.22, 0.46, -1.96, 0.68, -14.42, mats.titanium);
-  addBox(0.09, 0.22, 0.46, -1.24, 0.68, -14.42, mats.titanium);
-  addBox(0.1, 0.28, 0.1, -1.6, 0.35, -14.42, mats.titanium);
-  addBox(0.6, 0.05, 0.6, -1.6, 0.22, -14.42, mats.graphite);
+  // Contoured High-Back Ivory & Espresso Leather Ergonomic Executive CEO Chair (5-Star Base)
+  const { primaryMesh: ceoChairSeat } = furniture.buildExecutiveChair({
+    x: -1.6,
+    y: 0.19,
+    z: -14.52,
+    rotY: 0,
+    outerMat: ceoDeepBrownMat,
+    cushionMat: ceoIvoryBoucleMat,
+    metalMat: ceoChampagneGoldMat,
+    highBack: true,
+    parent: scene,
+  });
 
-  // Luxury CEO Waiting / Visitor Lounge Corner (Right side x ~ +1.8..+5.8)
-  addBox(3.7, 0.05, 2.9, 3.6, 0.185, -13.2, mats.loungeRug, false, true);
+  // Two Sculpted Cognac-Leather Barrel Visitor Chairs on Slender Champagne Gold Frames
+  const { primaryMesh: vChair1 } = furniture.buildVisitorArmchair({
+    x: -2.3,
+    y: 0.19,
+    z: -12.35,
+    rotY: 0.18,
+    upholsteryMat: ceoCognacLeatherMat,
+    accentMat: ceoDeepBrownMat,
+    frameMat: ceoChampagneGoldMat,
+    backDirection: "back",
+    parent: scene,
+  });
+  const { primaryMesh: vChair2 } = furniture.buildVisitorArmchair({
+    x: -0.92,
+    y: 0.19,
+    z: -12.35,
+    rotY: -0.18,
+    upholsteryMat: ceoCognacLeatherMat,
+    accentMat: ceoDeepBrownMat,
+    frameMat: ceoChampagneGoldMat,
+    backDirection: "back",
+    parent: scene,
+  });
 
-  // Modern 2-seat Ice Silver executive sofa facing +Z toward cabin entrance
-  addBox(2.55, 0.14, 0.92, 3.55, 0.23, -14.05, mats.graphite);
-  const execSofa = addBox(2.42, 0.25, 0.82, 3.55, 0.42, -14.0, mats.loungeSofa);
-  addBox(2.5, 0.48, 0.2, 3.55, 0.68, -14.42, mats.loungeChair);
-  addBox(0.2, 0.42, 0.88, 2.34, 0.5, -14.02, mats.titanium);
-  addBox(0.2, 0.42, 0.88, 4.76, 0.5, -14.02, mats.titanium);
-  addBox(0.38, 0.24, 0.14, 2.85, 0.6, -14.24, mats.graphite);
-  addBox(0.38, 0.24, 0.14, 4.25, 0.6, -14.24, mats.graphite);
+  // Luxury CEO Lounge Corner (Right Wing x ~ +2.35..+5.95)
+  addBox(3.7, 0.025, 2.95, 3.8, 0.186, -13.3, ceoWarmBeigeMat, false, true);
 
-  // Paired Accent Lounge Chair angled toward coffee table
-  const execAccentChair = addBox(0.88, 0.36, 0.86, 5.45, 0.37, -12.6, mats.loungeChair);
-  execAccentChair.rotation.y = -0.35;
-  const execAccentBack = addBox(0.86, 0.44, 0.18, 5.76, 0.66, -12.72, mats.graphite);
-  execAccentBack.rotation.y = -0.35;
+  // Curved Warm Ivory Bouclé Executive Lounge Sofa w/ Pinched Cognac & Espresso Cushions
+  const { primaryMesh: execSofa } = furniture.buildCurvedLoungeSofa({
+    x: 3.75,
+    y: 0.19,
+    z: -14.08,
+    rotY: 0,
+    upholsteryMat: ceoIvoryBoucleMat,
+    baseMat: ceoChampagneGoldMat,
+    pillowMats: [ceoCognacLeatherMat, ceoDeepBrownMat, ceoWarmBeigeMat],
+    seatWidth: 2.5,
+    seatDepth: 0.9,
+    pillowCount: 3,
+    parent: scene,
+  });
 
-  // Modern Frosted Glass & Titanium Executive Coffee Table + Minimal Decor
-  const execTable = addBox(1.55, 0.07, 0.85, 3.55, 0.5, -12.45, mats.glass, false, false);
-  addBox(1.5, 0.05, 0.8, 3.55, 0.44, -12.45, mats.titanium);
-  addBox(0.1, 0.26, 0.1, 2.95, 0.31, -12.45, mats.graphite);
-  addBox(0.1, 0.26, 0.1, 4.15, 0.31, -12.45, mats.graphite);
-  addBox(0.38, 0.05, 0.28, 3.35, 0.56, -12.42, mats.graphite);
-  addBox(0.16, 0.16, 0.16, 3.9, 0.6, -12.48, mats.iceSilver);
+  // Paired Rounded Barrel Cognac Leather Accent Armchair
+  const { primaryMesh: execAccentChair } = furniture.buildRoundedArmchair({
+    x: 5.55,
+    y: 0.19,
+    z: -12.65,
+    rotY: -0.45,
+    upholsteryMat: ceoCognacLeatherMat,
+    baseMat: ceoChampagneGoldMat,
+    pillowMat: ceoIvoryBoucleMat,
+    parent: scene,
+  });
 
-  [execDesk, execMonitorLeft, execMonitorRight, execSofa, execTable].forEach((m) => {
+  // Honed Ivory Marble & Walnut Oval Executive Coffee Table + Decor
+  const { primaryMesh: execTable } = furniture.buildLuxuryCoffeeTable({
+    x: 3.75,
+    y: 0.19,
+    z: -12.52,
+    width: 1.52,
+    depth: 0.86,
+    height: 0.38,
+    topMat: ceoIvoryStoneMat,
+    baseMat: ceoChampagneGoldMat,
+    woodMat: ceoWalnutMat,
+    accentMat: ceoCognacLeatherMat,
+    withDecor: true,
+    parent: scene,
+  });
+
+  // Champagne Gold Linear Architectural Pendant above Executive Desk + Warm Soft Accent Light
+  addBox(2.5, 0.055, 0.12, -1.6, 3.18, -13.62, ceoChampagneGoldMat, false, false);
+  addBox(2.38, 0.025, 0.08, -1.6, 3.145, -13.62, ceoWarmGlowMat, false, false);
+  if (quality.tier !== "low") {
+    const ceoWarmLight = new THREE.PointLight(0xffdfb8, 3.2, 13, 1.8);
+    ceoWarmLight.position.set(-1.4, 2.95, -13.3);
+    scene.add(ceoWarmLight);
+  }
+
+  [
+    execDesk,
+    execDeskApron,
+    execMonitorLeft,
+    laptopBase,
+    laptopLidShell,
+    ceoChairSeat,
+    execSofa,
+    execAccentChair,
+    execTable,
+    vChair1,
+    vChair2,
+  ].forEach((m) => {
+    if (!m) return;
     m.userData = { interactionType: "panel", panelId: "contact" };
     panelMeshes.push(m);
   });

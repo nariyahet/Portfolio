@@ -403,18 +403,20 @@ export class AnimationController {
       char.rightKneePivot.rotation.x = seatedKneeAngle + rightWalkKnee;
     }
 
-    // Left Arm: walk swing vs seated typing vs idle
-    let leftArmX = -legSwing * 0.78;
+    // Left Arm & Forearm: walk swing vs seated typing vs idle
+    let leftArmX = -legSwing * 0.75;
     let leftArmZ = 0.05;
+    let leftForearmX = -0.14 - Math.max(0, legSwing) * 0.36 * walk;
     if (sit > 0.1) {
       if (executiveDesk) {
-        const execMotion = typing && !reducedMotion ? Math.sin(t * 7.8 + typingSeed) * 0.06 : 0;
-        leftArmX = THREE.MathUtils.lerp(leftArmX, -1.24 + execMotion, sit);
+        const execMotion = typing && !reducedMotion ? Math.sin(t * 7.8 + typingSeed) * 0.05 : 0;
+        leftArmX = THREE.MathUtils.lerp(leftArmX, -0.58 + execMotion, sit);
         leftArmZ = THREE.MathUtils.lerp(leftArmZ, 0.08, sit);
+        leftForearmX = THREE.MathUtils.lerp(leftForearmX, -0.78 + execMotion * 0.6, sit);
       } else if (typing && !reducedMotion) {
         leftArmX = THREE.MathUtils.lerp(
           leftArmX,
-          -0.62 + Math.sin(t * 8.4 + typingSeed) * 0.11,
+          -0.48 + Math.sin(t * 8.4 + typingSeed) * 0.09,
           sit,
         );
         leftArmZ = THREE.MathUtils.lerp(
@@ -422,23 +424,27 @@ export class AnimationController {
           0.08 + Math.cos(t * 5.2 + typingSeed) * 0.03,
           sit,
         );
+        leftForearmX = THREE.MathUtils.lerp(leftForearmX, -0.76, sit);
       } else {
-        leftArmX = THREE.MathUtils.lerp(leftArmX, -0.34, sit);
+        leftArmX = THREE.MathUtils.lerp(leftArmX, -0.26, sit);
+        leftForearmX = THREE.MathUtils.lerp(leftForearmX, -0.52, sit);
       }
     }
 
-    // Right Arm: walk swing / seated typing / friendly wave or welcoming gesture
-    let rightArmX = legSwing * 0.78;
+    // Right Arm & Forearm: walk swing / seated typing / friendly wave or welcoming gesture
+    let rightArmX = legSwing * 0.75;
     let rightArmZ = -0.05;
+    let rightForearmX = -0.14 - Math.max(0, -legSwing) * 0.36 * walk;
     if (sit > 0.1) {
       if (executiveDesk) {
-        const execMotion = typing && !reducedMotion ? Math.sin(t * 8.5 + typingSeed + 1.2) * 0.06 : 0;
-        rightArmX = THREE.MathUtils.lerp(rightArmX, -1.24 + execMotion, sit);
+        const execMotion = typing && !reducedMotion ? Math.sin(t * 8.5 + typingSeed + 1.2) * 0.05 : 0;
+        rightArmX = THREE.MathUtils.lerp(rightArmX, -0.58 + execMotion, sit);
         rightArmZ = THREE.MathUtils.lerp(rightArmZ, -0.08, sit);
+        rightForearmX = THREE.MathUtils.lerp(rightForearmX, -0.78 + execMotion * 0.6, sit);
       } else if (typing && !reducedMotion) {
         rightArmX = THREE.MathUtils.lerp(
           rightArmX,
-          -0.62 + Math.sin(t * 9.3 + typingSeed + 1.4) * 0.11,
+          -0.48 + Math.sin(t * 9.3 + typingSeed + 1.4) * 0.09,
           sit,
         );
         rightArmZ = THREE.MathUtils.lerp(
@@ -446,25 +452,33 @@ export class AnimationController {
           -0.08 - Math.cos(t * 5.6 + typingSeed) * 0.03,
           sit,
         );
+        rightForearmX = THREE.MathUtils.lerp(rightForearmX, -0.76, sit);
       } else {
-        rightArmX = THREE.MathUtils.lerp(rightArmX, -0.34, sit);
+        rightArmX = THREE.MathUtils.lerp(rightArmX, -0.26, sit);
+        rightForearmX = THREE.MathUtils.lerp(rightForearmX, -0.52, sit);
       }
     }
 
     if (wave > 0.01) {
-      const waveSwing = reducedMotion ? 0 : Math.sin(t * 5.8) * 0.24;
-      rightArmX = THREE.MathUtils.lerp(rightArmX, -2.05 + waveSwing * 0.5, wave);
-      rightArmZ = THREE.MathUtils.lerp(rightArmZ, -0.32 - waveSwing * 0.55, wave);
+      const waveSwing = reducedMotion ? 0 : Math.sin(t * 5.4) * 0.22;
+      rightArmX = THREE.MathUtils.lerp(rightArmX, -1.68 + waveSwing * 0.4, wave);
+      rightArmZ = THREE.MathUtils.lerp(rightArmZ, -0.3 - waveSwing * 0.45, wave);
+      rightForearmX = THREE.MathUtils.lerp(rightForearmX, -0.74 + waveSwing * 0.25, wave);
     } else if (greet > 0.01) {
-      const gestureBob = reducedMotion ? 0 : Math.sin(t * 4.2) * 0.1;
-      rightArmX = THREE.MathUtils.lerp(rightArmX, -1.15 + gestureBob, greet);
-      rightArmZ = THREE.MathUtils.lerp(rightArmZ, -0.28, greet);
+      const gestureBob = reducedMotion ? 0 : Math.sin(t * 4.0) * 0.09;
+      rightArmX = THREE.MathUtils.lerp(rightArmX, -0.92 + gestureBob, greet);
+      rightArmZ = THREE.MathUtils.lerp(rightArmZ, -0.24, greet);
+      rightForearmX = THREE.MathUtils.lerp(rightForearmX, -0.62 + gestureBob * 0.4, greet);
     }
 
     char.leftArmPivot.rotation.x = damp(char.leftArmPivot.rotation.x, leftArmX, 12, dt);
     char.leftArmPivot.rotation.z = damp(char.leftArmPivot.rotation.z, leftArmZ, 12, dt);
     char.rightArmPivot.rotation.x = damp(char.rightArmPivot.rotation.x, rightArmX, 12, dt);
     char.rightArmPivot.rotation.z = damp(char.rightArmPivot.rotation.z, rightArmZ, 12, dt);
+    if (char.leftForearmPivot && char.rightForearmPivot) {
+      char.leftForearmPivot.rotation.x = damp(char.leftForearmPivot.rotation.x, leftForearmX, 12, dt);
+      char.rightForearmPivot.rotation.x = damp(char.rightForearmPivot.rotation.x, rightForearmX, 12, dt);
+    }
 
     // Head look / scan
     let headY = 0;
@@ -845,6 +859,9 @@ export class AnimationController {
       const isLounge = emp.role === "lounge";
       const isExec = emp.role === "executive";
       const isExecVisitorNear = isExec && activeZoneIndex === 6;
+      if (isExec) {
+        emp.greetWeight = damp(emp.greetWeight, isExecVisitorNear ? 0.72 : 0, 5, dt);
+      }
 
       this.applyArticulatedPose(emp, t, dt, reducedMotion, {
         typing: !isLounge && !isExecVisitorNear,

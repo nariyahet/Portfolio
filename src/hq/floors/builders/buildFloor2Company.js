@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { createUpperFloorShell } from "../createUpperFloorShell";
 import { FLOOR2_COMPANY_DATA } from "../floorContentData";
+import {
+  animateAmbientHuman,
+  createHumanRigFactory,
+} from "../../../shared/characters/createRealisticHuman";
 
 /**
  * Floor 2 — Company Overview
@@ -161,17 +165,50 @@ export function buildFloor2Company(scene, ctx, quality, collisionSystem) {
     tag: "fl2-lounge",
   });
 
+  // Company Host / Ambassador welcoming visitors beside main corridor
+  const humanFactory = createHumanRigFactory(quality, shell.trackRes);
+  const hostAvatar = humanFactory.createHuman({
+    x: 3.4,
+    y: 0.1,
+    z: -0.8,
+    rotY: -0.45,
+    gender: "male",
+    heightScale: 1.01,
+    faceTone: 0xe6be9f,
+    hairColor: 0x463022,
+    eyeColor: 0x3b2c20,
+    hairStyle: "sidePart",
+    hasWatch: true,
+    shirtMat: humanFactory.makeMat(0xd6c7b4, { roughness: 0.65, cloth: true }),
+    pantsMat: humanFactory.makeMat(0x362a24, { roughness: 0.72, cloth: true }),
+    beltTone: "cognac",
+    idlePhase: 0.4,
+    role: "ambassador",
+  });
+  shell.group.add(hostAvatar.root);
+  shell.addCollider(3.08, 3.72, -1.12, -0.48, "fl2-host-stand");
+  shell.registerInteractive(hostAvatar.interactiveParts, {
+    ...stations.kiosk,
+    id: "fl2-host-greeter",
+    interactPos: { x: 2.3, z: -0.6 },
+  });
+
   // Decorative Indoor Plants
   shell.addPlant(-8.8, -5.2, 1.0);
   shell.addPlant(8.8, -5.2, 1.0);
   shell.addPlant(8.8, 4.4, 1.05);
   shell.addPlant(-8.8, 4.4, 1.05);
 
+  const onUpdate = (elapsed, dt, visitorPos, reducedMotion) => {
+    animateAmbientHuman(hostAvatar, elapsed, dt, visitorPos, reducedMotion);
+  };
+
   return {
     floorNumber: 2,
     group: shell.group,
     stations: shell.stations,
     interactiveMeshes: shell.interactiveMeshes,
+    onUpdate,
     dispose: shell.dispose,
   };
 }

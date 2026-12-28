@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { createUpperFloorShell } from "../createUpperFloorShell";
 import { FLOOR9_CONFERENCE_DATA } from "../floorContentData";
+import {
+  animateAmbientHuman,
+  createHumanRigFactory,
+} from "../../../shared/characters/createRealisticHuman";
 
 /**
  * Floor 9 — Executive Conference Center
@@ -29,19 +33,22 @@ export function buildFloor9Conference(scene, ctx, quality, collisionSystem) {
     shell.addBox(0.16, 0.24, 5.7, gx, 0.2, 0.3, mats.graphite);
   });
 
-  // Grand Executive Boardroom Table + 8 Ergonomic Executive Chairs
-  const tableTop = shell.addBox(5.6, 0.12, 2.2, 0, 0.84, 0.35, mats.graphite, {
-    castShadow: true,
-    colliderTag: "fl9-conf-table",
+  // Grand Elliptical Executive Boardroom Table + 8 Contoured Leather Executive Chairs
+  const { primaryMesh: tableTop } = shell.furniture.buildConferenceTable({
+    x: 0,
+    y: 0.12,
+    z: 0.35,
+    width: 5.6,
+    depth: 2.2,
+    height: 0.74,
+    topMat: mats.graphite,
+    trimMat: mats.titanium,
+    pedestalMat: mats.graphiteMatte,
+    inlayMat: mats.iceSilver,
+    parent: shell.group,
   });
-  shell.addBox(5.72, 0.04, 2.32, 0, 0.89, 0.35, mats.titanium);
-  shell.addBox(0.55, 0.72, 1.2, -1.75, 0.44, 0.35, mats.graphiteMatte);
-  shell.addBox(0.55, 0.72, 1.2, 1.75, 0.44, 0.35, mats.graphiteMatte);
 
-  // Subtle recessed tabletop center LED conference bar
-  shell.addBox(3.4, 0.025, 0.36, 0, 0.92, 0.35, mats.iceSilver);
-
-  // 8 Executive Leather Chairs around table (3 North, 3 South, 1 West, 1 East head)
+  // 8 Contoured Leather Executive Chairs around table (3 North, 3 South, 1 West, 1 East head)
   const chairSpots = [
     [-1.6, -1.15, 0],
     [0.0, -1.15, 0],
@@ -52,19 +59,20 @@ export function buildFloor9Conference(scene, ctx, quality, collisionSystem) {
     [-3.35, 0.35, Math.PI / 2],
     [3.35, 0.35, -Math.PI / 2],
   ];
+  const confCushionMat = shell.furniture.makeLeatherMat(0x3a404a, 0.44);
   const chairParts = [tableTop];
   chairSpots.forEach(([cx, cz, rotY]) => {
-    const cGroup = new THREE.Group();
-    cGroup.position.set(cx, 0.1, cz);
-    cGroup.rotation.y = rotY;
-    shell.group.add(cGroup);
-    const seat = shell.addBox(0.58, 0.1, 0.56, 0, 0.46, 0, mats.executiveLeather, {
-      parent: cGroup,
+    const { primaryMesh: seat } = shell.furniture.buildExecutiveChair({
+      x: cx,
+      y: 0.12,
+      z: cz,
+      rotY,
+      outerMat: mats.executiveLeather,
+      cushionMat: confCushionMat,
+      metalMat: mats.titanium,
+      highBack: true,
+      parent: shell.group,
     });
-    shell.addBox(0.54, 0.68, 0.1, 0, 0.84, -0.24, mats.executiveLeather, {
-      parent: cGroup,
-    });
-    shell.addBox(0.1, 0.4, 0.1, 0, 0.22, 0, mats.titanium, { parent: cGroup });
     chairParts.push(seat);
   });
   shell.addCollider(-3.65, 3.65, -1.35, 2.05, "fl9-table-chairs");
@@ -137,16 +145,54 @@ export function buildFloor9Conference(scene, ctx, quality, collisionSystem) {
     },
   });
 
+  // Male Executive Host welcoming visitors in Boardroom North-East Aisle
+  const humanFactory = createHumanRigFactory(quality, shell.trackRes);
+  const confHost = humanFactory.createHuman({
+    x: 3.8,
+    y: 0.1,
+    z: -2.0,
+    rotY: -0.35,
+    gender: "male",
+    heightScale: 1.03,
+    faceTone: 0xb88464,
+    lipColor: 0x9b6456,
+    hairColor: 0x1c1816,
+    eyeColor: 0x241c17,
+    hairStyle: "texturedCurls",
+    hasGlasses: true,
+    glassesStyle: "gold",
+    hasBlazer: true,
+    hasTie: true,
+    tieMat: humanFactory.makeMat(0x8c4e38, { roughness: 0.56, cloth: true }),
+    shirtMat: humanFactory.makeMat(0x2e333c, { roughness: 0.62, cloth: true }),
+    pantsMat: humanFactory.makeMat(0x21252d, { roughness: 0.72, cloth: true }),
+    beltTone: "dark",
+    idlePhase: 2.2,
+    role: "conferenceHost",
+  });
+  shell.group.add(confHost.root);
+  shell.addCollider(3.48, 4.12, -2.32, -1.68, "fl9-conf-host");
+  shell.registerInteractive(confHost.interactiveParts, {
+    ...stations.presentationScreen,
+    id: "fl9-host-greeter",
+    interactPos: { x: 2.6, z: -1.8 },
+  });
+
   shell.addPlant(-8.8, -5.2, 1.0);
   shell.addPlant(8.8, -5.2, 1.0);
   shell.addPlant(-8.8, 4.4, 1.05);
   shell.addPlant(8.8, 4.4, 1.05);
+
+  const onUpdate = (elapsed, dt, visitorPos, reducedMotion) => {
+    animateAmbientHuman(confHost, elapsed, dt, visitorPos, reducedMotion);
+  };
 
   return {
     floorNumber: 9,
     group: shell.group,
     stations: shell.stations,
     interactiveMeshes: shell.interactiveMeshes,
+    onUpdate,
     dispose: shell.dispose,
   };
 }
