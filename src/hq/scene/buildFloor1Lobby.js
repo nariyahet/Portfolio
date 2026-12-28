@@ -391,6 +391,17 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
     indoorPlantCoords.forEach(([px, pz], idx) => {
       collisionSystem.addBox(px - 0.45, px + 0.45, pz - 0.45, pz + 0.45, `lobby-plant-${idx}`, "floor1");
     });
+
+    // 3D Camera Occluders for Floor 1 Lobby (ceiling, perimeter walls, reception feature wall, counter, alcove wings)
+    collisionSystem.addCameraBox(-10.6, 10.6, 4.15, 4.55, -9.6, 6.0, "cam-lobby-ceiling", "floor1");
+    collisionSystem.addCameraBox(-11.6, -10.22, 0, 4.5, -10.4, 6.2, "cam-lobby-wall-l", "floor1");
+    collisionSystem.addCameraBox(10.22, 11.6, 0, 4.5, -10.4, 6.2, "cam-lobby-wall-r", "floor1");
+    collisionSystem.addCameraBox(-10.5, -6.2, 0, 4.05, -7.0, -6.3, "cam-lobby-alcove-l", "floor1");
+    collisionSystem.addCameraBox(6.2, 10.5, 0, 4.05, -7.0, -6.3, "cam-lobby-alcove-r", "floor1");
+    collisionSystem.addCameraBox(-3.6, 3.6, 0, 4.05, -3.95, -3.25, "cam-reception-feature-wall", "floor1");
+    collisionSystem.addCameraBox(-3.35, 3.35, 0, 1.32, -2.25, -0.25, "cam-reception-counter", "floor1");
+    collisionSystem.addCameraBox(-9.2, -5.6, 0, 0.95, -0.45, 3.8, "cam-lounge-left", "floor1");
+    collisionSystem.addCameraBox(5.6, 9.2, 0, 0.95, -0.45, 3.8, "cam-lounge-right", "floor1");
   }
 
   return {

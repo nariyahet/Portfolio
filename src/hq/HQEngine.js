@@ -239,10 +239,11 @@ export class HQEngine {
       this.renderer.domElement,
       this.quality,
       this.visitor.root,
+      this.collisionSystem,
       () => this.emitState(true),
     );
     if (initialViewMode && initialViewMode !== "overview") {
-      this.cameraController.setViewMode(initialViewMode);
+      this.cameraController.setViewMode(initialViewMode, { snap: true });
     }
 
     this.movementController = new HQMovementController({
@@ -503,7 +504,6 @@ export class HQEngine {
     const curFloor = this.elevatorController?.currentFloor || 5;
     const mode = curFloor === 5 ? "upper_landing" : curFloor === 1 ? "lobby" : "upper_floor";
     this.attachInputControllers(curFloor, this.activeFloorInstance, mode);
-    this.cameraController?.setViewMode(mode);
 
     this.renderer.domElement.addEventListener(
       "webglcontextlost",
@@ -547,7 +547,7 @@ export class HQEngine {
 
     const moved = this.movementController.update(dt, elapsed, reducedMotion);
     this.elevatorController?.update(dt, elapsed, reducedMotion);
-    this.cameraController.update(dt, moved);
+    this.cameraController.update(dt, moved, this.movementController.lastMoveIntent);
 
     const isFloor1 = (this.elevatorController?.currentFloor || 1) === 1;
     const vp = this.visitor.root.position;
@@ -608,7 +608,6 @@ export class HQEngine {
     }
 
     this.wasNearDoor = nearDoor;
-    const prevZ = this.prevVisitorZ;
     this.prevVisitorZ = vp.z;
 
     const shouldOpen = isFloor1
@@ -673,24 +672,6 @@ export class HQEngine {
     }
 
     const viewMode = this.cameraController.viewMode;
-    if (
-      isFloor1 &&
-      viewMode === "lobby" &&
-      prevZ >= -3.95 &&
-      vp.z < -3.95 &&
-      !this.cameraController.isOrbitDragging
-    ) {
-      // Smoothly clear Reception Feature Wall (z = -3.6) as visitor enters Elevator Alcove
-      this.cameraController.setViewMode("lobby");
-    } else if (
-      isFloor1 &&
-      viewMode === "lobby" &&
-      prevZ < -3.95 &&
-      vp.z >= -3.95 &&
-      !this.cameraController.isOrbitDragging
-    ) {
-      this.cameraController.setViewMode("lobby");
-    }
     const isExteriorView =
       isFloor1 && (viewMode === "overview" || viewMode === "entrance");
 
@@ -1127,11 +1108,10 @@ export class HQEngine {
 
     // Walk toward the Floor 5 glass doorway & blend camera gently toward the threshold
     this.movementController?.walkToPoint(0, 0.35);
-    if (this.cameraController) {
-      this.cameraController.desiredPos.set(0.85, 2.0, -2.5);
-      this.cameraController.desiredTarget.set(0, 1.5, 0.85);
-      this.cameraController.manualPresetBlend = 1;
-    }
+    this.cameraController?.blendToPreset(
+      { x: 0.85, y: 2.0, z: -2.5 },
+      { x: 0, y: 1.5, z: 0.85 },
+    );
     this.emitState(true);
     return true;
   }

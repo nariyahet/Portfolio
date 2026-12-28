@@ -17,14 +17,14 @@ export const HQ_CONFIG = {
     lookAt: [0.0, 17.5, 2.0],
   },
   followCameraOffset: {
-    distance: 10.5,
-    height: 4.6,
-    lookAtHeight: 1.55,
+    distance: 8.4,
+    height: 3.55,
+    lookAtHeight: 1.48,
   },
   lobbyFollowOffset: {
-    distance: 5.2,
-    height: 2.35,
-    lookAtHeight: 1.35,
+    distance: 4.6,
+    height: 2.32,
+    lookAtHeight: 1.42,
   },
   worldBounds: {
     minX: -24.5,

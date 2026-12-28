@@ -55,6 +55,7 @@ export class HQMovementController {
     this.forwardVec = new THREE.Vector3();
     this.rightVec = new THREE.Vector3();
     this.moveVec = new THREE.Vector3();
+    this.lastMoveIntent = { forward: 0, right: 0, isAutoWalking: false };
 
     this.handleKeyDown = (event) => {
       if (isEditableTarget(document.activeElement) || isEditableTarget(event.target)) {
@@ -151,8 +152,16 @@ export class HQMovementController {
       if (this.pressedKeys.has("KeyA") || this.pressedKeys.has("ArrowLeft")) inputR -= 1;
     }
 
+    inputF = Math.max(-1, Math.min(1, inputF));
+    inputR = Math.max(-1, Math.min(1, inputR));
+
     const pos = this.visitor.root.position;
+    const turnAlpha = reducedMotion ? 1 : 1 - Math.exp(-14 * dt);
     let moved = false;
+
+    this.lastMoveIntent.forward = inputF;
+    this.lastMoveIntent.right = inputR;
+    this.lastMoveIntent.isAutoWalking = false;
 
     if (inputF !== 0 || inputR !== 0) {
       this.cameraController.getHorizontalAxes(this.forwardVec, this.rightVec);
@@ -176,15 +185,19 @@ export class HQMovementController {
 
         const actualDist = Math.hypot(dx, dz);
         this.speed = actualDist / Math.max(dt, 0.001);
-        const desiredYaw = Math.atan2(this.moveVec.x, this.moveVec.z);
+        const desiredYaw =
+          actualDist > 0.0005
+            ? Math.atan2(dx, dz)
+            : Math.atan2(this.moveVec.x, this.moveVec.z);
         this.visitor.root.rotation.y = lerpAngle(
           this.visitor.root.rotation.y,
           desiredYaw,
-          dt * 10,
+          turnAlpha,
         );
         moved = true;
       }
     } else if (this.autoWalkTarget) {
+      this.lastMoveIntent.isAutoWalking = true;
       const dx = this.autoWalkTarget.x - pos.x;
       const dz = this.autoWalkTarget.z - pos.z;
       const dist = Math.hypot(dx, dz);
@@ -193,6 +206,7 @@ export class HQMovementController {
           this.autoWalkTarget = this.autoWalkQueue.shift();
         } else {
           this.autoWalkTarget = null;
+          this.lastMoveIntent.isAutoWalking = false;
           this.speed = 0;
         }
       } else {
@@ -206,16 +220,19 @@ export class HQMovementController {
         const adz = resolved.z - pos.z;
         pos.x = resolved.x;
         pos.z = resolved.z;
-        this.speed = Math.hypot(adx, adz) / Math.max(dt, 0.001);
-        if (Math.hypot(adx, adz) < 0.002 && step > 0.01) {
+        const actualDist = Math.hypot(adx, adz);
+        this.speed = actualDist / Math.max(dt, 0.001);
+        if (actualDist < 0.002 && step > 0.01) {
           this.autoWalkTarget = null;
           this.autoWalkQueue = [];
+          this.lastMoveIntent.isAutoWalking = false;
         }
-        const desiredYaw = Math.atan2(dx, dz);
+        const desiredYaw =
+          actualDist > 0.0005 ? Math.atan2(adx, adz) : Math.atan2(dx, dz);
         this.visitor.root.rotation.y = lerpAngle(
           this.visitor.root.rotation.y,
           desiredYaw,
-          dt * 10,
+          turnAlpha,
         );
         moved = true;
       }

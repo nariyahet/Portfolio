@@ -812,6 +812,16 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     });
     // Entrance sliding doors solid boundary (unlocked smoothly once doors open)
     collisionSystem.addDoorBox(-2.25, 2.25, 5.65, 6.35);
+
+    // 3D Camera Occluders (Floor 1 exterior building shell, front facade wings, transom & canopy)
+    collisionSystem.addCameraBox(-11.8, -2.2, 0, 4.6, 5.82, 6.24, "cam-facade-left", "floor1");
+    collisionSystem.addCameraBox(2.2, 11.8, 0, 4.6, 5.82, 6.24, "cam-facade-right", "floor1");
+    collisionSystem.addCameraBox(-2.4, 2.4, 3.28, 4.6, 5.82, 6.24, "cam-facade-transom", "floor1");
+    collisionSystem.addCameraBox(-11.75, 11.75, 4.35, 37.2, -10.3, 6.22, "cam-upper-tower", "floor1");
+    collisionSystem.addCameraBox(-4.65, 4.65, 3.45, 4.15, 5.95, 9.55, "cam-canopy-roof", "floor1");
+    collisionSystem.addCameraBox(-4.42, -3.78, 0, 3.6, 8.85, 9.45, "cam-canopy-pier-l", "floor1");
+    collisionSystem.addCameraBox(3.78, 4.42, 0, 3.6, 8.85, 9.45, "cam-canopy-pier-r", "floor1");
+    collisionSystem.addDoorCameraBox(-2.25, 2.25, 0, 3.3, 5.88, 6.18);
   }
 
   return {

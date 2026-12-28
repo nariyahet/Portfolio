@@ -7,20 +7,46 @@ function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
 
+function lerpAngle(current, target, alpha) {
+  let diff = target - current;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  return current + diff * clamp(alpha, 0, 1);
+}
+
+function isFollowMode(mode) {
+  return (
+    mode === "follow" ||
+    mode === "lobby" ||
+    mode === "upper_landing" ||
+    mode === "upper_floor"
+  );
+}
+
 export class HQCameraController {
-  constructor(camera, domElement, quality, visitorRoot, onModeChange) {
+  constructor(
+    camera,
+    domElement,
+    quality,
+    visitorRoot,
+    collisionSystem,
+    onModeChange,
+  ) {
     this.camera = camera;
     this.quality = quality;
     this.visitorRoot = visitorRoot;
+    this.collisionSystem = collisionSystem;
     this.onModeChange = onModeChange;
 
-    this.viewMode = "overview"; // "overview" | "entrance" | "follow"
+    this.viewMode = "overview"; // "overview" | "entrance" | "follow" | "lobby" | "elevator" | "upper_landing" | "upper_floor"
     this.isOrbitDragging = false;
     this.manualPresetBlend = 0;
+    this.customPresetActive = false;
+    this.orbitCooldown = 0;
 
     this.controls = new OrbitControls(camera, domElement);
     this.controls.enableDamping = !quality.prefersReducedMotion;
-    this.controls.dampingFactor = 0.07;
+    this.controls.dampingFactor = 0.08;
     this.controls.enableZoom = true;
     this.controls.enablePan = true;
     this.controls.screenSpacePanning = false;
@@ -33,24 +59,36 @@ export class HQCameraController {
 
     this.desiredPos = new THREE.Vector3();
     this.desiredTarget = new THREE.Vector3();
-    this.userOrbitedOverview = false;
-    this.applyOverviewPreset(true);
-
+    this.unobstructedPos = new THREE.Vector3();
+    this.resolvedPos = new THREE.Vector3();
+    this.spherical = new THREE.Spherical();
+    this.offsetVec = new THREE.Vector3();
     this.lastVisitorPos = visitorRoot.position.clone();
     this.deltaVisitor = new THREE.Vector3();
     this.forwardVec = new THREE.Vector3();
     this.rightVec = new THREE.Vector3();
-    this.offsetVec = new THREE.Vector3();
+
+    this.followTheta = visitorRoot.rotation.y + Math.PI;
+    this.followPhi = 1.28;
+    this.unobstructedRadius = HQ_CONFIG.followCameraOffset.distance;
+    this.currentActualRadius = this.unobstructedRadius;
+    this.userZoomedFollow = false;
+
+    this.userOrbitedOverview = false;
+    this.applyOverviewPreset(true);
 
     this.handleStart = () => {
       this.isOrbitDragging = true;
       this.manualPresetBlend = 0;
+      this.customPresetActive = false;
+      this.orbitCooldown = 1.35;
       if (this.viewMode === "overview") {
         this.userOrbitedOverview = true;
       }
     };
     this.handleEnd = () => {
       this.isOrbitDragging = false;
+      this.orbitCooldown = 1.15;
     };
     this.controls.addEventListener("start", this.handleStart);
     this.controls.addEventListener("end", this.handleEnd);
@@ -63,10 +101,49 @@ export class HQCameraController {
       : HQ_CONFIG.exteriorOverviewCamera;
   }
 
+  getFollowProfile(mode) {
+    const portrait = (this.camera.aspect || 1) < 0.9;
+    if (mode === "lobby" || mode === "upper_landing" || mode === "upper_floor") {
+      const lcfg = HQ_CONFIG.lobbyFollowOffset;
+      const dist = portrait ? lcfg.distance + 0.55 : lcfg.distance;
+      const dy = (portrait ? lcfg.height + 0.2 : lcfg.height) - lcfg.lookAtHeight;
+      const radius = Math.hypot(dist, dy);
+      return {
+        radius,
+        phi: Math.acos(clamp(dy / radius, -0.95, 0.95)),
+        lookAtHeight: lcfg.lookAtHeight,
+        minDist: 2.1,
+        maxDist: 7.5,
+        minPhi: 0.48,
+        maxPhi: Math.PI / 2 - 0.04,
+      };
+    }
+
+    const cfg = HQ_CONFIG.followCameraOffset;
+    const dist = portrait ? cfg.distance + 1.2 : cfg.distance;
+    const dy = (portrait ? cfg.height + 0.35 : cfg.height) - cfg.lookAtHeight;
+    const radius = Math.hypot(dist, dy);
+    return {
+      radius,
+      phi: Math.acos(clamp(dy / radius, -0.95, 0.95)),
+      lookAtHeight: cfg.lookAtHeight,
+      minDist: 3.2,
+      maxDist: 22.0,
+      minPhi: 0.28,
+      maxPhi: Math.PI / 2 - 0.05,
+    };
+  }
+
   applyOverviewPreset(snapImmediately = false) {
     const preset = this.getOverviewPreset();
     this.desiredPos.set(...preset.pos);
     this.desiredTarget.set(...preset.lookAt);
+    this.customPresetActive = false;
+    this.controls.enablePan = true;
+    this.controls.minDistance = 4.5;
+    this.controls.maxDistance = 98;
+    this.controls.minPolarAngle = 0.25;
+    this.controls.maxPolarAngle = Math.PI / 2 - 0.05;
     if (snapImmediately) {
       this.camera.position.copy(this.desiredPos);
       this.controls.target.copy(this.desiredTarget);
@@ -83,91 +160,129 @@ export class HQCameraController {
     this.applyOverviewPreset(true);
   }
 
-  setViewMode(mode) {
+  blendToPreset(pos, lookAt) {
+    this.desiredPos.set(pos.x, pos.y, pos.z);
+    this.desiredTarget.set(lookAt.x, lookAt.y, lookAt.z);
+    this.customPresetActive = true;
+    this.manualPresetBlend = 1;
+  }
+
+  setViewMode(mode, { preserveAngle = false, snap = false } = {}) {
+    const prevMode = this.viewMode;
     if (this.viewMode !== mode) {
       this.viewMode = mode;
       if (this.onModeChange) {
         this.onModeChange(mode);
       }
     }
+    this.customPresetActive = false;
 
     if (mode === "overview") {
       this.userOrbitedOverview = false;
+      this.userZoomedFollow = false;
       this.applyOverviewPreset(false);
-    } else if (mode === "entrance") {
+      return;
+    }
+
+    if (mode === "entrance") {
       const vp = this.visitorRoot.position;
-      this.desiredTarget.set(0, 2.35, 6.2);
-      this.desiredPos.set(vp.x + 1.6, 4.2, Math.max(vp.z + 6.8, 14.5));
+      this.desiredTarget.set(0, 2.25, 6.2);
+      this.desiredPos.set(vp.x, 3.85, Math.max(vp.z + 6.8, 15.0));
+      this.controls.enablePan = true;
+      this.controls.minDistance = 3.5;
+      this.controls.maxDistance = 42;
+      this.controls.minPolarAngle = 0.25;
+      this.controls.maxPolarAngle = Math.PI / 2 - 0.05;
       this.manualPresetBlend = 1;
-    } else if (mode === "elevator") {
+      return;
+    }
+
+    if (mode === "elevator") {
       this.desiredPos.set(...ELEVATOR_CONFIG.cabinCamera.pos);
       this.desiredTarget.set(...ELEVATOR_CONFIG.cabinCamera.lookAt);
+      this.controls.enablePan = false;
+      this.controls.minDistance = 1.1;
+      this.controls.maxDistance = 3.8;
+      this.controls.minPolarAngle = 0.35;
+      this.controls.maxPolarAngle = Math.PI / 2 - 0.05;
       this.manualPresetBlend = 1;
-    } else if (mode === "upper_landing") {
-      const portrait = (this.camera.aspect || 1) < 0.9;
-      this.desiredTarget.set(-0.85, 1.42, -2.2);
-      this.desiredPos.set(portrait ? 3.9 : 4.85, 2.42, portrait ? -3.15 : -3.4);
-      this.manualPresetBlend = 1;
-    } else if (mode === "upper_floor") {
-      const vp = this.visitorRoot.position;
-      const portrait = (this.camera.aspect || 1) < 0.9;
-      const targetX = clamp(vp.x * 0.72, -6.5, 6.5);
-      const targetZ = clamp(vp.z + 2.2, -3.5, 4.4);
-      this.desiredTarget.set(targetX, 1.45, targetZ);
-      this.desiredPos.set(
-        clamp(vp.x + (portrait ? 2.6 : 4.2), -9.2, 9.2),
-        portrait ? 2.85 : 2.95,
-        clamp(vp.z + (portrait ? 5.6 : 5.2), -1.6, 5.15),
-      );
-      this.manualPresetBlend = 1;
-    } else if (mode === "lobby") {
-      const vp = this.visitorRoot.position;
-      const inAlcove = vp.z < -3.95 && Math.abs(vp.x) < 9.5;
-      const inside = vp.z < 5.35 && Math.abs(vp.x) < 10.2;
-      const portrait = (this.camera.aspect || 1) < 0.9;
-      if (inAlcove) {
-        // Strictly past the z = -3.6 Reception Feature Wall inside Elevator Bank Alcove
-        this.desiredTarget.set(portrait ? 0 : -0.25, 1.42, -6.3);
-        this.desiredPos.set(portrait ? 2.15 : 2.95, 2.22, portrait ? -4.05 : -4.15);
-      } else if (inside) {
-        this.desiredTarget.set(0, 1.4, -1.7);
-        this.desiredPos.set(
-          portrait ? 3.8 : 2.6,
-          portrait ? 2.75 : 2.55,
-          portrait ? 5.5 : Math.min(5.4, Math.max(vp.z + 3.6, 3.2)),
-        );
+      return;
+    }
+
+    if (isFollowMode(mode)) {
+      const profile = this.getFollowProfile(mode);
+      this.controls.enablePan = false;
+      this.controls.minDistance = profile.minDist;
+      this.controls.maxDistance = profile.maxDist;
+      this.controls.minPolarAngle = profile.minPhi;
+      this.controls.maxPolarAngle = profile.maxPhi;
+
+      const wasFollowing = isFollowMode(prevMode);
+      if (!wasFollowing || !preserveAngle) {
+        // Align camera directly behind the visitor's facing direction
+        this.followTheta = this.visitorRoot.rotation.y + Math.PI;
+        this.followPhi = profile.phi;
+        this.unobstructedRadius = profile.radius;
+        this.userZoomedFollow = false;
+        this.orbitCooldown = 0;
+        if (!wasFollowing) {
+          this.currentActualRadius = this.camera.position.distanceTo(
+            this.visitorRoot.position,
+          );
+          this.manualPresetBlend = snap ? 0 : 1;
+        } else {
+          this.manualPresetBlend = snap ? 0 : 1;
+        }
+        if (snap) {
+          const vp = this.visitorRoot.position;
+          this.controls.target.set(vp.x, vp.y + profile.lookAtHeight, vp.z);
+          this.computeFollowCameraPos(
+            this.controls.target,
+            this.unobstructedRadius,
+            this.followPhi,
+            this.followTheta,
+            this.unobstructedPos,
+          );
+          if (this.collisionSystem) {
+            this.currentActualRadius = this.collisionSystem.resolveCameraRay(
+              this.controls.target.x,
+              this.controls.target.y,
+              this.controls.target.z,
+              this.unobstructedPos.x,
+              this.unobstructedPos.y,
+              this.unobstructedPos.z,
+              this.resolvedPos,
+              0.34,
+              0.45,
+              false,
+            );
+            this.camera.position.copy(this.resolvedPos);
+          } else {
+            this.currentActualRadius = this.unobstructedRadius;
+            this.camera.position.copy(this.unobstructedPos);
+          }
+          this.controls.update();
+        }
       } else {
-        this.desiredTarget.set(0, 1.4, -1.6);
-        this.desiredPos.set(portrait ? 3.8 : 2.6, portrait ? 2.75 : 2.55, 5.45);
+        // Crossing exterior <-> interior: preserve user's orbit angle without snapping
+        this.followPhi = clamp(this.followPhi, profile.minPhi, profile.maxPhi);
+        this.controls.maxDistance = Math.max(profile.maxDist, this.unobstructedRadius);
       }
-      this.manualPresetBlend = 1;
-    } else if (mode === "follow") {
-      const vp = this.visitorRoot.position;
-      const inside = vp.z < 5.35 && Math.abs(vp.x) < 10.2;
-      const portrait = (this.camera.aspect || 1) < 0.9;
-      if (inside) {
-        const lcfg = HQ_CONFIG.lobbyFollowOffset;
-        this.desiredTarget.set(vp.x, vp.y + lcfg.lookAtHeight, vp.z - 1.4);
-        this.desiredPos.set(
-          clamp(vp.x + (portrait ? 2.6 : 1.6), -9.4, 9.4),
-          portrait ? 2.7 : lcfg.height,
-          clamp(vp.z + (portrait ? 6.0 : lcfg.distance), -8.5, 5.5),
-        );
-      } else {
-        const cfg = HQ_CONFIG.followCameraOffset;
-        this.desiredTarget.set(vp.x, vp.y + cfg.lookAtHeight, vp.z);
-        this.desiredPos.set(
-          vp.x + 2.8,
-          vp.y + cfg.height,
-          vp.z + cfg.distance,
-        );
-      }
-      this.manualPresetBlend = 1;
     }
   }
 
   zoomBy(delta) {
     this.manualPresetBlend = 0;
+    if (isFollowMode(this.viewMode) && !this.customPresetActive) {
+      this.unobstructedRadius = clamp(
+        this.unobstructedRadius + delta,
+        this.controls.minDistance,
+        this.controls.maxDistance,
+      );
+      this.userZoomedFollow = true;
+      return;
+    }
+
     this.offsetVec.copy(this.camera.position).sub(this.controls.target);
     const nextDist = clamp(
       this.offsetVec.length() + delta,
@@ -190,90 +305,220 @@ export class HQCameraController {
     outRight.crossVectors(outForward, this.camera.up).normalize();
   }
 
-  update(dt, visitorMoved) {
+  computeFollowCameraPos(target, radius, phi, theta, outVec) {
+    this.spherical.set(radius, phi, theta);
+    this.offsetVec.setFromSpherical(this.spherical);
+    outVec.copy(target).add(this.offsetVec);
+  }
+
+  update(dt, visitorMoved, moveIntent = null) {
     const vp = this.visitorRoot.position;
     this.deltaVisitor.subVectors(vp, this.lastVisitorPos);
     this.lastVisitorPos.copy(vp);
 
+    const reducedMotion = Boolean(this.quality.prefersReducedMotion);
     const insideLobby = vp.z < 5.35 && Math.abs(vp.x) < 10.2;
 
     if (
       visitorMoved &&
-      this.viewMode !== "follow" &&
-      this.viewMode !== "lobby" &&
-      this.viewMode !== "elevator" &&
-      this.viewMode !== "upper_landing" &&
-      this.viewMode !== "upper_floor"
+      !this.customPresetActive &&
+      !isFollowMode(this.viewMode) &&
+      this.viewMode !== "elevator"
     ) {
-      // Smoothly transition from exterior skyline view into walking follow-cam
-      this.setViewMode(insideLobby ? "lobby" : "follow");
-    } else if (visitorMoved && this.viewMode === "follow" && insideLobby) {
-      // Automatically lower camera inside the Floor 1 lobby ceiling when crossing doorway
-      this.setViewMode("lobby");
-    } else if (visitorMoved && this.viewMode === "lobby" && !insideLobby) {
-      this.setViewMode("follow");
+      // Smoothly transition from exterior overview/entrance into third-person follow
+      this.setViewMode(insideLobby ? "lobby" : "follow", { preserveAngle: false });
+    } else if (visitorMoved && !this.customPresetActive && this.viewMode === "follow" && insideLobby) {
+      this.setViewMode("lobby", { preserveAngle: true });
+    } else if (visitorMoved && !this.customPresetActive && this.viewMode === "lobby" && !insideLobby) {
+      this.setViewMode("follow", { preserveAngle: true });
     }
 
-    const inAlcove = this.viewMode === "lobby" && vp.z < -3.95 && Math.abs(vp.x) < 9.5;
-    if (
-      (this.viewMode === "follow" ||
-        (this.viewMode === "lobby" && !inAlcove) ||
-        this.viewMode === "upper_floor") &&
-      !this.isOrbitDragging
-    ) {
-      if (this.manualPresetBlend > 0.005) {
-        this.desiredPos.add(this.deltaVisitor);
-        this.desiredTarget.add(this.deltaVisitor);
-      } else {
-        // Carry camera & target gently with visitor delta
-        this.camera.position.add(this.deltaVisitor);
-        this.controls.target.add(this.deltaVisitor);
-      }
+    if (this.orbitCooldown > 0 && !this.isOrbitDragging) {
+      this.orbitCooldown = Math.max(0, this.orbitCooldown - dt);
     }
+
+    // One-shot non-follow presets (overview, entrance, elevator, or floor5 portal walk-in)
+    if (this.customPresetActive || !isFollowMode(this.viewMode)) {
+      if (this.manualPresetBlend > 0.005 && !this.isOrbitDragging) {
+        const alpha = reducedMotion ? 1 : 1 - Math.exp(-5.5 * dt);
+        this.camera.position.lerp(this.desiredPos, alpha);
+        this.controls.target.lerp(this.desiredTarget, alpha);
+        if (this.camera.position.distanceTo(this.desiredPos) < 0.06) {
+          this.manualPresetBlend = 0;
+        }
+      }
+
+      if (this.viewMode === "elevator") {
+        this.camera.position.x = clamp(this.camera.position.x, -1.4, 1.4);
+        this.camera.position.z = clamp(this.camera.position.z, -8.92, -6.72);
+        this.camera.position.y = clamp(this.camera.position.y, 0.9, 2.65);
+      } else {
+        this.camera.position.y = clamp(this.camera.position.y, 1.4, 52);
+      }
+      this.controls.update();
+      return;
+    }
+
+    // Unified Third-Person Follow System ("follow" | "lobby" | "upper_landing" | "upper_floor")
+    const profile = this.getFollowProfile(this.viewMode);
+    this.desiredTarget.set(vp.x, vp.y + profile.lookAtHeight, vp.z);
 
     if (this.manualPresetBlend > 0.005 && !this.isOrbitDragging) {
-      const alpha = this.quality.prefersReducedMotion
-        ? 1
-        : 1 - Math.exp(-5.5 * dt);
-      this.camera.position.lerp(this.desiredPos, alpha);
-      this.controls.target.lerp(this.desiredTarget, alpha);
-      if (this.camera.position.distanceTo(this.desiredPos) < 0.06) {
+      this.controls.target.add(this.deltaVisitor);
+      const targetAlpha = reducedMotion ? 1 : 1 - Math.exp(-7.5 * dt);
+      this.controls.target.lerp(this.desiredTarget, targetAlpha);
+
+      this.computeFollowCameraPos(
+        this.desiredTarget,
+        this.unobstructedRadius,
+        this.followPhi,
+        this.followTheta,
+        this.unobstructedPos,
+      );
+      if (this.collisionSystem) {
+        const keepInsideLobby = this.viewMode === "lobby" && vp.z < 4.0;
+        this.collisionSystem.resolveCameraRay(
+          this.desiredTarget.x,
+          this.desiredTarget.y,
+          this.desiredTarget.z,
+          this.unobstructedPos.x,
+          this.unobstructedPos.y,
+          this.unobstructedPos.z,
+          this.resolvedPos,
+          0.34,
+          0.45,
+          keepInsideLobby,
+        );
+      } else {
+        this.resolvedPos.copy(this.unobstructedPos);
+      }
+
+      this.camera.position.lerp(this.resolvedPos, targetAlpha);
+      this.currentActualRadius = this.camera.position.distanceTo(this.controls.target);
+
+      // Keep OrbitControls aligned with blended pose without damping fighting the blend
+      this.camera.lookAt(this.controls.target);
+
+      if (
+        this.camera.position.distanceTo(this.resolvedPos) < 0.08 &&
+        this.controls.target.distanceTo(this.desiredTarget) < 0.06
+      ) {
         this.manualPresetBlend = 0;
+        this.controls.update();
+      }
+      return;
+    }
+
+    // Keep look target locked smoothly onto visitor's upper body/head with zero drift
+    this.controls.target.add(this.deltaVisitor);
+    const targetCatchup = reducedMotion ? 1 : 1 - Math.exp(-16 * dt);
+    this.controls.target.lerp(this.desiredTarget, targetCatchup);
+
+    // Smoothly adapt follow distance when crossing between exterior and interior
+    if (!this.userZoomedFollow && !this.isOrbitDragging) {
+      const distAlpha = reducedMotion ? 1 : 1 - Math.exp(-4.5 * dt);
+      this.unobstructedRadius +=
+        (profile.radius - this.unobstructedRadius) * distAlpha;
+    } else if (this.unobstructedRadius > profile.maxDist) {
+      const capAlpha = reducedMotion ? 1 : 1 - Math.exp(-5.5 * dt);
+      this.unobstructedRadius +=
+        (profile.maxDist - this.unobstructedRadius) * capAlpha;
+    }
+    this.controls.maxDistance = Math.max(profile.maxDist, this.unobstructedRadius);
+    this.unobstructedRadius = clamp(
+      this.unobstructedRadius,
+      profile.minDist,
+      this.controls.maxDistance,
+    );
+
+    // Gently follow behind the visitor when walking forward or auto-walking
+    if (!this.isOrbitDragging && this.orbitCooldown <= 0 && visitorMoved) {
+      const isAuto = Boolean(moveIntent?.isAutoWalking);
+      const movingForward = (moveIntent?.forward ?? 0) > 0.1;
+      if (isAuto || movingForward) {
+        const behindTheta = this.visitorRoot.rotation.y + Math.PI;
+        const alignRate = isAuto ? 2.6 : 1.45;
+        const alignAlpha = reducedMotion ? 1 : 1 - Math.exp(-alignRate * dt);
+        this.followTheta = lerpAngle(this.followTheta, behindTheta, alignAlpha);
       }
     }
 
-    if (this.viewMode === "elevator") {
-      // Keep camera cleanly inside the Titanium cabin bounds
-      this.camera.position.x = clamp(this.camera.position.x, -1.4, 1.4);
-      this.camera.position.z = clamp(this.camera.position.z, -8.92, -6.72);
-      this.camera.position.y = clamp(this.camera.position.y, 0.9, 2.65);
-      this.controls.minDistance = 1.1;
-      this.controls.maxDistance = 3.8;
-    } else if (this.viewMode === "upper_landing") {
-      this.camera.position.x = clamp(this.camera.position.x, -5.8, 5.8);
-      this.camera.position.z = clamp(this.camera.position.z, -6.3, -0.45);
-      this.camera.position.y = clamp(this.camera.position.y, 1.2, 3.7);
-      this.controls.minDistance = 2.8;
-      this.controls.maxDistance = 12;
-    } else if (this.viewMode === "upper_floor") {
-      this.camera.position.x = clamp(this.camera.position.x, -9.6, 9.6);
-      this.camera.position.z = clamp(this.camera.position.z, -6.2, 5.35);
-      this.camera.position.y = clamp(this.camera.position.y, 1.25, 3.65);
-      this.controls.minDistance = 2.4;
-      this.controls.maxDistance = 15.5;
-    } else if (insideLobby && (this.viewMode === "lobby" || this.viewMode === "follow")) {
-      // Keep camera comfortably below Floor 1 4.25m coffered ceiling & inside walls
-      this.camera.position.x = clamp(this.camera.position.x, -9.8, 9.8);
-      this.camera.position.z = clamp(this.camera.position.z, -8.8, 5.55);
-      this.camera.position.y = clamp(this.camera.position.y, 1.25, 3.8);
-      this.controls.minDistance = 2.2;
-      this.controls.maxDistance = 15;
-    } else {
-      this.camera.position.y = clamp(this.camera.position.y, 1.4, 52);
-      this.controls.minDistance = 4.5;
-      this.controls.maxDistance = 98;
-    }
+    // Reconstruct unobstructed spherical camera pose so OrbitControls operates cleanly
+    this.computeFollowCameraPos(
+      this.controls.target,
+      this.unobstructedRadius,
+      this.followPhi,
+      this.followTheta,
+      this.camera.position,
+    );
+
     this.controls.update();
+
+    // Sync user orbit / zoom changes from OrbitControls back into unobstructed spherical state
+    this.offsetVec.copy(this.camera.position).sub(this.controls.target);
+    if (this.offsetVec.lengthSq() > 0.0001) {
+      this.spherical.setFromVector3(this.offsetVec);
+      this.followPhi = clamp(this.spherical.phi, profile.minPhi, profile.maxPhi);
+      this.followTheta = this.spherical.theta;
+      if (Math.abs(this.spherical.radius - this.unobstructedRadius) > 0.003) {
+        this.unobstructedRadius = clamp(
+          this.spherical.radius,
+          profile.minDist,
+          this.controls.maxDistance,
+        );
+        this.userZoomedFollow = true;
+      }
+    }
+
+    // Compute final desired unobstructed camera position & resolve wall/ceiling collisions
+    this.computeFollowCameraPos(
+      this.controls.target,
+      this.unobstructedRadius,
+      this.followPhi,
+      this.followTheta,
+      this.unobstructedPos,
+    );
+
+    let resolvedDist = this.unobstructedRadius;
+    if (this.collisionSystem) {
+      const keepInsideLobby = this.viewMode === "lobby" && vp.z < 4.0;
+      resolvedDist = this.collisionSystem.resolveCameraRay(
+        this.controls.target.x,
+        this.controls.target.y,
+        this.controls.target.z,
+        this.unobstructedPos.x,
+        this.unobstructedPos.y,
+        this.unobstructedPos.z,
+        this.resolvedPos,
+        0.34,
+        0.45,
+        keepInsideLobby,
+      );
+    } else {
+      this.resolvedPos.copy(this.unobstructedPos);
+    }
+
+    // Immediate pull-in on obstruction (zero wall clipping), smooth restore when clear
+    if (resolvedDist <= this.currentActualRadius) {
+      this.currentActualRadius = resolvedDist;
+    } else {
+      const outAlpha = reducedMotion ? 1 : 1 - Math.exp(-6.5 * dt);
+      this.currentActualRadius +=
+        (resolvedDist - this.currentActualRadius) * outAlpha;
+    }
+
+    this.offsetVec.copy(this.unobstructedPos).sub(this.controls.target);
+    const fullLen = this.offsetVec.length();
+    if (fullLen > 0.001) {
+      this.offsetVec.multiplyScalar(
+        clamp(this.currentActualRadius, 0.45, fullLen) / fullLen,
+      );
+      this.camera.position.copy(this.controls.target).add(this.offsetVec);
+    }
+    if (this.camera.position.y < 0.65) {
+      this.camera.position.y = 0.65;
+    }
+    this.camera.lookAt(this.controls.target);
   }
 
   dispose() {

@@ -1,6 +1,7 @@
 /**
- * Lightweight 2D XZ circle-vs-AABB collision solver supporting shared exterior/cabin
- * bounds, active floor layers ("floor1", "floor5Landing", "upperFloor"), and interlocked doors.
+ * Lightweight 2D XZ circle-vs-AABB collision solver and 3D ray-vs-AABB camera
+ * obstruction solver supporting shared exterior/cabin bounds, active floor layers
+ * ("floor1", "upperLanding", "upperFloor"), and interlocked doors.
  */
 export class HQCollisionSystem {
   constructor(bounds) {
@@ -8,6 +9,9 @@ export class HQCollisionSystem {
     this.staticBoxes = [];
     this.doorBoxes = [];
     this.elevatorDoorBoxes = [];
+    this.cameraBoxes = [];
+    this.doorCameraBoxes = [];
+    this.elevatorDoorCameraBoxes = [];
     this.doorsPassable = false;
     this.elevatorDoorsPassable = false;
     this.activeFloor = 1;
@@ -17,16 +21,29 @@ export class HQCollisionSystem {
     this.staticBoxes.push({ minX, maxX, minZ, maxZ, tag, layer });
   }
 
+  addCameraBox(minX, maxX, minY, maxY, minZ, maxZ, tag = "wall", layer = "shared") {
+    this.cameraBoxes.push({ minX, maxX, minY, maxY, minZ, maxZ, tag, layer });
+  }
+
   clearLayer(layerName) {
     this.staticBoxes = this.staticBoxes.filter((box) => box.layer !== layerName);
+    this.cameraBoxes = this.cameraBoxes.filter((box) => box.layer !== layerName);
   }
 
   addDoorBox(minX, maxX, minZ, maxZ) {
     this.doorBoxes.push({ minX, maxX, minZ, maxZ });
   }
 
+  addDoorCameraBox(minX, maxX, minY, maxY, minZ, maxZ) {
+    this.doorCameraBoxes.push({ minX, maxX, minY, maxY, minZ, maxZ });
+  }
+
   addElevatorDoorBox(minX, maxX, minZ, maxZ) {
     this.elevatorDoorBoxes.push({ minX, maxX, minZ, maxZ });
+  }
+
+  addElevatorDoorCameraBox(minX, maxX, minY, maxY, minZ, maxZ) {
+    this.elevatorDoorCameraBoxes.push({ minX, maxX, minY, maxY, minZ, maxZ });
   }
 
   setDoorsPassable(passable) {
@@ -39,6 +56,15 @@ export class HQCollisionSystem {
 
   setActiveFloor(floorNumber) {
     this.activeFloor = floorNumber;
+  }
+
+  isLayerActive(layer) {
+    return (
+      layer === "shared" ||
+      (layer === "floor1" && this.activeFloor === 1) ||
+      (layer === "upperLanding" && this.activeFloor === 5) ||
+      (layer === "upperFloor" && this.activeFloor > 1 && this.activeFloor !== 5)
+    );
   }
 
   resolve(targetX, targetZ, radius = this.bounds.radius) {
@@ -54,12 +80,7 @@ export class HQCollisionSystem {
     const activeBoxes = [];
     for (let i = 0; i < this.staticBoxes.length; i++) {
       const box = this.staticBoxes[i];
-      if (
-        box.layer === "shared" ||
-        (box.layer === "floor1" && this.activeFloor === 1) ||
-        (box.layer === "upperLanding" && this.activeFloor === 5) ||
-        (box.layer === "upperFloor" && this.activeFloor > 1 && this.activeFloor !== 5)
-      ) {
+      if (this.isLayerActive(box.layer)) {
         activeBoxes.push(box);
       }
     }
@@ -104,5 +125,163 @@ export class HQCollisionSystem {
     }
 
     return { x, z };
+  }
+
+  /**
+   * Intersects a ray segment from target -> desiredCam against an AABB expanded by pad.
+   * Returns normalized t in [0, 1] or > 1 if no hit. Zero allocations.
+   */
+  intersectSegmentAABB(ox, oy, oz, dx, dy, dz, box, pad, rayLen) {
+    const invX = Math.abs(dx) > 1e-6 ? 1 / dx : null;
+    const invY = Math.abs(dy) > 1e-6 ? 1 / dy : null;
+    const invZ = Math.abs(dz) > 1e-6 ? 1 / dz : null;
+
+    let tMin = 0;
+    let tMax = 1;
+
+    const minX = box.minX - pad;
+    const maxX = box.maxX + pad;
+    if (invX === null) {
+      if (ox < minX || ox > maxX) return 2;
+    } else {
+      let t1 = (minX - ox) * invX;
+      let t2 = (maxX - ox) * invX;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      if (t1 > tMin) tMin = t1;
+      if (t2 < tMax) tMax = t2;
+      if (tMin > tMax) return 2;
+    }
+
+    const minY = box.minY - pad;
+    const maxY = box.maxY + pad;
+    if (invY === null) {
+      if (oy < minY || oy > maxY) return 2;
+    } else {
+      let t1 = (minY - oy) * invY;
+      let t2 = (maxY - oy) * invY;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      if (t1 > tMin) tMin = t1;
+      if (t2 < tMax) tMax = t2;
+      if (tMin > tMax) return 2;
+    }
+
+    const minZ = box.minZ - pad;
+    const maxZ = box.maxZ + pad;
+    if (invZ === null) {
+      if (oz < minZ || oz > maxZ) return 2;
+    } else {
+      let t1 = (minZ - oz) * invZ;
+      let t2 = (maxZ - oz) * invZ;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      if (t1 > tMin) tMin = t1;
+      if (t2 < tMax) tMax = t2;
+      if (tMin > tMax) return 2;
+    }
+
+    if (tMin > 0.0001) {
+      return tMin;
+    }
+
+    // Ray origin is within padded margin: test against unpadded core so standing near a wall still blocks penetration
+    if (pad > 0.05) {
+      const coreHit = this.intersectSegmentAABB(ox, oy, oz, dx, dy, dz, box, 0.03, rayLen);
+      if (coreHit <= 1) {
+        const padT = pad / Math.max(rayLen, 0.001);
+        return Math.max(0.02, coreHit - padT);
+      }
+    }
+
+    return 2;
+  }
+
+  /**
+   * Resolves a sphere-swept camera ray from look target toward desired camera position
+   * so the camera pulls forward smoothly without clipping through walls, ceilings, or desks.
+   */
+  resolveCameraRay(
+    targetX,
+    targetY,
+    targetZ,
+    camX,
+    camY,
+    camZ,
+    outPos,
+    padding = 0.34,
+    minDist = 0.85,
+    keepInsideLobby = false,
+  ) {
+    const dx = camX - targetX;
+    const dy = camY - targetY;
+    const dz = camZ - targetZ;
+    const rayLen = Math.hypot(dx, dy, dz);
+
+    if (rayLen < 0.001) {
+      outPos.set(camX, camY, camZ);
+      return 0;
+    }
+
+    let bestT = 1;
+
+    for (let i = 0; i < this.cameraBoxes.length; i++) {
+      const box = this.cameraBoxes[i];
+      if (!this.isLayerActive(box.layer)) continue;
+      const t = this.intersectSegmentAABB(targetX, targetY, targetZ, dx, dy, dz, box, padding, rayLen);
+      if (t < bestT) bestT = t;
+    }
+
+    if (!this.doorsPassable || keepInsideLobby) {
+      for (let i = 0; i < this.doorCameraBoxes.length; i++) {
+        const t = this.intersectSegmentAABB(
+          targetX,
+          targetY,
+          targetZ,
+          dx,
+          dy,
+          dz,
+          this.doorCameraBoxes[i],
+          padding,
+          rayLen,
+        );
+        if (t < bestT) bestT = t;
+      }
+    }
+
+    if (!this.elevatorDoorsPassable) {
+      for (let i = 0; i < this.elevatorDoorCameraBoxes.length; i++) {
+        const t = this.intersectSegmentAABB(
+          targetX,
+          targetY,
+          targetZ,
+          dx,
+          dy,
+          dz,
+          this.elevatorDoorCameraBoxes[i],
+          padding,
+          rayLen,
+        );
+        if (t < bestT) bestT = t;
+      }
+    }
+
+    const clampedDist = Math.max(Math.min(minDist, rayLen), rayLen * bestT);
+    const scale = clampedDist / rayLen;
+    outPos.set(
+      targetX + dx * scale,
+      Math.max(0.65, targetY + dy * scale),
+      targetZ + dz * scale,
+    );
+    return clampedDist;
   }
 }

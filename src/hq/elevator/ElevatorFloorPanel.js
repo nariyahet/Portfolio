@@ -382,6 +382,28 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     collisionSystem.addBox(1.28, 6.6, -0.4, 0.35, "upper-rail-south-right", "upperLanding");
     collisionSystem.addBox(-2.2, 2.2, 0.55, 1.35, "floor5-portal-backstop", "upperLanding");
     collisionSystem.addBox(2.9, 5.5, -4.1, -3.1, "upper-bench", "upperLanding");
+
+    // 3D Camera Occluders for Elevator Portal, Cabin, and Floor 5 Landing
+    collisionSystem.addCameraBox(-6.5, -1.22, 0, 4.05, portalZ - 0.38, portalZ + 0.18, "cam-elev-wall-l", "shared");
+    collisionSystem.addCameraBox(1.22, 6.5, 0, 4.05, portalZ - 0.38, portalZ + 0.18, "cam-elev-wall-r", "shared");
+    collisionSystem.addCameraBox(-1.4, 1.4, 2.66, 4.05, portalZ - 0.38, portalZ + 0.18, "cam-elev-header", "shared");
+    collisionSystem.addElevatorDoorCameraBox(-1.25, 1.25, 0, 2.68, portalZ - 0.2, portalZ + 0.2);
+
+    collisionSystem.addCameraBox(-1.8, -1.45, 0, 3.0, -9.2, portalZ, "cam-cabin-wall-l", "shared");
+    collisionSystem.addCameraBox(1.45, 1.8, 0, 3.0, -9.2, portalZ, "cam-cabin-wall-r", "shared");
+    collisionSystem.addCameraBox(-1.8, 1.8, 0, 3.0, -9.5, -8.98, "cam-cabin-rear", "shared");
+    collisionSystem.addCameraBox(-1.8, 1.8, 2.78, 3.1, -9.3, portalZ, "cam-cabin-ceil", "shared");
+
+    collisionSystem.addCameraBox(-6.6, 6.6, 3.9, 4.25, -6.8, 1.4, "cam-fl5-ceiling", "upperLanding");
+    collisionSystem.addCameraBox(-6.6, -6.15, 0, 4.1, -6.7, 0.2, "cam-fl5-wall-l", "upperLanding");
+    collisionSystem.addCameraBox(6.15, 6.6, 0, 4.1, -6.7, 0.2, "cam-fl5-wall-r", "upperLanding");
+    collisionSystem.addCameraBox(-6.6, -1.28, 0, 3.45, -0.32, 0.05, "cam-fl5-south-l", "upperLanding");
+    collisionSystem.addCameraBox(1.28, 6.6, 0, 3.45, -0.32, 0.05, "cam-fl5-south-r", "upperLanding");
+    collisionSystem.addCameraBox(-1.35, 1.35, 0, 2.8, -0.25, -0.05, "cam-fl5-doors", "upperLanding");
+    collisionSystem.addCameraBox(-1.45, 1.45, 2.75, 4.1, -0.32, 0.05, "cam-fl5-door-header", "upperLanding");
+    collisionSystem.addCameraBox(-2.15, -1.8, 0, 4.1, -0.2, 1.35, "cam-fl5-vest-l", "upperLanding");
+    collisionSystem.addCameraBox(1.8, 2.15, 0, 4.1, -0.2, 1.35, "cam-fl5-vest-r", "upperLanding");
+    collisionSystem.addCameraBox(-2.2, 2.2, 0, 4.1, 1.1, 1.45, "cam-fl5-vest-back", "upperLanding");
   }
 
   return {

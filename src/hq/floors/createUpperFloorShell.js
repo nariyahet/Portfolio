@@ -55,6 +55,18 @@ export function createUpperFloorShell(scene, ctx, quality, collisionSystem, floo
         colliderTag,
         "upperFloor",
       );
+      if (parent === group && (h >= 1.1 || y + h / 2 >= 1.3)) {
+        collisionSystem.addCameraBox(
+          x - w / 2,
+          x + w / 2,
+          Math.max(0, y - h / 2),
+          y + h / 2,
+          z - d / 2,
+          z + d / 2,
+          `cam-${colliderTag}`,
+          "upperFloor",
+        );
+      }
     }
     return mesh;
   };
@@ -268,6 +280,9 @@ export function createUpperFloorShell(scene, ctx, quality, collisionSystem, floo
 
   // Perimeter Boundary Collider Fallback guards
   addCollider(-10.5, 10.5, 5.42, 6.1, "south-facade-wall");
+  // Upper-floor ceiling and full-height south glass facade camera occluders
+  collisionSystem?.addCameraBox(-10.5, 10.5, 3.9, 4.25, -6.8, 6.0, "cam-upper-ceiling", "upperFloor");
+  collisionSystem?.addCameraBox(-10.5, 10.5, 0, 4.1, 5.52, 5.88, "cam-upper-south-glass", "upperFloor");
 
   // Optional Subtle Exterior City Skyline View beyond South panoramic glass
   const addSkylineView = ({ extraDense = false } = {}) => {
