@@ -2,17 +2,56 @@ import * as THREE from "three";
 import { HQ_CONFIG } from "../config/hqConfig";
 
 /**
- * Builds the 10-Floor Titanium Graphite Corporate Headquarters Exterior,
- * plaza, boulevard, canopy, animated entrance glass doors, HETNARIYA.DEV branding,
- * landscaping, and collision boxes (zero Phase 2/3/4 interior furniture yet).
+ * Generates subtle large-format granite/travertine architectural plaza paver texture
+ * cleanly in memory without external assets.
+ */
+function createPlazaTileTexture(track, bgHex, altHex, groutHex, repeatX, repeatY) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  ctx.fillStyle = bgHex;
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.fillStyle = altHex;
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillRect(128, 128, 128, 128);
+
+  ctx.strokeStyle = groutHex;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(0, 0, 128, 128);
+  ctx.strokeRect(128, 0, 128, 128);
+  ctx.strokeRect(0, 128, 128, 128);
+  ctx.strokeRect(128, 128, 128, 128);
+
+  const tex = track(new THREE.CanvasTexture(canvas));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Builds the photorealistic 10-Floor Modern Blue-Grey Glass Corporate Headquarters,
+ * layered reflective curtain wall, brushed aluminum mullions, rooftop architectural crown,
+ * transparent ground-floor glass atrium showing Floor 1 reception, illuminated canopy,
+ * animated sliding doors, architectural plaza, landscaping, and solid collision boxes.
  */
 export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   const { mats, track, createSignTexture } = ctx;
   const dummy = new THREE.Object3D();
   const interactiveMeshes = [];
-  // Grouped separately so Floors 2–10 can hide the outer shell & plaza foliage cleanly
+  const isHighOrMedium = quality.tier !== "low";
+
+  // Grouped cleanly so Floors 2–10 hide the exterior tower & plaza overdraw
   const exteriorGroup = new THREE.Group();
   scene.add(exteriorGroup);
+
+  const unitBoxGeo = track(new THREE.BoxGeometry(1, 1, 1));
 
   const addStaticBox = (
     w,
@@ -26,31 +65,156 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     receive = true,
     targetParent = exteriorGroup,
   ) => {
-    const mesh = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), mat);
+    const mesh = new THREE.Mesh(unitBoxGeo, mat);
+    mesh.scale.set(w, h, d);
     mesh.position.set(x, y, z);
-    mesh.castShadow = quality.shadows && cast;
-    mesh.receiveShadow = quality.shadows && receive;
+    mesh.castShadow = Boolean(quality.shadows && cast);
+    mesh.receiveShadow = Boolean(quality.shadows && receive);
     targetParent.add(mesh);
     return mesh;
   };
 
   // ========================
-  // 1. URBAN BOULEVARD, PAVEMENT & ENTRANCE PLAZA
+  // 0. ARCHITECTURAL PBR CURTAIN-WALL & PLAZA MATERIALS
   // ========================
-  addStaticBox(160, 0.2, 150, 0, -0.14, 4, mats.asphalt, false, true, exteriorGroup);
-  // Concrete architectural podium terrace around HQ
-  addStaticBox(52, 0.14, 48, 0, 0.01, 6, mats.sidewalk, false, true, exteriorGroup);
-  // Polished Ice Silver central approach runway leading into entrance
-  addStaticBox(8.6, 0.06, 20.5, 0, 0.06, 15.8, mats.walkwayTile, false, true, exteriorGroup);
+  const plazaTex = createPlazaTileTexture(
+    track,
+    "#bcc4cd",
+    "#b3bcc6",
+    "#97a2ae",
+    14,
+    13,
+  );
+  const walkwayTex = createPlazaTileTexture(
+    track,
+    "#e1e6eb",
+    "#d8dfe6",
+    "#b4bec9",
+    3,
+    8,
+  );
+
+  const plazaPavingMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: plazaTex,
+      roughness: 0.68,
+      metalness: 0.08,
+    }),
+  );
+
+  const runwayStoneMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: walkwayTex,
+      roughness: 0.44,
+      metalness: 0.14,
+    }),
+  );
+
+  const brushedAluminumMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0x99a6b3,
+      roughness: 0.24,
+      metalness: 0.82,
+      envMapIntensity: isHighOrMedium ? 1.35 : 0.75,
+    }),
+  );
+
+  const slateSpandrelMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0x394756,
+      roughness: 0.34,
+      metalness: 0.64,
+      envMapIntensity: isHighOrMedium ? 1.15 : 0.7,
+    }),
+  );
+
+  const darkCoreMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0x162231,
+      roughness: 0.72,
+      metalness: 0.18,
+    }),
+  );
+
+  const interiorSoffitMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0x7b9fbe,
+      emissive: 0x5c83a8,
+      emissiveIntensity: 0.5,
+      roughness: 0.4,
+      metalness: 0.1,
+    }),
+  );
+
+  const createReflectiveGlassMat = (hex) => {
+    if (isHighOrMedium) {
+      return track(
+        new THREE.MeshPhysicalMaterial({
+          color: hex,
+          roughness: 0.06,
+          metalness: 0.16,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.05,
+          reflectivity: 0.96,
+          envMapIntensity: 1.85,
+        }),
+      );
+    }
+    return track(
+      new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: 0.14,
+        metalness: 0.52,
+      }),
+    );
+  };
+
+  // Three subtle reflection/tint variations across adjacent curtain-wall bays
+  const glassPaneMats = [
+    createReflectiveGlassMat(0x52789d),
+    createReflectiveGlassMat(0x45698d),
+    createReflectiveGlassMat(0x6389ad),
+  ];
+
+  const lobbyClearGlassMat = isHighOrMedium
+    ? track(
+        new THREE.MeshPhysicalMaterial({
+          color: 0xd3e4f2,
+          roughness: 0.05,
+          metalness: 0.08,
+          clearcoat: 0.9,
+          clearcoatRoughness: 0.05,
+          reflectivity: 0.9,
+          envMapIntensity: 1.5,
+          transparent: true,
+          opacity: 0.24,
+        }),
+      )
+    : mats.glass;
+
+  // ========================
+  // 1. URBAN BOULEVARD, GRANITE PODIUM & ENTRANCE PLAZA
+  // ========================
+  addStaticBox(180, 0.2, 160, 0, -0.14, 4, mats.asphalt, false, true);
+  // Subtle multi-tone architectural granite courtyard terrace
+  addStaticBox(56, 0.14, 50, 0, 0.01, 7, plazaPavingMat, false, true);
+  addStaticBox(56.4, 0.08, 0.45, 0, 0.04, 32.1, brushedAluminumMat, false, true);
+  // Polished Ice Silver central approach promenade leading straight to glass doors
+  addStaticBox(8.6, 0.06, 20.5, 0, 0.065, 15.8, runwayStoneMat, false, true);
+  // Flanking anodized Titanium promenade borders
+  addStaticBox(0.22, 0.075, 20.6, -4.4, 0.065, 15.8, brushedAluminumMat, false, true);
+  addStaticBox(0.22, 0.075, 20.6, 4.4, 0.065, 15.8, brushedAluminumMat, false, true);
 
   // Foreground multi-lane street + crosswalk
-  addStaticBox(120, 0.06, 9.6, 0, 0.01, 31.2, mats.asphalt, false, true, exteriorGroup);
-  addStaticBox(120, 0.08, 0.25, 0, 0.02, 26.4, mats.sidewalk, false, false, exteriorGroup);
+  addStaticBox(140, 0.06, 9.6, 0, 0.01, 31.4, mats.asphalt, false, true);
+  addStaticBox(140, 0.08, 0.28, 0, 0.02, 26.6, mats.sidewalk, false, false);
 
   const laneDashGeo = track(new THREE.PlaneGeometry(3.2, 0.18));
-  const laneDashes = new THREE.InstancedMesh(laneDashGeo, mats.roadLine, 12);
-  for (let i = 0; i < 12; i++) {
-    dummy.position.set(-44 + i * 8, 0.05, 31.2);
+  const laneDashes = new THREE.InstancedMesh(laneDashGeo, mats.roadLine, 14);
+  for (let i = 0; i < 14; i++) {
+    dummy.position.set(-52 + i * 8, 0.05, 31.4);
     dummy.rotation.set(-Math.PI / 2, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
@@ -62,7 +226,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   const stripeGeo = track(new THREE.PlaneGeometry(0.68, 5.4));
   const crosswalk = new THREE.InstancedMesh(stripeGeo, mats.roadLine, 7);
   for (let i = 0; i < 7; i++) {
-    dummy.position.set(-3.6 + i * 1.2, 0.05, 31.2);
+    dummy.position.set(-3.6 + i * 1.2, 0.05, 31.4);
     dummy.rotation.set(-Math.PI / 2, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
@@ -72,84 +236,133 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   exteriorGroup.add(crosswalk);
 
   // ========================
-  // 2. 10-FLOOR TITANIUM GRAPHITE SKYSCRAPER FACADE
+  // 2. GROUND FLOOR TRANSPARENT GLASS ATRIUM (Lobby Visible Through Glass)
   // ========================
-  const W = HQ_CONFIG.buildingWidth; // 22
-  const D = HQ_CONFIG.buildingDepth; // 16
-  const cz = HQ_CONFIG.buildingCenterZ; // -2 (front at z = +6, rear at z = -10)
+  const W = HQ_CONFIG.buildingWidth; // 22 (x in [-11, +11])
+  const D = HQ_CONFIG.buildingDepth; // 16 (z in [-10, +6])
+  const cz = HQ_CONFIG.buildingCenterZ; // -2
   const floor1H = HQ_CONFIG.groundFloorHeight; // 4.4
   const upperH = HQ_CONFIG.upperFloorHeight; // 3.2
   const totalUpper = HQ_CONFIG.totalFloors - 1; // 9 upper floors (Floors 2..10)
   const upperSpanH = totalUpper * upperH; // 28.8
   const roofBaseY = floor1H + upperSpanH; // 33.2
 
-  // Ground-floor outer Graphite masonry flank walls + recessed glass atrium
-  // Left & Right front bays leave central doorway opening x in [-2.2, 2.2]
-  addStaticBox(8.6, floor1H, 0.5, -6.7, floor1H / 2, 6, mats.graphite);
-  addStaticBox(8.6, floor1H, 0.5, 6.7, floor1H / 2, 6, mats.graphite);
-  // Glass display bays embedded in Ground Floor wings
-  addStaticBox(7.2, 3.1, 0.62, -6.7, 2.15, 6, mats.glass, false, false);
-  addStaticBox(7.2, 3.1, 0.62, 6.7, 2.15, 6, mats.glass, false, false);
-  // Entrance lintel header above glass doors (door height 3.2m, header 3.2..4.4)
-  addStaticBox(4.8, 1.2, 0.56, 0, 3.8, 6, mats.graphite);
-  addStaticBox(4.9, 0.14, 0.64, 0, 3.22, 6, mats.titanium);
+  // Ground side & rear structural enclosure housing Floor 1 Grand Reception
+  addStaticBox(0.5, floor1H, D, -W / 2 + 0.25, floor1H / 2, cz, slateSpandrelMat);
+  addStaticBox(0.5, floor1H, D, W / 2 - 0.25, floor1H / 2, cz, slateSpandrelMat);
+  addStaticBox(W, floor1H, 0.5, 0, floor1H / 2, cz - D / 2 + 0.25, slateSpandrelMat);
 
-  // Ground floor side & rear walls (housing the full 22m x 16m Grand Reception Lobby)
-  addStaticBox(0.55, floor1H, D, -W / 2 + 0.27, floor1H / 2, cz, mats.graphite);
-  addStaticBox(0.55, floor1H, D, W / 2 - 0.27, floor1H / 2, cz, mats.graphite);
-  addStaticBox(W, floor1H, 0.55, 0, floor1H / 2, cz - D / 2 + 0.27, mats.graphite);
+  // Left & Right Transparent Front Atrium Glazing Wings (x in [-10.65, -2.35] & [2.35, 10.65])
+  // Allows visitors outside to see directly into the illuminated marble reception lobby
+  [-6.5, 6.5].forEach((wingX) => {
+    addStaticBox(8.3, 0.34, 0.36, wingX, 0.21, 6.0, slateSpandrelMat);
+    addStaticBox(8.3, 0.16, 0.38, wingX, 4.24, 6.0, brushedAluminumMat);
+    addStaticBox(8.2, 3.84, 0.08, wingX, 2.28, 6.0, lobbyClearGlassMat, false, false);
+    // Crisp horizontal transom & metallic mullions per ground wing
+    addStaticBox(8.25, 0.08, 0.18, wingX, 3.24, 6.0, brushedAluminumMat);
+  });
 
-  // Upper 9 Floors (Floors 2..10): Architectural core + tinted curtain-wall shell
-  const coreMat = track(
-    new THREE.MeshStandardMaterial({
-      color: 0x3b444f,
-      roughness: 0.45,
-      metalness: 0.35,
-      emissive: 0x5c6875,
-      emissiveIntensity: 0.28,
-    }),
-  );
-  addStaticBox(W - 0.8, upperSpanH, D - 0.8, 0, floor1H + upperSpanH / 2, cz, coreMat, true, false);
+  // Entrance Glass Transom Header above Dual Sliding Doors (door height 3.2m, transom 3.24..4.4m)
+  addStaticBox(4.7, 0.16, 0.42, 0, 3.24, 6.0, brushedAluminumMat);
+  addStaticBox(4.6, 0.92, 0.08, 0, 3.74, 6.0, lobbyClearGlassMat, false, false);
+  addStaticBox(4.8, 0.22, 0.44, 0, 4.29, 6.0, brushedAluminumMat);
 
-  // Continuous tinted glass curtain-wall shell wrapping Floors 2..10
-  const curtainGlassMat = track(
-    new THREE.MeshStandardMaterial({
-      color: 0x9aa9b8,
-      roughness: 0.14,
-      metalness: 0.62,
-      transparent: true,
-      opacity: 0.46,
-    }),
-  );
-  addStaticBox(
-    W - 0.16,
-    upperSpanH - 0.1,
-    D - 0.16,
-    0,
-    floor1H + upperSpanH / 2,
-    cz,
-    curtainGlassMat,
-    false,
-    false,
-  );
+  // Tall Anodized Aluminum Ground Podium Structural Piers
+  [-10.85, -8.0, -5.2, -2.35, 2.35, 5.2, 8.0, 10.85].forEach((px) => {
+    addStaticBox(0.32, floor1H + 0.1, 0.46, px, floor1H / 2, 6.04, brushedAluminumMat);
+  });
 
-  // Distinct Per-Floor Spandrel Trims + Floor Slab Strips (Clearly shows 10 separate floors!)
-  const spandrelGeo = track(new THREE.BoxGeometry(W + 0.36, 0.42, D + 0.36));
-  const accentStripGeo = track(new THREE.BoxGeometry(W + 0.42, 0.12, D + 0.42));
-  const slabCount = HQ_CONFIG.totalFloors; // levels 1..10 tops
-  const spandrels = new THREE.InstancedMesh(spandrelGeo, mats.graphite, slabCount);
-  const accentStrips = new THREE.InstancedMesh(accentStripGeo, mats.titanium, slabCount);
+  // ========================
+  // 3. LAYERED BLUE-GREY REFLECTIVE GLASS CURTAIN WALL (Floors 2..10)
+  // ========================
+  // Inner architectural structural core (recessed behind curtain glass for depth)
+  addStaticBox(W - 0.9, upperSpanH, D - 0.9, 0, floor1H + upperSpanH / 2, cz, darkCoreMat, true, false);
+
+  // Subtle recessed office ceiling light bands behind front & flank bays (instanced)
+  const bayX = [-9.35, -6.68, -4.01, -1.34, 1.34, 4.01, 6.68, 9.35];
+  const bayZ = [-8.65, -5.99, -3.33, -0.67, 1.99, 4.65];
+
+  const soffitGeo = track(new THREE.BoxGeometry(2.15, 0.16, 0.06));
+  const soffitTransforms = [];
+  for (let f = 0; f < totalUpper; f++) {
+    const ceilingY = floor1H + f * upperH + 2.45;
+    bayX.forEach((bx, bi) => {
+      if ((f + bi) % 2 === 0) {
+        soffitTransforms.push({ x: bx, y: ceilingY, z: 5.62, ry: 0 });
+      }
+      if ((f + bi) % 3 === 0) {
+        soffitTransforms.push({ x: bx, y: ceilingY, z: -9.62, ry: 0 });
+      }
+    });
+    bayZ.forEach((bz, bi) => {
+      if ((f + bi) % 2 === 1) {
+        soffitTransforms.push({ x: -10.62, y: ceilingY, z: bz, ry: Math.PI / 2 });
+        soffitTransforms.push({ x: 10.62, y: ceilingY, z: bz, ry: Math.PI / 2 });
+      }
+    });
+  }
+  const soffits = new THREE.InstancedMesh(soffitGeo, interiorSoffitMat, soffitTransforms.length);
+  soffitTransforms.forEach(({ x, y, z, ry }, idx) => {
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(0, ry, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    soffits.setMatrixAt(idx, dummy.matrix);
+  });
+  soffits.instanceMatrix.needsUpdate = true;
+  exteriorGroup.add(soffits);
+
+  // Individually framed Reflective Blue-Grey Vision Glass Panes (3 subtle tone variations)
+  const paneGeo = track(new THREE.BoxGeometry(2.42, 2.52, 0.09));
+  const bucketTransforms = [[], [], []];
+
+  for (let f = 0; f < totalUpper; f++) {
+    const paneY = floor1H + f * upperH + 1.56;
+    bayX.forEach((bx, colIdx) => {
+      const matBucketFront = (f * 5 + colIdx * 2) % 3;
+      bucketTransforms[matBucketFront].push({ x: bx, y: paneY, z: 5.92, ry: 0 });
+      const matBucketRear = (f * 3 + colIdx * 4 + 1) % 3;
+      bucketTransforms[matBucketRear].push({ x: bx, y: paneY, z: -9.92, ry: 0 });
+    });
+    bayZ.forEach((bz, colIdx) => {
+      const matBucketLeft = (f * 7 + colIdx) % 3;
+      bucketTransforms[matBucketLeft].push({ x: -10.92, y: paneY, z: bz, ry: Math.PI / 2 });
+      const matBucketRight = (f * 2 + colIdx * 5 + 2) % 3;
+      bucketTransforms[matBucketRight].push({ x: 10.92, y: paneY, z: bz, ry: Math.PI / 2 });
+    });
+  }
+
+  bucketTransforms.forEach((items, idx) => {
+    if (items.length === 0) return;
+    const panesMesh = new THREE.InstancedMesh(paneGeo, glassPaneMats[idx], items.length);
+    items.forEach(({ x, y, z, ry }, itemIdx) => {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, ry, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      panesMesh.setMatrixAt(itemIdx, dummy.matrix);
+    });
+    panesMesh.instanceMatrix.needsUpdate = true;
+    exteriorGroup.add(panesMesh);
+  });
+
+  // Floor-to-Floor Horizontal Architectural Spandrel Slabs + Brushed Aluminum Shadow-Gap Reveals
+  const spandrelGeo = track(new THREE.BoxGeometry(W + 0.24, 0.52, D + 0.24));
+  const accentStripGeo = track(new THREE.BoxGeometry(W + 0.36, 0.12, D + 0.36));
+  const slabCount = HQ_CONFIG.totalFloors; // Levels 1..10 horizontal divisions
+  const spandrels = new THREE.InstancedMesh(spandrelGeo, slateSpandrelMat, slabCount);
+  const accentStrips = new THREE.InstancedMesh(accentStripGeo, brushedAluminumMat, slabCount);
   spandrels.castShadow = quality.shadows;
 
   for (let f = 0; f < slabCount; f++) {
     const levelY = floor1H + f * upperH;
-    dummy.position.set(0, levelY, cz);
+    dummy.position.set(0, levelY + 0.04, cz);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     spandrels.setMatrixAt(f, dummy.matrix);
 
-    dummy.position.set(0, levelY + 0.24, cz);
+    dummy.position.set(0, levelY + 0.32, cz);
     dummy.updateMatrix();
     accentStrips.setMatrixAt(f, dummy.matrix);
   }
@@ -157,103 +370,156 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   accentStrips.instanceMatrix.needsUpdate = true;
   exteriorGroup.add(spandrels, accentStrips);
 
-  // Vertical Architectural Columns climbing all 10 floors (front, rear & flanks via InstancedMesh)
-  const colPositions = [
-    [-10.9, 6.08],
-    [-6.7, 6.08],
-    [-2.55, 6.08],
-    [2.55, 6.08],
-    [6.7, 6.08],
-    [10.9, 6.08],
-    [-10.9, -10.08],
-    [-3.6, -10.08],
-    [3.6, -10.08],
-    [10.9, -10.08],
-    [-11.08, -2.0],
-    [-11.08, 2.0],
-    [11.08, -2.0],
-    [11.08, 2.0],
-  ];
-  const colHeight = roofBaseY + 0.6;
-  const colGeo = track(new THREE.BoxGeometry(0.48, colHeight, 0.48));
-  const columns = new THREE.InstancedMesh(colGeo, mats.iceSilver, colPositions.length);
-  columns.castShadow = quality.shadows;
-  colPositions.forEach(([cxPos, czPos], idx) => {
-    dummy.position.set(cxPos, colHeight / 2, czPos);
-    dummy.rotation.set(0, 0, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    columns.setMatrixAt(idx, dummy.matrix);
-  });
-  columns.instanceMatrix.needsUpdate = true;
-  exteriorGroup.add(columns);
-
-  // Thin Vertical Window Mullions across curtain-wall upper facade (High/Medium)
-  if (quality.tier !== "low") {
-    const mullionGeo = track(new THREE.BoxGeometry(0.1, upperSpanH, 0.14));
-    const mullionCoords = [];
-    for (let mx = -9.2; mx <= 9.2; mx += 2.3) {
-      if (Math.abs(mx + 6.7) > 0.4 && Math.abs(mx - 6.7) > 0.4 && Math.abs(Math.abs(mx) - 2.55) > 0.4) {
-        mullionCoords.push([mx, floor1H + upperSpanH / 2, 6.02]);
-        mullionCoords.push([mx, floor1H + upperSpanH / 2, -10.02]);
-      }
-    }
-    const mullions = new THREE.InstancedMesh(mullionGeo, mats.graphite, mullionCoords.length);
-    mullionCoords.forEach(([mx, my, mz], idx) => {
-      dummy.position.set(mx, my, mz);
+  // Horizontal Transom Divider Bars across upper glass bays (High & Medium)
+  if (isHighOrMedium) {
+    const frontTransomGeo = track(new THREE.BoxGeometry(W + 0.14, 0.075, D + 0.14));
+    const transoms = new THREE.InstancedMesh(frontTransomGeo, brushedAluminumMat, totalUpper);
+    for (let f = 0; f < totalUpper; f++) {
+      dummy.position.set(0, floor1H + f * upperH + 2.28, cz);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      mullions.setMatrixAt(idx, dummy.matrix);
-    });
-    mullions.instanceMatrix.needsUpdate = true;
-    exteriorGroup.add(mullions);
+      transoms.setMatrixAt(f, dummy.matrix);
+    }
+    transoms.instanceMatrix.needsUpdate = true;
+    exteriorGroup.add(transoms);
   }
 
-  // Rooftop Architectural Crown & Illuminated HETNARIYA.DEV Tower Branding
-  addStaticBox(W + 0.6, 0.9, D + 0.6, 0, roofBaseY + 0.65, cz, mats.graphite);
-  addStaticBox(15.2, 1.85, 10.6, 0, roofBaseY + 1.9, cz - 0.5, mats.graphiteMatte);
-  addStaticBox(15.5, 0.18, 10.9, 0, roofBaseY + 2.86, cz - 0.5, mats.iceSilver);
+  // Proud Vertical Anodized Aluminum Curtain-Wall Fin Mullions + Chamfered Corner Glazing Frames
+  const finPositions = [
+    // Front bays (9 mullions spanning 8 glazed bays symmetrically)
+    ...[-10.95, -8.02, -5.35, -2.68, 0.0, 2.68, 5.35, 8.02, 10.95].map((mx) => ({
+      x: mx,
+      z: 6.08,
+      w: Math.abs(mx) > 10.5 ? 0.36 : 0.2,
+      d: Math.abs(mx) > 10.5 ? 0.38 : 0.32,
+    })),
+    // Rear bays
+    ...[-10.95, -8.02, -5.35, -2.68, 0.0, 2.68, 5.35, 8.02, 10.95].map((mx) => ({
+      x: mx,
+      z: -10.08,
+      w: Math.abs(mx) > 10.5 ? 0.36 : 0.2,
+      d: Math.abs(mx) > 10.5 ? 0.38 : 0.32,
+    })),
+    // Side bays (5 interior mullions each flank between corners)
+    ...[-7.32, -4.66, -2.0, 0.66, 3.32].flatMap((mz) => [
+      { x: -11.08, z: mz, w: 0.32, d: 0.2 },
+      { x: 11.08, z: mz, w: 0.32, d: 0.2 },
+    ]),
+  ];
 
+  const mullionUnitGeo = track(new THREE.BoxGeometry(1, upperSpanH + 0.55, 1));
+  const verticalFins = new THREE.InstancedMesh(
+    mullionUnitGeo,
+    brushedAluminumMat,
+    finPositions.length,
+  );
+  verticalFins.castShadow = quality.shadows;
+  finPositions.forEach(({ x, z, w, d }, idx) => {
+    dummy.position.set(x, floor1H + upperSpanH / 2 + 0.22, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(w, 1, d);
+    dummy.updateMatrix();
+    verticalFins.setMatrixAt(idx, dummy.matrix);
+  });
+  verticalFins.instanceMatrix.needsUpdate = true;
+  exteriorGroup.add(verticalFins);
+
+  // ========================
+  // 4. ROOFTOP ARCHITECTURAL CROWN, PARAPET, MECHANICAL SCREEN & BRANDING
+  // ========================
+  // Stepped architectural roof parapet & bright Ice Silver cornice cap
+  addStaticBox(W + 0.72, 0.78, D + 0.72, 0, roofBaseY + 0.62, cz, slateSpandrelMat);
+  addStaticBox(W + 0.88, 0.16, D + 0.88, 0, roofBaseY + 1.06, cz, brushedAluminumMat);
+
+  // Recessed Mechanical Penthouse Box + Louvered Acoustic Fin Screen
+  addStaticBox(16.6, 1.95, 11.2, 0, roofBaseY + 2.02, cz - 0.5, darkCoreMat);
+  addStaticBox(17.0, 0.18, 11.6, 0, roofBaseY + 3.04, cz - 0.5, brushedAluminumMat);
+  addStaticBox(16.9, 0.12, 11.5, 0, roofBaseY + 1.18, cz - 0.5, brushedAluminumMat);
+
+  if (isHighOrMedium) {
+    const louverGeo = track(new THREE.BoxGeometry(0.14, 1.72, 0.22));
+    const louverCoords = [];
+    for (let lx = -7.8; lx <= 7.8; lx += 0.78) {
+      louverCoords.push([lx, roofBaseY + 2.04, cz - 0.5 + 5.66]);
+      louverCoords.push([lx, roofBaseY + 2.04, cz - 0.5 - 5.66]);
+    }
+    const louvers = new THREE.InstancedMesh(louverGeo, brushedAluminumMat, louverCoords.length);
+    louverCoords.forEach(([lx, ly, lz], idx) => {
+      dummy.position.set(lx, ly, lz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      louvers.setMatrixAt(idx, dummy.matrix);
+    });
+    louvers.instanceMatrix.needsUpdate = true;
+    exteriorGroup.add(louvers);
+  }
+
+  // Rooftop Subtle Ice Silver Architectural Aviation Corner Accents
+  [-W / 2 - 0.15, W / 2 + 0.15].forEach((bx) => {
+    addStaticBox(0.32, 0.18, 0.32, bx, roofBaseY + 1.2, cz + D / 2 + 0.15, mats.ceilingLight, false, false);
+  });
+
+  // Illuminated Crown Monolith Sign Cabinet: HETNARIYA.DEV facing +Z
+  addStaticBox(12.2, 2.38, 0.45, 0, roofBaseY + 2.02, cz - 0.5 + 5.82, slateSpandrelMat);
+  addStaticBox(12.36, 0.14, 0.52, 0, roofBaseY + 3.24, cz - 0.5 + 5.82, brushedAluminumMat);
   const roofSignTex = createSignTexture(
     "HETNARIYA.DEV",
     "CORPORATE HEADQUARTERS",
-    "#30343b",
-    "#dce1e5",
-    "#89939d",
+    "#1d2633",
+    "#eef4fa",
+    "#93a5b8",
   );
   const roofSignMat = track(new THREE.MeshBasicMaterial({ map: roofSignTex }));
-  const roofSign = new THREE.Mesh(track(new THREE.PlaneGeometry(11.6, 2.2)), roofSignMat);
-  roofSign.position.set(0, roofBaseY + 1.85, cz - 0.5 + 5.34);
+  const roofSign = new THREE.Mesh(track(new THREE.PlaneGeometry(11.6, 2.1)), roofSignMat);
+  roofSign.position.set(0, roofBaseY + 2.02, cz - 0.5 + 6.06);
   exteriorGroup.add(roofSign);
 
   // ========================
-  // 3. ARCHITECTURAL ENTRANCE CANOPY, BRANDING & ANIMATED GLASS DOORS
+  // 5. ARCHITECTURAL ENTRANCE CANOPY, BRANDING & ANIMATED GLASS DOORS
   // ========================
-  // Grand cantilevered entrance canopy projecting forward over plaza (z = 6.0 -> 9.4)
-  addStaticBox(9.2, 0.36, 3.6, 0, 3.65, 7.75, mats.graphite);
-  addStaticBox(9.4, 0.1, 3.8, 0, 3.86, 7.75, mats.iceSilver);
-  addStaticBox(5.2, 0.06, 2.2, 0, 3.44, 7.7, mats.ceilingLight, false, false);
-  // Twin Titanium diagonal canopy tie-columns resting cleanly outside doorway clearance
-  addStaticBox(0.32, 3.55, 0.32, -4.1, 1.775, 9.15, mats.titanium);
-  addStaticBox(0.32, 3.55, 0.32, 4.1, 1.775, 9.15, mats.titanium);
+  // Cantilevered Brushed Slate & Ice Silver Glass Entrance Canopy (z = 6.0 -> 9.55)
+  addStaticBox(9.4, 0.34, 3.65, 0, 3.68, 7.75, slateSpandrelMat);
+  addStaticBox(9.6, 0.12, 3.82, 0, 3.88, 7.75, brushedAluminumMat);
+  // Frosted sky-glass canopy inlay panel & bright recessed entrance soffit light
+  addStaticBox(8.4, 0.08, 2.8, 0, 3.92, 7.75, lobbyClearGlassMat, false, false);
+  addStaticBox(5.6, 0.06, 2.2, 0, 3.47, 7.68, mats.ceilingLight, false, false);
 
-  // Canopy front HETNARIYA.DEV Illuminated Entrance Fascia
+  if (isHighOrMedium) {
+    const canopySpot = new THREE.PointLight(0xf3f7fc, 15, 16, 1.5);
+    canopySpot.position.set(0, 3.3, 7.7);
+    exteriorGroup.add(canopySpot);
+  }
+
+  // Twin Brushed Stainless Cylindrical Canopy Columns outside doorway clearance (x = +-4.1, z = 9.15)
+  const canopyColGeo = track(new THREE.CylinderGeometry(0.16, 0.18, 3.55, 14));
+  [-4.1, 4.1].forEach((cxPos) => {
+    const colMesh = new THREE.Mesh(canopyColGeo, brushedAluminumMat);
+    colMesh.position.set(cxPos, 1.775, 9.15);
+    colMesh.castShadow = quality.shadows;
+    colMesh.receiveShadow = quality.shadows;
+    exteriorGroup.add(colMesh);
+    // Clean architectural base collar
+    addStaticBox(0.52, 0.14, 0.52, cxPos, 0.11, 9.15, slateSpandrelMat);
+  });
+
+  // Canopy front HETNARIYA.DEV Illuminated Fascia
   const canopyTex = createSignTexture(
     "HETNARIYA.DEV",
     "MAIN ENTRANCE · 10 FLOORS",
-    "#252930",
-    "#dce1e5",
-    "#89939d",
+    "#1e2733",
+    "#eef4fa",
+    "#93a5b8",
   );
   const canopySignMat = track(new THREE.MeshBasicMaterial({ map: canopyTex }));
   const canopySign = new THREE.Mesh(
     track(new THREE.PlaneGeometry(6.8, 1.1)),
     canopySignMat,
   );
-  canopySign.position.set(0, 4.45, 9.56);
-  // Backing plate for crisp silhouette from oblique angles
-  addStaticBox(7.0, 1.25, 0.18, 0, 4.45, 9.46, mats.graphite);
+  canopySign.position.set(0, 4.46, 9.58);
+  addStaticBox(7.05, 1.26, 0.22, 0, 4.46, 9.46, slateSpandrelMat);
+  addStaticBox(7.15, 0.08, 0.28, 0, 5.1, 9.46, brushedAluminumMat);
   exteriorGroup.add(canopySign);
 
   // Animated Two-Leaf Sliding Entrance Glass Doors (z = 6.0, x in [-2.2, +2.2])
@@ -263,24 +529,27 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
 
     const glassLeaf = new THREE.Mesh(
       track(new THREE.BoxGeometry(2.12, 3.04, 0.08)),
-      mats.glass,
+      lobbyClearGlassMat,
     );
     glassLeaf.position.set(0, 1.54, 0);
+
     const frameTop = new THREE.Mesh(
       track(new THREE.BoxGeometry(2.16, 0.12, 0.12)),
-      mats.titanium,
+      brushedAluminumMat,
     );
     frameTop.position.set(0, 3.02, 0);
+
     const frameBot = new THREE.Mesh(
       track(new THREE.BoxGeometry(2.16, 0.14, 0.12)),
-      mats.graphite,
+      slateSpandrelMat,
     );
     frameBot.position.set(0, 0.07, 0);
+
     const handleBar = new THREE.Mesh(
-      track(new THREE.BoxGeometry(0.07, 0.9, 0.14)),
+      track(new THREE.BoxGeometry(0.065, 0.96, 0.14)),
       mats.iceSilver,
     );
-    handleBar.position.set(initX < 0 ? 0.85 : -0.85, 1.15, 0.04);
+    handleBar.position.set(initX < 0 ? 0.85 : -0.85, 1.15, 0.05);
 
     [glassLeaf, frameTop, frameBot, handleBar].forEach((m) => {
       m.userData = { interactionType: "entrance_door" };
@@ -296,7 +565,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   const rightEntranceDoor = buildDoorLeaf(1.08);
 
   // ========================
-  // 4. EXTERIOR PLANTERS, ARCHITECTURAL TREES & BOLLARD LAMPS (InstancedMesh)
+  // 6. EXTERIOR PLANTERS, SHRUBS, ARCHITECTURAL TREES & BOLLARD LAMPS (InstancedMesh)
   // ========================
   const planterBeds = [
     [-7.6, 8.2],
@@ -305,9 +574,14 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     [7.6, 17.8],
   ];
   const planterBoxGeo = track(new THREE.BoxGeometry(4.4, 0.56, 2.6));
+  const planterRimGeo = track(new THREE.BoxGeometry(4.48, 0.08, 2.68));
   const planterSoilGeo = track(new THREE.BoxGeometry(4.1, 0.58, 2.3));
-  const planters = new THREE.InstancedMesh(planterBoxGeo, mats.graphite, planterBeds.length);
+  const shrubGeo = track(new THREE.DodecahedronGeometry(0.55, 0));
+
+  const planters = new THREE.InstancedMesh(planterBoxGeo, slateSpandrelMat, planterBeds.length);
+  const planterRims = new THREE.InstancedMesh(planterRimGeo, brushedAluminumMat, planterBeds.length);
   const soils = new THREE.InstancedMesh(planterSoilGeo, mats.darkMetal, planterBeds.length);
+  const shrubs = new THREE.InstancedMesh(shrubGeo, mats.foliageDark, planterBeds.length * 3);
   planters.castShadow = quality.shadows;
 
   planterBeds.forEach(([px, pz], idx) => {
@@ -317,13 +591,28 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     dummy.updateMatrix();
     planters.setMatrixAt(idx, dummy.matrix);
 
+    dummy.position.set(px, 0.62, pz);
+    dummy.updateMatrix();
+    planterRims.setMatrixAt(idx, dummy.matrix);
+
     dummy.position.set(px, 0.36, pz);
     dummy.updateMatrix();
     soils.setMatrixAt(idx, dummy.matrix);
+
+    // Three low manicured evergreen shrubs inside each planter bed
+    [-1.15, 0.15, 1.3].forEach((sxOff, sIdx) => {
+      dummy.position.set(px + sxOff, 0.82, pz + (sIdx === 1 ? 0.32 : -0.22));
+      dummy.rotation.set(0, sIdx * 1.2 + idx * 0.5, 0);
+      dummy.scale.set(1.15, 0.72, 0.95);
+      dummy.updateMatrix();
+      shrubs.setMatrixAt(idx * 3 + sIdx, dummy.matrix);
+    });
   });
   planters.instanceMatrix.needsUpdate = true;
+  planterRims.instanceMatrix.needsUpdate = true;
   soils.instanceMatrix.needsUpdate = true;
-  exteriorGroup.add(planters, soils);
+  shrubs.instanceMatrix.needsUpdate = true;
+  exteriorGroup.add(planters, planterRims, soils, shrubs);
 
   const treeCoords = [
     [-16.5, 11.5],
@@ -335,9 +624,9 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     [-8.6, 17.8],
     [8.6, 17.8],
   ];
-  const trunkGeo = track(new THREE.CylinderGeometry(0.2, 0.28, 2.1, 8));
-  const crownMainGeo = track(new THREE.DodecahedronGeometry(1.35, 0));
-  const crownTopGeo = track(new THREE.DodecahedronGeometry(0.95, 0));
+  const trunkGeo = track(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 8));
+  const crownMainGeo = track(new THREE.DodecahedronGeometry(1.38, 1));
+  const crownTopGeo = track(new THREE.DodecahedronGeometry(0.96, 1));
   const trunks = new THREE.InstancedMesh(trunkGeo, mats.trunk, treeCoords.length);
   const crownsMain = new THREE.InstancedMesh(crownMainGeo, mats.foliageDark, treeCoords.length);
   const crownsTop = new THREE.InstancedMesh(crownTopGeo, mats.foliage, treeCoords.length);
@@ -346,17 +635,17 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
 
   treeCoords.forEach(([tx, tz], idx) => {
     const baseY = Math.abs(tx) < 12 ? 0.58 : 0.08;
-    dummy.position.set(tx, baseY + 1.0, tz);
+    dummy.position.set(tx, baseY + 1.05, tz);
     dummy.rotation.set(0, idx * 0.7, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     trunks.setMatrixAt(idx, dummy.matrix);
 
-    dummy.position.set(tx, baseY + 2.55, tz);
+    dummy.position.set(tx, baseY + 2.65, tz);
     dummy.updateMatrix();
     crownsMain.setMatrixAt(idx, dummy.matrix);
 
-    dummy.position.set(tx + 0.14, baseY + 3.45, tz - 0.1);
+    dummy.position.set(tx + 0.12, baseY + 3.55, tz - 0.1);
     dummy.updateMatrix();
     crownsTop.setMatrixAt(idx, dummy.matrix);
   });
@@ -365,7 +654,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   crownsTop.instanceMatrix.needsUpdate = true;
   exteriorGroup.add(trunks, crownsMain, crownsTop);
 
-  // Avenue Light Bollards along entrance walkway
+  // Sleek Avenue Architectural Light Bollards along entrance runway
   const lampCoords = [
     [-4.6, 12.2],
     [4.6, 12.2],
@@ -374,36 +663,46 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     [-12, 25.5],
     [12, 25.5],
   ];
-  const poleGeo = track(new THREE.BoxGeometry(0.18, 2.5, 0.18));
-  const headGeo = track(new THREE.BoxGeometry(0.45, 0.12, 0.45));
-  const poles = new THREE.InstancedMesh(poleGeo, mats.graphite, lampCoords.length);
-  const heads = new THREE.InstancedMesh(headGeo, mats.lampGlow, lampCoords.length);
+  const poleGeo = track(new THREE.BoxGeometry(0.18, 2.55, 0.18));
+  const headGeo = track(new THREE.BoxGeometry(0.48, 0.12, 0.48));
+  const lensGeo = track(new THREE.BoxGeometry(0.36, 0.06, 0.36));
+  const poles = new THREE.InstancedMesh(poleGeo, slateSpandrelMat, lampCoords.length);
+  const heads = new THREE.InstancedMesh(headGeo, brushedAluminumMat, lampCoords.length);
+  const lenses = new THREE.InstancedMesh(lensGeo, mats.lampGlow, lampCoords.length);
   lampCoords.forEach(([lx, lz], idx) => {
-    dummy.position.set(lx, 1.32, lz);
+    dummy.position.set(lx, 1.34, lz);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     poles.setMatrixAt(idx, dummy.matrix);
 
-    dummy.position.set(lx, 2.6, lz);
+    dummy.position.set(lx, 2.65, lz);
     dummy.updateMatrix();
     heads.setMatrixAt(idx, dummy.matrix);
+
+    dummy.position.set(lx, 2.57, lz);
+    dummy.updateMatrix();
+    lenses.setMatrixAt(idx, dummy.matrix);
   });
   poles.instanceMatrix.needsUpdate = true;
   heads.instanceMatrix.needsUpdate = true;
-  exteriorGroup.add(poles, heads);
+  lenses.instanceMatrix.needsUpdate = true;
+  exteriorGroup.add(poles, heads, lenses);
 
-  // Subtle surrounding corporate skyline silhouette towers
-  addStaticBox(16, 22, 16, -34, 11, -10, mats.brickBuilding, false, false);
-  addStaticBox(16.4, 0.6, 16.4, -34, 22.3, -10, mats.titanium, false, false);
-  addStaticBox(14, 27, 14, 34, 13.5, -8, mats.brickBuilding, false, false);
-  addStaticBox(14.4, 0.6, 14.4, 34, 27.3, -8, mats.iceSilver, false, false);
+  // Flanking Architectural Context Towers at balanced urban distance (clean skyline depth)
+  addStaticBox(16, 21, 16, -34, 10.5, -12, darkCoreMat, false, false);
+  addStaticBox(15.2, 18.5, 16.08, -34, 10.6, -12, glassPaneMats[1], false, false);
+  addStaticBox(16.5, 0.65, 16.5, -34, 21.3, -12, brushedAluminumMat, false, false);
+
+  addStaticBox(14, 25, 14, 34, 12.5, -10, darkCoreMat, false, false);
+  addStaticBox(13.2, 22.4, 14.08, 34, 12.6, -10, glassPaneMats[0], false, false);
+  addStaticBox(14.5, 0.65, 14.5, 34, 25.3, -10, brushedAluminumMat, false, false);
 
   // ========================
-  // 5. REGISTER SOLID COLLISION BOUNDARIES
+  // 7. REGISTER SOLID COLLISION BOUNDARIES (Preserved Exact Coordinates)
   // ========================
   if (collisionSystem) {
-    // Ground floor left/right front facade walls (leaving x in [-2.2, +2.2] entrance portal)
+    // Ground floor left/right front curtain-wall wings (leaving x in [-2.2, +2.2] entrance portal)
     collisionSystem.addBox(-11.4, -2.2, 5.4, 6.5, "facade-left");
     collisionSystem.addBox(2.2, 11.4, 5.4, 6.5, "facade-right");
     // Canopy front pillars

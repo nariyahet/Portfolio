@@ -95,7 +95,7 @@ export class HQEngine {
 
     this.camera = new THREE.PerspectiveCamera(48, width / height, 0.25, 220);
 
-    const built = createHQScene(this.quality);
+    const built = createHQScene(this.quality, this.renderer);
     this.scene = built.scene;
     this.matCtx = built.matCtx;
     this.exterior = built.exterior;

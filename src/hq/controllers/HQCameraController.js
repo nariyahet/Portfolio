@@ -96,8 +96,8 @@ export class HQCameraController {
       this.applyOverviewPreset(false);
     } else if (mode === "entrance") {
       const vp = this.visitorRoot.position;
-      this.desiredTarget.set(0, 2.2, 6.2);
-      this.desiredPos.set(vp.x + 5.2, 5.2, Math.max(vp.z + 6.5, 13.5));
+      this.desiredTarget.set(0, 2.35, 6.2);
+      this.desiredPos.set(vp.x + 1.6, 4.2, Math.max(vp.z + 6.8, 14.5));
       this.manualPresetBlend = 1;
     } else if (mode === "elevator") {
       this.desiredPos.set(...ELEVATOR_CONFIG.cabinCamera.pos);

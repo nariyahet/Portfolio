@@ -9,12 +9,12 @@ export const HQ_CONFIG = {
   entranceHalfWidth: 2.2,
   visitorSpawn: { x: 0, y: 0.08, z: 20.5, rotY: Math.PI },
   exteriorOverviewCamera: {
-    pos: [25.0, 19.5, 58.0],
-    lookAt: [0, 18.2, 1.5],
+    pos: [0.0, 17.0, 62.0],
+    lookAt: [0.0, 17.0, 0.5],
   },
   mobileOverviewCamera: {
-    pos: [21.0, 20.5, 74.0],
-    lookAt: [0, 17.5, 2.0],
+    pos: [0.0, 18.0, 82.0],
+    lookAt: [0.0, 17.2, 1.5],
   },
   followCameraOffset: {
     distance: 10.5,
