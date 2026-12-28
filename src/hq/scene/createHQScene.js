@@ -8,122 +8,105 @@ import { createVisitorAvatar } from "./createVisitorAvatar";
 import { buildElevatorAssembly } from "../elevator/ElevatorFloorPanel";
 
 /**
- * Generates an architectural daylight-sky, soft cloud & subtle city-horizon
- * PMREM reflection environment so curved blue-grey curtain walls exhibit rich,
- * realistic multi-layered architectural reflections without external HDRIs.
+ * Generates an equirectangular blue-hour dusk sky map (deep indigo zenith,
+ * twilight mauve clouds, and warm sunset horizon band) shared by both the
+ * background sky dome and PMREM glass reflections.
  */
-function createArchitecturalSkyEnvironment(renderer, quality) {
-  if (!renderer || quality?.tier === "low") {
-    return null;
-  }
-
+function createDuskSkyCanvas() {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 256;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  // Sky zenith -> bright overcast silver-blue cloud deck -> pale horizon -> urban horizon
+  // Blue-hour twilight sky gradient -> warm subtle sunset clouds near horizon -> dusk ground bounce
   const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  grad.addColorStop(0.0, "#355575");
-  grad.addColorStop(0.24, "#7ea6ca");
-  grad.addColorStop(0.42, "#d0e3f4");
-  grad.addColorStop(0.49, "#f8fbfe");
-  grad.addColorStop(0.515, "#a9bfd4");
-  grad.addColorStop(0.62, "#2f4154");
-  grad.addColorStop(0.8, "#1b242f");
-  grad.addColorStop(1.0, "#14181e");
+  grad.addColorStop(0.0, "#0b1426");
+  grad.addColorStop(0.18, "#162645");
+  grad.addColorStop(0.32, "#273b5f");
+  grad.addColorStop(0.42, "#46486b");
+  grad.addColorStop(0.465, "#745968");
+  grad.addColorStop(0.492, "#9a7169");
+  grad.addColorStop(0.51, "#5c4c5d");
+  grad.addColorStop(0.58, "#1e293b");
+  grad.addColorStop(0.78, "#121822");
+  grad.addColorStop(1.0, "#0d1117");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Diagonal overcast sky & bright cloud reflection sweep across upper-left curtain glass (IMAGE 2 sheen!)
-  const sweep = ctx.createLinearGradient(25, 14, 440, 128);
-  sweep.addColorStop(0.0, "rgba(255, 255, 255, 0.72)");
-  sweep.addColorStop(0.42, "rgba(226, 241, 253, 0.42)");
-  sweep.addColorStop(1.0, "rgba(120, 165, 205, 0.08)");
-  ctx.fillStyle = sweep;
-  ctx.beginPath();
-  ctx.moveTo(0, 26);
-  ctx.lineTo(410, 118);
-  ctx.lineTo(512, 126);
-  ctx.lineTo(512, 68);
-  ctx.lineTo(210, 8);
-  ctx.closePath();
-  ctx.fill();
+  // Smooth horizontal twilight sunset cloud wisps across the horizon (no boxy geometric mountains)
+  const sunsetSweep = ctx.createLinearGradient(0, 92, 512, 134);
+  sunsetSweep.addColorStop(0.0, "rgba(232, 148, 108, 0.28)");
+  sunsetSweep.addColorStop(0.32, "rgba(182, 128, 144, 0.16)");
+  sunsetSweep.addColorStop(0.65, "rgba(124, 148, 192, 0.12)");
+  sunsetSweep.addColorStop(1.0, "rgba(226, 152, 118, 0.24)");
+  ctx.fillStyle = sunsetSweep;
+  ctx.fillRect(0, 96, 512, 34);
 
-  // Subtle reflected city-block skyline silhouettes along horizon band for realism
-  ctx.fillStyle = "rgba(22, 34, 48, 0.55)";
-  [
-    [30, 108, 42, 26],
-    [82, 100, 36, 34],
-    [138, 112, 50, 22],
-    [225, 104, 44, 30],
-    [290, 114, 58, 20],
-    [368, 98, 46, 36],
-    [434, 110, 48, 24],
-  ].forEach(([rx, ry, rw, rh]) => {
-    ctx.fillRect(rx, ry, rw, rh);
-  });
-
-  // Crisp upper-left key specular skylight
-  const sunGlow = ctx.createRadialGradient(130, 68, 4, 130, 68, 72);
-  sunGlow.addColorStop(0, "rgba(255, 253, 246, 0.95)");
-  sunGlow.addColorStop(0.4, "rgba(218, 236, 252, 0.42)");
-  sunGlow.addColorStop(1, "rgba(218, 236, 252, 0)");
+  // Soft twilight key glint upper-left & subtle horizon mist band
+  const sunGlow = ctx.createRadialGradient(96, 104, 6, 96, 104, 110);
+  sunGlow.addColorStop(0, "rgba(255, 208, 168, 0.34)");
+  sunGlow.addColorStop(0.5, "rgba(155, 186, 224, 0.14)");
+  sunGlow.addColorStop(1, "rgba(155, 186, 224, 0)");
   ctx.fillStyle = sunGlow;
-  ctx.fillRect(40, 0, 180, 150);
+  ctx.fillRect(0, 10, 230, 180);
 
-  const sourceTex = new THREE.CanvasTexture(canvas);
-  sourceTex.mapping = THREE.EquirectangularReflectionMapping;
-  sourceTex.colorSpace = THREE.SRGBColorSpace;
-  sourceTex.needsUpdate = true;
-
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-  const envRenderTarget = pmrem.fromEquirectangular(sourceTex);
-
-  sourceTex.dispose();
-  pmrem.dispose();
-
-  return envRenderTarget;
+  return canvas;
 }
 
 export function createHQScene(quality, renderer = null) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1f2b3a);
-  scene.fog = new THREE.FogExp2(0x1f2b3a, 0.0022);
+  scene.background = new THREE.Color(0x131d30);
+  scene.fog = new THREE.FogExp2(0x1b273c, 0.002);
 
-  const envRenderTarget = createArchitecturalSkyEnvironment(renderer, quality);
-  if (envRenderTarget) {
-    scene.environment = envRenderTarget.texture;
+  let envRenderTarget = null;
+  let skyTex = null;
+
+  const skyCanvas = createDuskSkyCanvas();
+  if (skyCanvas) {
+    skyTex = new THREE.CanvasTexture(skyCanvas);
+    skyTex.mapping = THREE.EquirectangularReflectionMapping;
+    skyTex.colorSpace = THREE.SRGBColorSpace;
+    skyTex.needsUpdate = true;
+
+    // Assign equirectangular dusk sky directly as infinite-depth scene background (zero far-plane clipping)
+    scene.background = skyTex;
+
+    if (renderer && quality?.tier !== "low") {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      envRenderTarget = pmrem.fromEquirectangular(skyTex);
+      scene.environment = envRenderTarget.texture;
+      pmrem.dispose();
+    }
   }
 
   const matCtx = createOfficeMaterials(quality);
 
-  const hemiLight = new THREE.HemisphereLight(0xe4effa, 0x2b333e, 1.38);
+  const hemiLight = new THREE.HemisphereLight(0x7ca2d6, 0x202731, 1.24);
   hemiLight.position.set(0, 56, 0);
   scene.add(hemiLight);
 
-  const ambientLight = new THREE.AmbientLight(0xd2e0ee, 0.36);
+  const ambientLight = new THREE.AmbientLight(0x9fb8d8, 0.34);
   scene.add(ambientLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfffaf2, 1.62);
-  sunLight.position.set(-22, 46, 44);
+  const sunLight = new THREE.DirectionalLight(0xdfeafa, 1.38);
+  sunLight.position.set(-24, 48, 42);
   if (quality.shadows) {
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
     sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 125;
-    sunLight.shadow.camera.left = -32;
-    sunLight.shadow.camera.right = 32;
-    sunLight.shadow.camera.top = 42;
-    sunLight.shadow.camera.bottom = -28;
+    sunLight.shadow.camera.far = 145;
+    sunLight.shadow.camera.left = -46;
+    sunLight.shadow.camera.right = 46;
+    sunLight.shadow.camera.top = 46;
+    sunLight.shadow.camera.bottom = -36;
     sunLight.shadow.bias = -0.0005;
   }
   scene.add(sunLight);
 
-  const rimLight = new THREE.DirectionalLight(0xaad0f2, 0.62);
-  rimLight.position.set(28, 26, 22);
+  const rimLight = new THREE.DirectionalLight(0xffb587, 0.56);
+  rimLight.position.set(34, 18, -42);
   scene.add(rimLight);
 
   const collisionSystem = new HQCollisionSystem(HQ_CONFIG.worldBounds);
@@ -141,6 +124,8 @@ export function createHQScene(quality, renderer = null) {
     if (envRenderTarget) {
       envRenderTarget.dispose();
     }
+    if (skyTex) skyTex.dispose();
+    scene.background = null;
     scene.environment = null;
     matCtx.dispose();
     scene.clear();

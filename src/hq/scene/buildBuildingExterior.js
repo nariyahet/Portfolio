@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { HQ_CONFIG } from "../config/hqConfig";
+import { buildDistrictSurroundings } from "./buildDistrictSurroundings";
 
 /**
  * Generates crisp distortion-free architectural signage at any exact target aspect ratio.
@@ -227,90 +228,96 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     }),
   );
 
-  // Subtle pale ice-cyan office ceiling bays glowing selectively behind outer glass
+  // Realistic interior lit ceiling bays (soft warm & twilight office glow behind glass)
+  const createInteriorBayTexture = (topCol, botCol) => {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 64;
+    const g2 = c.getContext("2d");
+    if (g2) {
+      const gr = g2.createLinearGradient(0, 0, 0, 64);
+      gr.addColorStop(0.0, topCol);
+      gr.addColorStop(0.45, botCol);
+      gr.addColorStop(1.0, "#121a24");
+      g2.fillStyle = gr;
+      g2.fillRect(0, 0, 128, 64);
+      g2.fillStyle = "rgba(18, 28, 40, 0.35)";
+      g2.fillRect(40, 0, 4, 64);
+      g2.fillRect(84, 0, 4, 64);
+    }
+    const tx = track(new THREE.CanvasTexture(c));
+    tx.colorSpace = THREE.SRGBColorSpace;
+    return tx;
+  };
+  const warmOfficeBayMat = track(
+    new THREE.MeshBasicMaterial({
+      map: createInteriorBayTexture("#ffe5bc", "#9c7b52"),
+    }),
+  );
   const officeBayGlowMat = track(
     new THREE.MeshBasicMaterial({
-      color: 0x76b8d8,
+      map: createInteriorBayTexture("#cce5f7", "#487494"),
     }),
   );
 
-  // Signature IMAGE 2 reflective sapphire-slate outer curtain-wall glass
+  // Signature IMAGE 1 reflective deep sapphire-slate dusk curtain-wall glass
   const curtainGlassMat = isHighOrMedium
     ? track(
         new THREE.MeshPhysicalMaterial({
-          color: 0x38628a,
-          roughness: 0.035,
-          metalness: 0.22,
+          color: 0x2b5076,
+          roughness: 0.04,
+          metalness: 0.24,
           clearcoat: 1.0,
           clearcoatRoughness: 0.025,
           reflectivity: 1.0,
-          envMapIntensity: 2.8,
+          envMapIntensity: 2.65,
           transparent: true,
-          opacity: 0.56,
+          opacity: 0.58,
         }),
       )
     : track(
         new THREE.MeshStandardMaterial({
-          color: 0x3b6288,
-          roughness: 0.14,
-          metalness: 0.58,
+          color: 0x2e5074,
+          roughness: 0.16,
+          metalness: 0.56,
         }),
       );
 
   const lobbyClearGlassMat = isHighOrMedium
     ? track(
         new THREE.MeshPhysicalMaterial({
-          color: 0x96b8d6,
+          color: 0x9fc0de,
           roughness: 0.05,
-          metalness: 0.16,
+          metalness: 0.14,
           clearcoat: 0.95,
           clearcoatRoughness: 0.04,
           reflectivity: 0.95,
-          envMapIntensity: 1.7,
+          envMapIntensity: 1.6,
           transparent: true,
-          opacity: 0.34,
+          opacity: 0.3,
         }),
       )
     : mats.glass;
 
   // ========================
-  // 1. URBAN BOULEVARD, HONED GRANITE PODIUM & ENTRANCE PLAZA
+  // 1. HONED GRANITE HQ PLAZA & ENTRANCE PROMENADE
   // ========================
-  addStaticBox(190, 0.2, 170, 0, -0.14, 4, mats.asphalt, false, true);
-  addStaticBox(56, 0.14, 50, 0, 0.01, 7, plazaPavingMat, false, true);
-  addStaticBox(56.4, 0.08, 0.45, 0, 0.04, 32.1, silverAluminumMat, false, true);
-  // Central honed light granite approach promenade leading to glass doors
+  // Crisp central HQ courtyard boundary (x in [-18..+18], z in [-18..+26]) cleanly meeting left avenue & right parking
+  addStaticBox(36, 0.14, 44, 0, 0.01, 4, plazaPavingMat, false, true);
+  // Central honed granite approach promenade leading to glass doors & front zebra crossing
   addStaticBox(8.6, 0.06, 20.5, 0, 0.065, 15.8, runwayStoneMat, false, true);
   addStaticBox(0.22, 0.075, 20.6, -4.4, 0.065, 15.8, silverAluminumMat, false, true);
   addStaticBox(0.22, 0.075, 20.6, 4.4, 0.065, 15.8, silverAluminumMat, false, true);
 
-  // Foreground multi-lane street + crosswalk
-  addStaticBox(150, 0.06, 9.6, 0, 0.01, 31.4, mats.asphalt, false, true);
-  addStaticBox(150, 0.08, 0.28, 0, 0.02, 26.6, mats.sidewalk, false, false);
-
-  const laneDashGeo = track(new THREE.PlaneGeometry(3.2, 0.18));
-  const laneDashes = new THREE.InstancedMesh(laneDashGeo, mats.roadLine, 14);
-  for (let i = 0; i < 14; i++) {
-    dummy.position.set(-52 + i * 8, 0.05, 31.4);
-    dummy.rotation.set(-Math.PI / 2, 0, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    laneDashes.setMatrixAt(i, dummy.matrix);
+  // Subtle warm interior lobby perimeter glow visible through transparent ground-floor glazing at dusk
+  if (isHighOrMedium) {
+    const lobbyDuskWarmth = new THREE.PointLight(0xffcb86, 22, 16, 1.5);
+    lobbyDuskWarmth.position.set(0, 3.1, 4.2);
+    exteriorGroup.add(lobbyDuskWarmth);
   }
-  laneDashes.instanceMatrix.needsUpdate = true;
-  exteriorGroup.add(laneDashes);
-
-  const stripeGeo = track(new THREE.PlaneGeometry(0.68, 5.4));
-  const crosswalk = new THREE.InstancedMesh(stripeGeo, mats.roadLine, 7);
-  for (let i = 0; i < 7; i++) {
-    dummy.position.set(-3.6 + i * 1.2, 0.05, 31.4);
-    dummy.rotation.set(-Math.PI / 2, 0, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    crosswalk.setMatrixAt(i, dummy.matrix);
-  }
-  crosswalk.instanceMatrix.needsUpdate = true;
-  exteriorGroup.add(crosswalk);
+  const warmAtriumCoveMat = track(new THREE.MeshBasicMaterial({ color: 0xffd59c }));
+  addStaticBox(7.2, 0.14, 0.18, -6.55, 4.18, 5.4, warmAtriumCoveMat, false, false);
+  addStaticBox(7.2, 0.14, 0.18, 6.55, 4.18, 5.4, warmAtriumCoveMat, false, false);
 
   // ========================
   // 2. CURVED-CORNER 10-FLOOR BUILDING GEOMETRY (Matches IMAGE 2 Silhouette)
@@ -357,40 +364,46 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   innerCore.castShadow = quality.shadows;
   exteriorGroup.add(innerCore);
 
-  // Selective Architectural Illuminated Office Pockets Inside Floors 2..10 (matches IMAGE 2!)
-  const pocketGeo = track(new THREE.BoxGeometry(1, 0.72, 0.08));
-  const pocketSpecs = [
-    // [floorIdx (0..8), centerX, width, side ('front'|'left'|'right')]
-    [1, -5.6, 4.4, "front"],
-    [2, 2.1, 5.6, "front"],
-    [4, 4.2, 4.8, "front"],
-    [5, -3.4, 5.2, "front"],
-    [6, -0.8, 4.2, "front"],
-    [7, -4.6, 4.0, "front"],
-    [8, 3.5, 4.4, "front"],
+  // Selective Warm & Soft-Sky Illuminated Office Pockets Inside Floors 2..10 (matches IMAGE 1 dusk contrast!)
+  const pocketGeo = track(new THREE.BoxGeometry(1, 1.55, 0.1));
+  const warmPocketSpecs = [
+    [1, -5.6, 6.2, "front"],
+    [2, 2.2, 6.8, "front"],
+    [3, -4.2, 6.0, "front"],
+    [5, -3.2, 5.6, "front"],
+    [8, 3.8, 5.4, "front"],
     [2, 0.2, 4.2, "left"],
     [5, -1.6, 4.8, "right"],
+  ];
+  const coolPocketSpecs = [
+    [4, 4.2, 4.8, "front"],
+    [6, -0.8, 4.4, "front"],
+    [7, -4.6, 4.2, "front"],
     [7, 1.2, 4.2, "left"],
   ];
-  const officePockets = new THREE.InstancedMesh(pocketGeo, officeBayGlowMat, pocketSpecs.length);
-  pocketSpecs.forEach(([fIdx, posCoord, pWidth, side], idx) => {
-    const py = floor1H + fIdx * upperH + 1.85;
-    if (side === "front") {
-      dummy.position.set(posCoord, py, cz + D / 2 - 0.36);
-      dummy.rotation.set(0, 0, 0);
-    } else if (side === "left") {
-      dummy.position.set(-W / 2 + 0.36, py, cz + posCoord);
-      dummy.rotation.set(0, Math.PI / 2, 0);
-    } else {
-      dummy.position.set(W / 2 - 0.36, py, cz + posCoord);
-      dummy.rotation.set(0, Math.PI / 2, 0);
-    }
-    dummy.scale.set(pWidth, 1, 1);
-    dummy.updateMatrix();
-    officePockets.setMatrixAt(idx, dummy.matrix);
-  });
-  officePockets.instanceMatrix.needsUpdate = true;
-  exteriorGroup.add(officePockets);
+  const placePocketMesh = (specs, mat) => {
+    const inst = new THREE.InstancedMesh(pocketGeo, mat, specs.length);
+    specs.forEach(([fIdx, posCoord, pWidth, side], idx) => {
+      const py = floor1H + fIdx * upperH + 1.85;
+      if (side === "front") {
+        dummy.position.set(posCoord, py, cz + D / 2 - 0.36);
+        dummy.rotation.set(0, 0, 0);
+      } else if (side === "left") {
+        dummy.position.set(-W / 2 + 0.36, py, cz + posCoord);
+        dummy.rotation.set(0, Math.PI / 2, 0);
+      } else {
+        dummy.position.set(W / 2 - 0.36, py, cz + posCoord);
+        dummy.rotation.set(0, Math.PI / 2, 0);
+      }
+      dummy.scale.set(pWidth, 1, 1);
+      dummy.updateMatrix();
+      inst.setMatrixAt(idx, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    exteriorGroup.add(inst);
+  };
+  placePocketMesh(warmPocketSpecs, warmOfficeBayMat);
+  placePocketMesh(coolPocketSpecs, officeBayGlowMat);
 
   // Curved Continuous Vision-Glass Curtain Wall Bands (one clean extruded band per upper floor)
   const glassBandGeo = track(
@@ -550,9 +563,9 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   roofLouvers.instanceMatrix.needsUpdate = true;
   exteriorGroup.add(roofLouvers);
 
-  // Compact Floating Sleek Crown Identity Plaque (exact 8:1 aspect — zero distortion, clear below HUD)
-  addStaticBox(5.85, 0.78, 0.18, 0, roofBaseY + 2.38, cz + D / 2 - 0.12, recessedRevealMat);
-  addStaticBox(6.0, 0.08, 0.24, 0, roofBaseY + 2.79, cz + D / 2 - 0.12, silverAluminumMat);
+  // Integrated Crown Identity Plaque Nested Cleanly Inside Open Louvered Penthouse Front (IMAGE 1!)
+  addStaticBox(8.2, 1.18, 0.22, 0, roofBaseY + 1.12, cz + D / 2 - 0.1, recessedRevealMat);
+  addStaticBox(8.36, 0.08, 0.26, 0, roofBaseY + 1.72, cz + D / 2 - 0.1, silverAluminumMat);
   const roofSignTex = createFasciaSignTexture(
     track,
     "HETNARIYA.DEV",
@@ -561,8 +574,8 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     128,
   );
   const roofSignMat = track(new THREE.MeshBasicMaterial({ map: roofSignTex }));
-  const roofSign = new THREE.Mesh(track(new THREE.PlaneGeometry(5.6, 0.7)), roofSignMat);
-  roofSign.position.set(0, roofBaseY + 2.38, cz + D / 2 - 0.01);
+  const roofSign = new THREE.Mesh(track(new THREE.PlaneGeometry(7.84, 0.98)), roofSignMat);
+  roofSign.position.set(0, roofBaseY + 1.12, cz + D / 2 + 0.03);
   exteriorGroup.add(roofSign);
 
   // ========================
@@ -586,7 +599,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     addStaticBox(0.54, 0.14, 0.54, cxPos, 0.11, 9.15, recessedRevealMat);
   });
 
-  // Flush Architectural Canopy Fascia Branding (exact 8:1 aspect — zero squishing)
+  // Flush Architectural Canopy Fascia Branding (+0.04m clear of backplate front face — zero z-fighting)
   const canopyTex = createFasciaSignTexture(
     track,
     "HETNARIYA.DEV",
@@ -599,7 +612,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     track(new THREE.PlaneGeometry(4.16, 0.52)),
     canopySignMat,
   );
-  canopySign.position.set(0, 3.76, 9.52);
+  canopySign.position.set(0, 3.76, 9.56);
   addStaticBox(4.32, 0.54, 0.08, 0, 3.76, 9.48, recessedRevealMat);
   exteriorGroup.add(canopySign);
 
@@ -660,7 +673,7 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   const shrubGeo = track(new THREE.DodecahedronGeometry(0.55, 0));
 
   const planters = new THREE.InstancedMesh(planterBoxGeo, recessedRevealMat, planterBeds.length);
-  const planterRims = new THREE.InstancedMesh(planterRimGeo, silverAluminumMat, planterBeds.length);
+  const planterRims = new THREE.InstancedMesh(planterRimGeo, plazaPavingMat, planterBeds.length);
   const soils = new THREE.InstancedMesh(planterSoilGeo, mats.darkMetal, planterBeds.length);
   const shrubs = new THREE.InstancedMesh(shrubGeo, mats.foliageDark, planterBeds.length * 3);
   planters.castShadow = quality.shadows;
@@ -734,7 +747,8 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   crownsTop.instanceMatrix.needsUpdate = true;
   exteriorGroup.add(trunks, crownsMain, crownsTop);
 
-  // Avenue Light Bollards along entrance runway
+  // Avenue Light Bollards along entrance runway (warm dusk architectural glow)
+  const warmBollardMat = track(new THREE.MeshBasicMaterial({ color: 0xffd596 }));
   const lampCoords = [
     [-4.6, 12.2],
     [4.6, 12.2],
@@ -743,24 +757,24 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
     [-12, 25.5],
     [12, 25.5],
   ];
-  const poleGeo = track(new THREE.BoxGeometry(0.18, 2.55, 0.18));
-  const headGeo = track(new THREE.BoxGeometry(0.48, 0.12, 0.48));
-  const lensGeo = track(new THREE.BoxGeometry(0.36, 0.06, 0.36));
+  const poleGeo = track(new THREE.BoxGeometry(0.2, 1.75, 0.2));
+  const headGeo = track(new THREE.BoxGeometry(0.42, 0.1, 0.42));
+  const lensGeo = track(new THREE.BoxGeometry(0.32, 0.14, 0.32));
   const poles = new THREE.InstancedMesh(poleGeo, recessedRevealMat, lampCoords.length);
   const heads = new THREE.InstancedMesh(headGeo, silverAluminumMat, lampCoords.length);
-  const lenses = new THREE.InstancedMesh(lensGeo, mats.lampGlow, lampCoords.length);
+  const lenses = new THREE.InstancedMesh(lensGeo, warmBollardMat, lampCoords.length);
   lampCoords.forEach(([lx, lz], idx) => {
-    dummy.position.set(lx, 1.34, lz);
+    dummy.position.set(lx, 0.94, lz);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     poles.setMatrixAt(idx, dummy.matrix);
 
-    dummy.position.set(lx, 2.65, lz);
+    dummy.position.set(lx, 1.86, lz);
     dummy.updateMatrix();
     heads.setMatrixAt(idx, dummy.matrix);
 
-    dummy.position.set(lx, 2.57, lz);
+    dummy.position.set(lx, 1.76, lz);
     dummy.updateMatrix();
     lenses.setMatrixAt(idx, dummy.matrix);
   });
@@ -769,18 +783,15 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   lenses.instanceMatrix.needsUpdate = true;
   exteriorGroup.add(poles, heads, lenses);
 
-  // Low muted distant horizon skyline silhouettes pushed far back so hero curved tower owns focus
-  const skylineMat = track(
-    new THREE.MeshStandardMaterial({
-      color: 0x1b2633,
-      roughness: 0.9,
-      metalness: 0.08,
-    }),
-  );
-  addStaticBox(20, 12, 16, -54, 6, -48, skylineMat, false, false);
-  addStaticBox(18, 14, 16, 54, 7, -46, skylineMat, false, false);
-  addStaticBox(24, 9, 14, -34, 4.5, -58, skylineMat, false, false);
-  addStaticBox(24, 11, 14, 34, 5.5, -56, skylineMat, false, false);
+  // ========================
+  // 5B. CORPORATE DISTRICT SURROUNDINGS (Parking, Boulevard, Neighbors, Streetlights, Dusk Flora)
+  // ========================
+  buildDistrictSurroundings(exteriorGroup, ctx, quality, collisionSystem, {
+    unitBoxGeo,
+    silverAluminumMat,
+    recessedRevealMat,
+    plazaPavingMat,
+  });
 
   // ========================
   // 6. REGISTER SOLID COLLISION BOUNDARIES (Preserved Exact Coordinates)

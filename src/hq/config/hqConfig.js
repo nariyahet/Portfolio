@@ -9,12 +9,12 @@ export const HQ_CONFIG = {
   entranceHalfWidth: 2.2,
   visitorSpawn: { x: 0, y: 0.08, z: 20.5, rotY: Math.PI },
   exteriorOverviewCamera: {
-    pos: [0.0, 14.8, 66.5],
-    lookAt: [0.0, 18.8, 0.5],
+    pos: [0.0, 14.5, 74.0],
+    lookAt: [0.0, 15.6, 2.0],
   },
   mobileOverviewCamera: {
-    pos: [0.0, 16.5, 86.0],
-    lookAt: [0.0, 18.5, 1.5],
+    pos: [0.0, 16.5, 96.0],
+    lookAt: [0.0, 17.5, 2.0],
   },
   followCameraOffset: {
     distance: 10.5,
@@ -27,8 +27,8 @@ export const HQ_CONFIG = {
     lookAtHeight: 1.35,
   },
   worldBounds: {
-    minX: -22,
-    maxX: 22,
+    minX: -24.5,
+    maxX: 38.5,
     minZ: -9.5,
     maxZ: 25.5,
     radius: 0.48,
