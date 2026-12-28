@@ -1,20 +1,20 @@
 export const HQ_CONFIG = {
   totalFloors: 10,
-  groundFloorHeight: 4.4,
-  upperFloorHeight: 3.2,
-  buildingWidth: 22,
-  buildingDepth: 16,
+  groundFloorHeight: 4.6,
+  upperFloorHeight: 3.65,
+  buildingWidth: 23.2,
+  buildingDepth: 16.4,
   buildingCenterZ: -2,
   facadeFrontZ: 6,
   entranceHalfWidth: 2.2,
   visitorSpawn: { x: 0, y: 0.08, z: 20.5, rotY: Math.PI },
   exteriorOverviewCamera: {
-    pos: [0.0, 17.0, 62.0],
-    lookAt: [0.0, 17.0, 0.5],
+    pos: [0.0, 14.8, 66.5],
+    lookAt: [0.0, 18.8, 0.5],
   },
   mobileOverviewCamera: {
-    pos: [0.0, 18.0, 82.0],
-    lookAt: [0.0, 17.2, 1.5],
+    pos: [0.0, 16.5, 86.0],
+    lookAt: [0.0, 18.5, 1.5],
   },
   followCameraOffset: {
     distance: 10.5,
