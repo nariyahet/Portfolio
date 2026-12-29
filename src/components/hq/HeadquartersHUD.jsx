@@ -50,17 +50,23 @@ function HeadquartersHUD({
   const displayFloorInfo =
     ELEVATOR_FLOORS.find((f) => f.floor === displayFloor) || currentFloorInfo;
 
-  const locationLabel = !isFloor1
-    ? `Floor ${currentFloor} · ${currentFloorInfo.title}`
-    : hudState.inElevatorAlcove
-      ? "Floor 1 · Elevator Portal"
-      : hudState.nearReception
-        ? "Floor 1 · Reception Counter"
-        : hudState.insideVestibule
-          ? "Floor 1 · Grand Reception Lobby"
-          : hudState.nearEntrance
-            ? "Main Entrance Portal"
-            : "HQ Exterior Plaza";
+  const activeDisplayFloor =
+    isMovingSequence || elev.state === "OPENING" ? displayFloor : currentFloor;
+  const activeFloorInfo =
+    ELEVATOR_FLOORS.find((f) => f.floor === activeDisplayFloor) || currentFloorInfo;
+
+  const locationLabel =
+    activeDisplayFloor > 1
+      ? `Floor ${activeDisplayFloor} · ${activeFloorInfo.title}`
+      : hudState.inElevatorAlcove
+        ? "Floor 1 · Elevator Portal"
+        : hudState.nearReception
+          ? "Floor 1 · Reception Counter"
+          : hudState.insideVestibule
+            ? "Floor 1 · Grand Reception Lobby"
+            : hudState.nearEntrance
+              ? "Main Entrance Portal"
+              : "HQ Exterior Plaza";
 
   const directionLabel =
     isMovingSequence && targetFloor > currentFloor
@@ -480,15 +486,15 @@ function HeadquartersHUD({
         <div className="hq-caption-card">
           <div className="hq-caption-meta">{locationLabel}</div>
           <strong>
-            {!isFloor1
-              ? `Floor ${currentFloor} — ${currentFloorInfo.title}`
+            {activeDisplayFloor > 1
+              ? `Floor ${activeDisplayFloor} — ${activeFloorInfo.title}`
               : hudState.insideVestibule
                 ? "Floor 1 — Grand Reception Lobby"
                 : "Corporate Headquarters — Ground Plaza"}
           </strong>
           <p>
-            {!isFloor1
-              ? `${currentFloorInfo.subtitle} · Walk around to inspect displays (E / Click) or return to the Elevator.`
+            {activeDisplayFloor > 1
+              ? `${activeFloorInfo.subtitle} · Walk around to inspect displays (E / Click) or return to the Elevator.`
               : hudState.insideVestibule
                 ? "Speak with the Receptionist (E), explore the waiting lounges, or step into the left-side Elevator Bank to travel Floors 1–10."
                 : "Explore the 10-story Titanium Graphite headquarters exterior, walk through the automated glass doors, and ride the elevator."}

@@ -99,9 +99,9 @@ export class ElevatorController {
       );
     }
     return (
-      Math.abs(vp.x) < 2.9 &&
+      Math.abs(vp.x) < 2.2 &&
       vp.z >= ELEVATOR_CONFIG.portalZ + 0.15 &&
-      vp.z <= -3.4
+      vp.z <= -4.4
     );
   }
 
@@ -438,8 +438,15 @@ export class ElevatorController {
       }
 
       case ELEVATOR_STATES.OPENING: {
-        if (this.doors.isFullyOpen()) {
-          const pose = getElevatorPose(this.currentFloor);
+        const pose = getElevatorPose(this.currentFloor);
+        if (this.fsm.openingMode === "exit") {
+          this.visitor.root.rotation.y = pose.facingRotY;
+        }
+        const canStep =
+          this.fsm.openingMode === "board"
+            ? this.doors.isFullyOpen()
+            : this.doors.isNearlyOpen();
+        if (canStep) {
           if (this.fsm.openingMode === "board") {
             this.fsm.transition(ELEVATOR_STATES.BOARDING);
             this.movementController.walkToPoint(
@@ -450,6 +457,7 @@ export class ElevatorController {
             this.statusNote = "Entering elevator cabin...";
             this.onStateChange?.();
           } else {
+            this.floorSelectOpen = false;
             this.visitor.root.rotation.y = pose.facingRotY;
             this.fsm.transition(ELEVATOR_STATES.EXITING);
             if (this.currentFloor === 5) {
@@ -463,9 +471,6 @@ export class ElevatorController {
                 pose.outsideBoardPos.z,
               );
             }
-            this.cameraController.setViewMode(this.getFloorViewMode(this.currentFloor), {
-              preserveAngle: false,
-            });
             this.statusNote = `Arrived at Floor ${this.currentFloor}`;
             this.onStateChange?.();
           }
@@ -573,9 +578,16 @@ export class ElevatorController {
       }
 
       case ELEVATOR_STATES.ARRIVING: {
+        const pose = getElevatorPose(this.currentFloor);
+        this.visitor.root.rotation.y = pose.facingRotY;
         if (this.fsm.stateElapsed >= ELEVATOR_CONFIG.arrivalPauseSeconds) {
+          this.floorSelectOpen = false;
+          this.visitor.root.rotation.y = pose.facingRotY;
           this.fsm.transition(ELEVATOR_STATES.OPENING, "exit");
           this.doors.setTargetOpen(true);
+          this.cameraController.setViewMode(this.getFloorViewMode(this.currentFloor), {
+            preserveAngle: false,
+          });
           this.assembly.updateFloorDisplay(this.currentFloor, "", "Doors Opening");
           this.statusNote = `Floor ${this.currentFloor} — Doors Opening`;
           this.onStateChange?.();
@@ -587,9 +599,9 @@ export class ElevatorController {
         const vp = this.visitor.root.position;
         const exitedPortal =
           this.currentFloor === 1
-            ? vp.x > getElevatorPose(1).portalX + 0.85
-            : vp.z > ELEVATOR_CONFIG.portalZ + 0.85;
-        if (exitedPortal || this.fsm.stateElapsed > 2.2) {
+            ? vp.x > getElevatorPose(1).portalX + 1.45
+            : vp.z > ELEVATOR_CONFIG.portalZ + 1.45;
+        if (exitedPortal || this.fsm.stateElapsed > 2.8) {
           this.floorSelectOpen = false;
           this.doors.setTargetOpen(false);
           this.fsm.transition(ELEVATOR_STATES.IDLE);

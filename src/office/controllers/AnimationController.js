@@ -40,8 +40,8 @@ function getGuideDestination(zoneIndex) {
 // Connected open-floor portal graph routing around exterior gate, courtyard glass,
 // reception desk, corridor glass dividers (x = ±3.4), and CEO cabin doorway (z = -10.2).
 const PORTAL_NODES = [
-  { id: 0, x: 0.0, y: 0.12, z: 15.2 }, // 0: GATE_OUT
-  { id: 1, x: 0.0, y: 0.16, z: 11.4 }, // 1: COURTYARD
+  { id: 0, x: 0.0, y: 0.16, z: 12.5 }, // 0: ATRIUM_PORTAL
+  { id: 1, x: 0.0, y: 0.16, z: 10.8 }, // 1: ATRIUM_COURTYARD
   { id: 2, x: 0.0, y: 0.16, z: 6.9 }, // 2: LOBBY_CENTER
   { id: 3, x: -4.85, y: 0.16, z: 6.9 }, // 3: LOBBY_WEST (About Me)
   { id: 4, x: 4.35, y: 0.16, z: 6.9 }, // 4: LOBBY_EAST
@@ -78,8 +78,8 @@ const PORTAL_ADJ = [
 function getRegionPortalId(pos) {
   const x = pos.x;
   const z = pos.z;
-  if (z >= 14.0) return 0; // GATE_OUT
-  if (z >= 9.6) return 1; // COURTYARD
+  if (z >= 12.4) return 0; // ATRIUM_PORTAL
+  if (z >= 9.6) return 1; // ATRIUM_COURTYARD
   if (z <= -10.1) return 12; // CEO_CABIN -> doorway
   if (x <= -3.35) {
     if (z >= 5.3) return 3; // LOBBY_WEST / About Me
@@ -341,7 +341,7 @@ export class AnimationController {
     const step = Math.min(dist, char.speed * dt);
     pos.x += (dx / dist) * step;
     pos.z += (dz / dist) * step;
-    pos.y = damp(pos.y, pos.z > 13.75 ? 0.12 : 0.16, 10, dt);
+    pos.y = damp(pos.y, 0.16, 10, dt);
 
     if (char === this.characters.visitor && this.collisionSystem) {
       this.collisionSystem.resolveWalk(pos);
@@ -404,9 +404,9 @@ export class AnimationController {
     }
 
     // Left Arm & Forearm: walk swing vs seated typing vs idle
-    let leftArmX = -legSwing * 0.75;
-    let leftArmZ = 0.05;
-    let leftForearmX = -0.14 - Math.max(0, legSwing) * 0.36 * walk;
+    let leftArmX = -legSwing * 0.9;
+    let leftArmZ = 0.04;
+    let leftForearmX = -0.18 - Math.max(0, legSwing) * 0.42 * walk;
     if (sit > 0.1) {
       if (executiveDesk) {
         const execMotion = typing && !reducedMotion ? Math.sin(t * 7.8 + typingSeed) * 0.05 : 0;
@@ -432,9 +432,9 @@ export class AnimationController {
     }
 
     // Right Arm & Forearm: walk swing / seated typing / friendly wave or welcoming gesture
-    let rightArmX = legSwing * 0.75;
-    let rightArmZ = -0.05;
-    let rightForearmX = -0.14 - Math.max(0, -legSwing) * 0.36 * walk;
+    let rightArmX = legSwing * 0.9;
+    let rightArmZ = -0.04;
+    let rightForearmX = -0.18 - Math.max(0, -legSwing) * 0.42 * walk;
     if (sit > 0.1) {
       if (executiveDesk) {
         const execMotion = typing && !reducedMotion ? Math.sin(t * 8.5 + typingSeed + 1.2) * 0.05 : 0;
@@ -517,7 +517,7 @@ export class AnimationController {
       const prevZ = pos.z;
       pos.x += this.visitorManualMove.dirX * visitor.speed * dt;
       pos.z += this.visitorManualMove.dirZ * visitor.speed * dt;
-      pos.y = damp(pos.y, pos.z > 13.75 ? 0.12 : 0.16, 10, dt);
+      pos.y = damp(pos.y, 0.16, 10, dt);
 
       if (this.collisionSystem) {
         this.collisionSystem.resolveWalk(pos);
@@ -588,6 +588,7 @@ export class AnimationController {
 
   updateGuard(dt, t, reducedMotion, gateOpenAmount) {
     const guard = this.characters.guard;
+    if (!guard) return;
     const vPos = this.characters.visitor.root.position;
     const gPos = guard.root.position;
     const distToVisitor = Math.hypot(vPos.x - gPos.x, vPos.z - gPos.z);

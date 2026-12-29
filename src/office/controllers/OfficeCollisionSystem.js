@@ -4,7 +4,7 @@ const DEFAULT_WALK_RADIUS = 0.34;
 const CAMPUS_MIN_X = -13.55;
 const CAMPUS_MAX_X = 13.55;
 const CAMPUS_MIN_Z = -15.55;
-const CAMPUS_MAX_Z = 21.5;
+const CAMPUS_MAX_Z = 13.8;
 
 function createBox(id, minX, maxX, minY, maxY, minZ, maxZ, options = {}) {
   return {
@@ -49,25 +49,18 @@ export class OfficeCollisionSystem {
   }
 
   _buildColliders() {
-    // 1. Exterior perimeter glass & rear wall (tall camera bounds keep orbit inside campus)
-    this._add(createBox("ext-west", -14.25, -13.75, 0, 3.6, -16.2, 14.2, { isPartitionWall: true }));
-    this._add(createBox("ext-east", 13.75, 14.25, 0, 3.6, -16.2, 14.2, { isPartitionWall: true }));
-    this._add(createBox("ext-rear", -14.3, 14.3, 0, 3.8, -16.3, -15.75, { isPartitionWall: true }));
-
-    // Front perimeter fence & dynamic entrance gate (z = 14)
-    this._add(createBox("fence-left", -14.25, -3.1, 0, 2.2, 13.8, 14.25, { isPartitionWall: true }));
-    this._add(createBox("fence-right", 3.1, 14.25, 0, 2.2, 13.8, 14.25, { isPartitionWall: true }));
+    // 1. Complete Indoor Perimeter Glazing, North Entrance Wall & Coffered Roof (keeps orbit inside suite)
+    this._add(createBox("ext-west", -14.25, -13.75, 0, 4.15, -16.2, 14.4, { isPartitionWall: true }));
+    this._add(createBox("ext-east", 13.75, 14.25, 0, 4.15, -16.2, 14.4, { isPartitionWall: true }));
+    this._add(createBox("ext-rear", -14.3, 14.3, 0, 4.15, -16.3, -15.75, { isPartitionWall: true }));
+    this._add(createBox("ext-north", -14.3, 14.3, 0, 4.15, 13.85, 14.45, { isPartitionWall: true }));
     this._add(
-      createBox("front-gate-door", -3.05, 3.05, 0, 1.85, 13.85, 14.15, {
-        blocksWalk: true,
-        blocksCamera: false,
+      createBox("office-ceiling", -14.3, 14.3, 3.84, 4.3, -16.3, 14.45, {
+        blocksWalk: false,
+        blocksCamera: true,
         isPartitionWall: false,
-        enabled: true,
       }),
     );
-
-    // Guard booth at plaza [-6.1, 12.1]
-    this._add(createBox("guard-booth", -7.75, -4.45, 0, 2.6, 10.75, 13.45));
 
     // 2. Interior glass partitions
     // Courtyard front divider (z = 9.6, doorway open x in [-3.85, 3.85])

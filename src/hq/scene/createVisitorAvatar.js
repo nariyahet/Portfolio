@@ -65,20 +65,20 @@ export function createVisitorAvatar(scene, ctx, quality, spawnPos) {
     const idleBreath = reducedMotion ? 0 : Math.sin(elapsed * 2.1) * 0.007 * (1 - walkWeight);
     bodyPivot.position.y = standingY + walkBob + idleBreath;
 
-    const legSwing = Math.sin(walkPhase) * 0.56 * walkWeight;
+    const legSwing = Math.sin(walkPhase) * 0.58 * walkWeight;
     leftLegPivot.rotation.x = legSwing;
     rightLegPivot.rotation.x = -legSwing;
-    leftKneePivot.rotation.x = Math.max(0, -Math.sin(walkPhase)) * 0.46 * walkWeight;
-    rightKneePivot.rotation.x = Math.max(0, Math.sin(walkPhase)) * 0.46 * walkWeight;
+    leftKneePivot.rotation.x = Math.max(0, -Math.sin(walkPhase)) * 0.5 * walkWeight;
+    rightKneePivot.rotation.x = Math.max(0, Math.sin(walkPhase)) * 0.5 * walkWeight;
 
-    leftArmPivot.rotation.x = -legSwing * 0.75;
-    rightArmPivot.rotation.x = legSwing * 0.75;
-    leftArmPivot.rotation.z = 0.05;
-    rightArmPivot.rotation.z = -0.05;
+    leftArmPivot.rotation.x = -legSwing * 0.92;
+    rightArmPivot.rotation.x = legSwing * 0.92;
+    leftArmPivot.rotation.z = 0.04;
+    rightArmPivot.rotation.z = -0.04;
 
     // Natural slight elbow flexion during walk & standing idle
-    leftForearmPivot.rotation.x = -0.14 - Math.max(0, legSwing) * 0.38 * walkWeight;
-    rightForearmPivot.rotation.x = -0.14 - Math.max(0, -legSwing) * 0.38 * walkWeight;
+    leftForearmPivot.rotation.x = -0.18 - Math.max(0, legSwing) * 0.45 * walkWeight;
+    rightForearmPivot.rotation.x = -0.18 - Math.max(0, -legSwing) * 0.45 * walkWeight;
 
     headPivot.rotation.y = reducedMotion
       ? 0

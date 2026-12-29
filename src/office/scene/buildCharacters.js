@@ -19,12 +19,12 @@ export function buildCharacters(scene, ctx, quality) {
   };
 
   // ========================
-  // 1. VISITOR CHARACTER (Starts outside gate at Entrance walkway)
+  // 1. VISITOR CHARACTER (Starts indoors inside Entrance Atrium facing Reception)
   // ========================
   const visitor = buildCharacter({
     x: 0,
-    y: 0.12,
-    z: 19.6,
+    y: 0.16,
+    z: 11.4,
     rotY: Math.PI,
     gender: "male",
     heightScale: 1.02,
@@ -41,32 +41,8 @@ export function buildCharacters(scene, ctx, quality) {
     role: "visitor",
   });
 
-  // ========================
-  // 2. SECURITY GUARD (By Entrance Gate Booth [-3.9, 0.16, 13.3])
-  // ========================
-  const guard = buildCharacter({
-    x: -3.9,
-    y: 0.16,
-    z: 13.3,
-    rotY: 0.45,
-    gender: "male",
-    heightScale: 1.03,
-    jawWidth: 1.04,
-    faceTone: 0xefd0ba,
-    hairColor: 0x2b2420,
-    eyeColor: 0x455a6e,
-    hairStyle: "guardCap",
-    facialHair: "stubble",
-    rolledSleeves: true,
-    hasBadge: true,
-    shirtMat: factory.makeMat(0xdce3e9, { roughness: 0.64, cloth: true }),
-    pantsMat: factory.makeMat(0x252a32, { roughness: 0.7, cloth: true }),
-    beltTone: "dark",
-    seated: false,
-    idlePhase: 1.2,
-    interactionType: "gate",
-    role: "guard",
-  });
+  // No exterior gate security guard inside indoor Floor 5 Main Portfolio Office
+  const guard = null;
 
   // ========================
   // 3. RECEPTIONIST — Tailored Male Concierge (Seated behind curved Reception Desk [0.35, 0.16, 4.24])
@@ -310,7 +286,6 @@ export function buildCharacters(scene, ctx, quality) {
   });
 
   const interactiveMeshes = [
-    ...guard.interactiveParts,
     ...receptionist.interactiveParts,
     ...employees[8].interactiveParts,
   ];

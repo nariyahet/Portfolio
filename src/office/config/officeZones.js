@@ -2,21 +2,21 @@ export const OFFICE_ZONES = [
   {
     id: "entrance",
     label: "Entrance",
-    captionTitle: "Office Entrance",
+    captionTitle: "Office Entrance Atrium",
     captionText:
-      "Main street, crosswalk, guard booth, and automated security gate. Approach or press E to toggle the gate.",
+      "Main Portfolio Office entrance atrium opening directly to Reception, Workstations, Project Kiosks, and CEO Suite.",
     portfolioPath: "/portfolio",
     panelId: null,
     scrollAt: 0.0,
-    cameraPos: [0, 3.8, 24.8],
-    lookAt: [0, 1.25, 13.5],
-    faceLookAt: [0, 1.2, 13.5],
+    cameraPos: [0, 2.65, 13.75],
+    lookAt: [0, 1.35, 5.4],
+    faceLookAt: [0, 1.35, 5.4],
     followAzimuth: 0.0,
-    followPitch: 0.38,
-    followDistance: 5.2,
-    markerPos: [0, 0.17, 16.2],
-    visitorPos: [0, 0.12, 19.6],
-    roomBounds: { minX: -13.6, maxX: 13.6, minZ: 10.0, maxZ: 22.0 },
+    followPitch: 0.24,
+    followDistance: 3.9,
+    markerPos: [0, 0.18, 11.4],
+    visitorPos: [0, 0.16, 11.4],
+    roomBounds: { minX: -13.6, maxX: 13.6, minZ: 9.8, maxZ: 13.7 },
     accentColor: 0xdce1e5,
   },
   {
@@ -143,10 +143,10 @@ export const OFFICE_ZONES = [
 ];
 
 export const OFFICE_BOUNDS = {
-  minX: -14.2,
-  maxX: 14.2,
-  minZ: -16.2,
-  maxZ: 26,
-  minY: 0.7,
-  maxY: 16,
+  minX: -13.7,
+  maxX: 13.7,
+  minZ: -15.7,
+  maxZ: 13.75,
+  minY: 0.65,
+  maxY: 3.72,
 };

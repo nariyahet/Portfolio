@@ -28,7 +28,7 @@ export class ElevatorDoorController {
   }
 
   update(dt, reducedMotion) {
-    const step = reducedMotion ? 1 : Math.min(1, dt * 4.8);
+    const step = reducedMotion ? 1 : Math.min(1, dt * 4.4);
     this.openAmount += (this.targetOpen - this.openAmount) * step;
 
     if (Math.abs(this.targetOpen - this.openAmount) < 0.005) {
@@ -38,9 +38,13 @@ export class ElevatorDoorController {
     this.leftDoor.position.x = this.baseLeftX - this.openAmount * this.slideDistance;
     this.rightDoor.position.x = this.baseRightX + this.openAmount * this.slideDistance;
 
-    // Doors are strictly solid whenever openAmount <= 0.78
-    this.collisionSystem?.setElevatorDoorsPassable(this.openAmount > 0.78);
+    // Doors are strictly solid whenever openAmount <= 0.85
+    this.collisionSystem?.setElevatorDoorsPassable(this.openAmount > 0.85);
     return this.openAmount;
+  }
+
+  isNearlyOpen() {
+    return this.openAmount >= 0.88;
   }
 
   isFullyOpen() {

@@ -36,12 +36,17 @@ export function createOfficeMaterials(quality) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "bold 50px Arial, sans-serif";
-    ctx.fillText(title, canvas.width / 2, subtitle ? 76 : canvas.height / 2);
+    ctx.fillText(
+      title,
+      canvas.width / 2,
+      subtitle ? 76 : canvas.height / 2,
+      canvas.width - 44,
+    );
 
     if (subtitle) {
       ctx.font = "600 23px Arial, sans-serif";
       ctx.globalAlpha = 0.85;
-      ctx.fillText(subtitle, canvas.width / 2, 134);
+      ctx.fillText(subtitle, canvas.width / 2, 134, canvas.width - 48);
       ctx.globalAlpha = 1;
     }
 

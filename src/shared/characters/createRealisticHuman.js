@@ -252,12 +252,12 @@ export function createHumanRigFactory(quality, trackResource = (r) => r) {
 
   // Multi-strand sculpted hairstyles (natural hairline & smooth -Z nape coverage)
   const hairCapGeo = track(
-    new THREE.SphereGeometry(0.129, headSeg, 12, 0, Math.PI * 2, 0, Math.PI * 0.48),
+    new THREE.SphereGeometry(0.129, headSeg, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
   );
   const hairBackCrownGeo = track(
-    new THREE.SphereGeometry(0.127, 14, 10, Math.PI * 1.0, Math.PI * 1.0, 0, Math.PI * 0.66),
+    new THREE.SphereGeometry(0.128, 16, 12, Math.PI * 0.96, Math.PI * 1.08, 0, Math.PI * 0.62),
   );
-  const hairNapeGeo = track(new THREE.SphereGeometry(0.102, 10, 8));
+  const hairNapeGeo = track(new THREE.SphereGeometry(0.105, 12, 10));
   const hairWaveGeo = track(new THREE.CapsuleGeometry(0.036, 0.095, 6, 10));
   const hairSideLockGeo = track(new THREE.CapsuleGeometry(0.023, 0.115, 5, 8));
   const hairCurtainGeo = track(new THREE.CapsuleGeometry(0.04, 0.17, 6, 10));
@@ -273,14 +273,14 @@ export function createHumanRigFactory(quality, trackResource = (r) => r) {
   // ========================
   // FLUSH TAPERED LIMBS, CUFFS & ARTICULATED 5-FINGER SILHOUETTE HANDS
   // ========================
-  const shoulderGeo = track(new THREE.SphereGeometry(0.044, 10, 8));
+  const shoulderGeo = track(new THREE.SphereGeometry(0.048, 12, 10));
   const upperArmGeo = track(
     new THREE.LatheGeometry(
       [
         new THREE.Vector2(0.036, -0.225),
-        new THREE.Vector2(0.042, -0.11),
-        new THREE.Vector2(0.046, -0.02),
-        new THREE.Vector2(0.034, 0.02),
+        new THREE.Vector2(0.043, -0.11),
+        new THREE.Vector2(0.047, -0.02),
+        new THREE.Vector2(0.038, 0.022),
       ],
       Math.max(8, seg - 2),
     ),
@@ -737,9 +737,9 @@ export function createHumanRigFactory(quality, trackResource = (r) => r) {
       // Natural temple sideburns framing right in front of the ears (never piercing lower cheek)
       [-1, 1].forEach((side) => {
         const sb = new THREE.Mesh(sideburnGeo, hairMat);
-        sb.scale.set(0.85, 0.78, 0.88);
-        sb.position.set(side * 0.098 * jawWidth, 0.022, 0.008);
-        sb.rotation.z = side * 0.06;
+        sb.scale.set(0.86, 0.78, 0.92);
+        sb.position.set(side * 0.095 * jawWidth, 0.024, 0.002);
+        sb.rotation.z = side * 0.05;
         faceCluster.add(sb);
       });
       faceCluster.add(cap, backCap, backNape);
@@ -829,10 +829,11 @@ export function createHumanRigFactory(quality, trackResource = (r) => r) {
     // 4. Flush Deltoid Arms & Sculpted 5-Finger Silhouette Hands
     const buildArm = (sideSign) => {
       const armPivot = new THREE.Group();
-      armPivot.position.set(sideSign * shoulderHalfX, 0.388, 0);
+      armPivot.position.set(sideSign * (shoulderHalfX - 0.006), 0.39, 0);
 
       const shoulder = new THREE.Mesh(shoulderGeo, finalSleeveMat);
-      shoulder.scale.set(0.9 * widthScale, 0.88, 0.92);
+      shoulder.scale.set(0.95 * widthScale, 0.92, 0.96);
+      shoulder.position.y = 0.003;
       const upperArm = new THREE.Mesh(upperArmGeo, finalSleeveMat);
       upperArm.scale.set(widthScale, 1, widthScale);
       upperArm.castShadow = shadows;

@@ -225,11 +225,12 @@ export function buildInteriorOffice(scene, ctx, quality) {
 
   // ========================
   // 2. FRONT LOBBY WAITING LOUNGE (Front-Right inside lobby [8.2, 7.6])
+  // Harmonized Monochrome Charcoal/Graphite Executive Palette
   // ========================
-  const loungeBoucleMat = furniture.makeFabricMat(0xe2dfd8, 0xcac6be, 0.88);
-  const loungeWarmPillowMat = furniture.makeFabricMat(0xa1765a, 0x865f47, 0.86);
-  const loungeSlatePillowMat = furniture.makeLeatherMat(0x3a404a, 0.44);
-  const loungeMarbleMat = furniture.makeMarbleMat(0xe5e6e8, 0xc4c9cf, 0.25);
+  const loungeBoucleMat = furniture.makeFabricMat(0x353b44, 0x252930, 0.84);
+  const loungeWarmPillowMat = furniture.makeFabricMat(0x555d68, 0x353b44, 0.82);
+  const loungeSlatePillowMat = furniture.makeFabricMat(0xaeb5be, 0x89929c, 0.78);
+  const loungeMarbleMat = furniture.makeMarbleMat(0x252930, 0x353b44, 0.26);
 
   addBox(4.2, 0.05, 2.8, 8.2, 0.185, 7.55, mats.loungeRug, false, true);
   // Curved Bouclé Waiting Sofa facing -Z toward Lobby Coffee Table
@@ -856,17 +857,18 @@ export function buildInteriorOffice(scene, ctx, quality) {
     scene.add(m);
   });
 
-  // Suspended Modern Linear Ceiling LED Lights
+  // Suspended Modern Linear Ceiling LED Lights (Anchored smoothly to y = 3.96 ceiling coffers)
   const beamCoords = [
-    [0, 3.35, 5.4],
-    [0, 3.35, -1.5],
-    [0, 3.35, -8.2],
-    [0, 3.35, -13.2],
-    [-8.0, 3.35, -2.0],
-    [8.2, 3.35, -2.0],
+    [0, 3.68, 5.4],
+    [0, 3.68, -1.5],
+    [0, 3.68, -8.2],
+    [0, 3.68, -13.2],
+    [-8.0, 3.68, -2.0],
+    [8.2, 3.68, -2.0],
   ];
   const beamHousingGeo = track(new THREE.BoxGeometry(2.75, 0.09, 0.34));
   const beamDiffuserGeo = track(new THREE.BoxGeometry(2.6, 0.04, 0.24));
+  const beamRodGeo = track(new THREE.CylinderGeometry(0.016, 0.016, 0.32, 6));
 
   const beamHousings = new THREE.InstancedMesh(
     beamHousingGeo,
@@ -878,6 +880,11 @@ export function buildInteriorOffice(scene, ctx, quality) {
     mats.ceilingLight,
     beamCoords.length,
   );
+  const beamRods = new THREE.InstancedMesh(
+    beamRodGeo,
+    mats.titanium,
+    beamCoords.length * 2,
+  );
   beamCoords.forEach(([bx, by, bz], idx) => {
     dummy.position.set(bx, by + 0.03, bz);
     dummy.rotation.set(0, 0, 0);
@@ -888,10 +895,17 @@ export function buildInteriorOffice(scene, ctx, quality) {
     dummy.position.set(bx, by - 0.01, bz);
     dummy.updateMatrix();
     beamDiffusers.setMatrixAt(idx, dummy.matrix);
+
+    [-1.05, 1.05].forEach((ox, rIdx) => {
+      dummy.position.set(bx + ox, by + 0.19, bz);
+      dummy.updateMatrix();
+      beamRods.setMatrixAt(idx * 2 + rIdx, dummy.matrix);
+    });
   });
   beamHousings.instanceMatrix.needsUpdate = true;
   beamDiffusers.instanceMatrix.needsUpdate = true;
-  scene.add(beamHousings, beamDiffusers);
+  beamRods.instanceMatrix.needsUpdate = true;
+  scene.add(beamHousings, beamDiffusers, beamRods);
 
   return {
     receptionMeshes,

@@ -75,10 +75,10 @@ export class CameraRig {
     this.followPitch = initialZone.followPitch ?? 0.38;
     this.desiredDistance = initialZone.followDistance ?? 5.2;
     this.actualDistance = this.desiredDistance;
-    this.minDistance = 2.1;
-    this.maxDistance = 9.5;
-    this.minPitch = 0.14;
-    this.maxPitch = 0.88;
+    this.minDistance = 2.0;
+    this.maxDistance = 7.2;
+    this.minPitch = 0.08;
+    this.maxPitch = 0.54;
 
     this.userOrbitCooldown = 0;
     this.isUserDragging = false;

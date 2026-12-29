@@ -142,15 +142,6 @@ function OfficeHUD({
 
           <button
             type="button"
-            className={`office-chip-btn ${hudState.gateOpen ? "is-active" : ""}`}
-            aria-pressed={hudState.gateOpen}
-            onClick={onToggleGate}
-          >
-            {hudState.gateOpen ? "Gate: Open" : "Open Gate"}
-          </button>
-
-          <button
-            type="button"
             className={`office-chip-btn ${
               hudState.receptionOpen || hudState.nearReception ? "is-active" : ""
             }`}

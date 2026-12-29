@@ -583,15 +583,15 @@ export class HQEngine {
 
       if (this.elevator?.floor5LeftDoor && this.elevator?.floor5RightDoor) {
         this.elevator.floor5LeftDoor.position.x =
-          -0.59 - this.floor5DoorOpenAmount * 1.15;
+          -0.59 - this.floor5DoorOpenAmount * 1.04;
         this.elevator.floor5RightDoor.position.x =
-          0.59 + this.floor5DoorOpenAmount * 1.15;
+          0.59 + this.floor5DoorOpenAmount * 1.04;
       }
 
       if (
         !this.enteringFloor5Office &&
         elevFsmState === "IDLE" &&
-        vp.z >= -0.4 &&
+        vp.z >= -0.45 &&
         Math.abs(vp.x) < 1.25 &&
         this.floor5DoorOpenAmount > 0.55
       ) {
@@ -600,7 +600,7 @@ export class HQEngine {
 
       if (this.enteringFloor5Office) {
         this.enterOfficeTimer += dt;
-        const duration = reducedMotion ? 0.08 : 0.55;
+        const duration = reducedMotion ? 0.04 : 0.28;
         if (this.enterOfficeTimer >= duration) {
           this.enteringFloor5Office = false;
           this.callbacks.onOpenOfficeRoute?.();
@@ -1108,11 +1108,11 @@ export class HQEngine {
     this.enteringFloor5Office = true;
     this.enterOfficeTimer = 0;
 
-    // Walk toward the Floor 5 glass doorway & blend camera gently toward the threshold
-    this.movementController?.walkToPoint(0, 0.35);
+    // Walk seamlessly into the Floor 5 glass doorway & align camera straight toward Reception
+    this.movementController?.walkToPoint(0, 0.3);
     this.cameraController?.blendToPreset(
-      { x: 0.85, y: 2.0, z: -2.5 },
-      { x: 0, y: 1.5, z: 0.85 },
+      { x: 0, y: 1.72, z: -0.95 },
+      { x: 0, y: 1.45, z: 3.5 },
     );
     this.emitState(true);
     return true;

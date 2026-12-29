@@ -125,10 +125,10 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
 
     // Floor title & sub-status
     dCtx.font = "bold 24px Arial, sans-serif";
-    dCtx.fillText(info.title.toUpperCase(), 196, 60);
+    dCtx.fillText(info.title.toUpperCase(), 196, 60, 290);
     dCtx.fillStyle = "#89939d";
     dCtx.font = "600 18px Arial, sans-serif";
-    dCtx.fillText(statusText || info.statusLabel, 196, 102);
+    dCtx.fillText(statusText || info.statusLabel, 196, 102, 290);
 
     displayTex.needsUpdate = true;
   };
@@ -321,12 +321,13 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
       depthWrite: false,
     }),
   );
+  const f5FloorMat = f5Furniture.makeMarbleMat(0x525862, 0x393e47, 0.56);
   const f5PlantPotMat = f5Furniture.makeMetalMat(0x17191d, 0.48, 0.38);
   const f5FoliageMat = track(
-    new THREE.MeshStandardMaterial({ color: 0x2b4237, roughness: 0.82, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: 0x2b4e3c, roughness: 0.8, metalness: 0.02, flatShading: true }),
   );
   const f5FoliageDarkMat = track(
-    new THREE.MeshStandardMaterial({ color: 0x1d3027, roughness: 0.84, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: 0x1e392c, roughness: 0.82, metalness: 0.02, flatShading: true }),
   );
 
   const addLandingBox = (w, h, d, x, y, z, mat, cast = false) => {
@@ -338,8 +339,8 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     return mesh;
   };
 
-  // Floor 05 Architectural Porcelain Deck + Graphite Threshold (flush up to z = -0.15)
-  addLandingBox(12.6, 0.08, 6.4, 0, 0.06, -3.35, mats.interiorFloor);
+  // Floor 05 Honed Architectural Slate Deck + Graphite Threshold (flush up to z = -0.15)
+  addLandingBox(12.6, 0.08, 6.4, 0, 0.06, -3.35, f5FloorMat);
   addLandingBox(12.6, 0.02, 0.24, 0, 0.095, -0.15, f5BlackMat);
 
   // Dark Charcoal Corridor Runner leading directly from Elevator (-6.2) to Glass Entrance (-0.3)
@@ -397,11 +398,12 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     addLandingBox(0.08, 3.05, 0.14, mx, 2.02, -0.15, f5BlackMat);
   });
 
-  // Matte Black & Graphite Office Entrance Doorway Frame (z = -0.15, wide clear opening [-1.22, 1.22])
+  // Matte Black & Graphite Office Entrance Doorway Frame + Overhead Pocket Track (z = -0.15 .. -0.24)
   addLandingBox(0.18, 2.78, 0.24, -1.31, 1.46, -0.15, f5BlackMat);
   addLandingBox(0.18, 2.78, 0.24, 1.31, 1.46, -0.15, f5BlackMat);
-  addLandingBox(2.8, 0.1, 0.28, 0, 2.82, -0.15, f5GraphiteMat);
-  addLandingBox(2.84, 1.2, 0.24, 0, 3.46, -0.15, f5CharcoalMat);
+  addLandingBox(2.8, 0.1, 0.28, 0, 2.8, -0.15, f5GraphiteMat);
+  addLandingBox(2.84, 1.2, 0.24, 0, 3.45, -0.15, f5CharcoalMat);
+  addLandingBox(5.1, 0.075, 0.12, 0, 2.76, -0.24, f5BlackMat);
 
   // Coffered Architectural Ceiling + Recessed Lights + Suspended Monochrome Linear Pendant
   addLandingBox(12.8, 0.12, 6.5, 0, 4.02, -3.35, f5CharcoalMat);
@@ -432,7 +434,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     landingGroup.add(f5LoungeLight, f5ArtLight);
   }
 
-  // Floor 5 Overhead Office Portal Sign (Repositioned cleanly at y = 3.12 below Top HUD) + Glass Sliding Doors
+  // Floor 5 Overhead Office Portal Sign (Positioned cleanly below Top HUD) + Glass Sliding Doors
   const floor5PortalMeshes = [];
   const portalHeaderTex = ctx.createSignTexture(
     "MAIN PORTFOLIO OFFICE",
@@ -445,10 +447,10 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     track(portalHeaderTex);
     const portalHeaderMat = track(new THREE.MeshBasicMaterial({ map: portalHeaderTex }));
     const portalHeaderPlane = new THREE.Mesh(
-      track(new THREE.PlaneGeometry(2.38, 0.56)),
+      track(new THREE.PlaneGeometry(2.38, 0.48)),
       portalHeaderMat,
     );
-    portalHeaderPlane.position.set(0, 3.16, -0.29);
+    portalHeaderPlane.position.set(0, 3.08, -0.29);
     portalHeaderPlane.rotation.y = Math.PI;
     portalHeaderPlane.userData = { interactionType: "open_office_route" };
     landingGroup.add(portalHeaderPlane);
@@ -457,7 +459,8 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
 
   const buildOfficePortalDoor = (initX) => {
     const dGroup = new THREE.Group();
-    dGroup.position.set(initX, 0.08, -0.15);
+    // Pocket-tracked just inside the lobby mullions so sliding doors never clip sidelight frames
+    dGroup.position.set(initX, 0.08, -0.24);
     const glassLeaf = new THREE.Mesh(
       track(new THREE.BoxGeometry(1.18, 2.68, 0.05)),
       f5GlassMat,
@@ -681,16 +684,16 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     );
     potRim.position.y = 0.5;
     const crownLower = new THREE.Mesh(
-      track(new THREE.DodecahedronGeometry(0.38, 1)),
+      track(new THREE.DodecahedronGeometry(0.4, 0)),
       f5FoliageDarkMat,
     );
-    crownLower.position.set(0, 0.78, 0);
+    crownLower.position.set(0, 0.82, 0);
     crownLower.castShadow = Boolean(quality.shadows);
     const crownUpper = new THREE.Mesh(
-      track(new THREE.DodecahedronGeometry(0.27, 1)),
+      track(new THREE.DodecahedronGeometry(0.28, 0)),
       f5FoliageMat,
     );
-    crownUpper.position.set(0.05, 1.06, -0.04);
+    crownUpper.position.set(0.05, 1.12, -0.04);
     pGroup.add(pot, potRim, crownLower, crownUpper);
     landingGroup.add(pGroup);
   };

@@ -83,11 +83,11 @@ export function buildFloor5OfficePreview(scene, ctx, quality) {
 
   const wallMat = ctx.mats.graphiteMatte;
   const trimMat = ctx.mats.titanium;
-  // Side perimeter walls (x = ±13.85) & rear CEO suite wall (z = -15.85) & ceiling (y = 4.02)
+  // Side perimeter walls (x = ±13.85) & rear CEO suite wall (z = -15.85) & ceiling (y = 3.96 flush w/ LED rods)
   addShellBox(0.28, 4.1, 26.2, -13.85, 2.05, -2.95, wallMat);
   addShellBox(0.28, 4.1, 26.2, 13.85, 2.05, -2.95, wallMat);
   addShellBox(28.0, 4.1, 0.28, 0, 2.05, -15.85, wallMat);
-  addShellBox(28.0, 0.16, 26.2, 0, 4.06, -2.95, wallMat);
+  addShellBox(28.0, 0.16, 26.2, 0, 3.96, -2.95, wallMat);
   // Crisp horizontal titanium architectural dado bands along visible side walls
   addShellBox(0.08, 0.1, 25.8, -13.68, 2.85, -2.95, trimMat);
   addShellBox(0.08, 0.1, 25.8, 13.68, 2.85, -2.95, trimMat);

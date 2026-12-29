@@ -141,7 +141,7 @@ function HeadquartersPage() {
       }
       setStageMode("hq");
       transitionTimerRef.current = null;
-    }, 240);
+    }, 140);
   }, []);
 
   useEffect(() => {
@@ -376,7 +376,7 @@ function HeadquartersPage() {
           aria-live="polite"
         >
           <span className="office-loading-spinner" aria-hidden="true" />
-          <span>Stepping through Floor 5 Office Portal...</span>
+          <span>Entering Main Portfolio Office...</span>
         </div>
       )}
 

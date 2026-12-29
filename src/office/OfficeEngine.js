@@ -315,26 +315,6 @@ export class OfficeEngine {
 
     const candidates = [
       {
-        id: "gate",
-        x: 0,
-        z: 14,
-        radius: 3.4,
-        allowed: Math.abs(vPos.x) <= 4.0 && vPos.z >= 10.2,
-        title: "Security Gate",
-        actionText: "Press E or Click to Toggle Gate",
-        payload: { interactionType: "gate" },
-      },
-      {
-        id: "guard",
-        x: -3.9,
-        z: 13.3,
-        radius: 2.7,
-        allowed: vPos.z >= 9.9,
-        title: "Security Guard",
-        actionText: "Press E or Click to Greet & Toggle Gate",
-        payload: { interactionType: "gate" },
-      },
-      {
         id: "reception",
         x: 0,
         z: 5.8,
@@ -472,43 +452,9 @@ export class OfficeEngine {
       this.visitorTarget.set(...targetZone.visitorPos);
     }
 
-    // Gate proximity check (auto-opens on approach/threshold; manual toggle overrides until next approach/cross)
+    // Continuous indoor entrance atrium (no outdoor security gate)
     const vPos = this.characters.visitor.root.position;
-    const distToGate = Math.hypot(vPos.x - 0, vPos.z - 14);
-    const nearGate = distToGate < 4.2;
-
-    const enteredApproach = !this.wasNearGate && nearGate;
-    const crossedThreshold =
-      Math.abs(vPos.x) < 4.5 &&
-      ((this.prevVisitorZ >= 14.0 && vPos.z < 14.0) ||
-        (this.prevVisitorZ <= 14.0 && vPos.z > 14.0));
-    const movingCloserWhileClosed =
-      this.gateOverride === false &&
-      distToGate < 3.2 &&
-      distToGate < this.prevDistToGate - 0.015;
-
-    if (enteredApproach || crossedThreshold || movingCloserWhileClosed) {
-      this.gateOverride = null;
-    }
-
-    this.wasNearGate = nearGate;
-    this.prevVisitorZ = vPos.z;
-    this.prevDistToGate = distToGate;
-
-    const shouldOpenGate =
-      this.gateOverride !== null ? this.gateOverride : nearGate;
-    const targetGateAmount = shouldOpenGate ? 1 : 0;
-    const gateStep = this.quality.prefersReducedMotion
-      ? 1
-      : Math.min(1, deltaSeconds * 4.5);
-    this.gateOpenAmount += (targetGateAmount - this.gateOpenAmount) * gateStep;
-
-    this.exterior.leftGatePivot.rotation.y = this.gateOpenAmount * 1.45;
-    this.exterior.rightGatePivot.rotation.y = -this.gateOpenAmount * 1.45;
-    if (this.collisionSystem) {
-      this.collisionSystem.setGateOpen(this.gateOpenAmount > 0.45 || shouldOpenGate);
-    }
-
+    this.gateOpenAmount = 1;
     const distToReception = Math.hypot(vPos.x - 0, vPos.z - 7.1);
     const nearReception = distToReception < 3.4 && Math.abs(vPos.x) <= 3.35;
 
@@ -711,15 +657,7 @@ export class OfficeEngine {
   }
 
   toggleGate() {
-    const currentlyOpen = this.gateOpenAmount > 0.35 || this.gateOverride === true;
-    this.gateOverride = !currentlyOpen;
-    if (this.paused) {
-      this.setPaused(false);
-    }
-    this.emitState(true, {
-      gateOpen: this.gateOverride,
-      nearReception: this.lastReportedState.nearReception,
-    });
+    // Indoor Floor 5 entrance has no exterior security gate checkpoint
   }
 
   setReceptionOpen(open) {
