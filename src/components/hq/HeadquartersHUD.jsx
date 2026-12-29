@@ -1,7 +1,10 @@
 import { useRef } from "react";
 import { Link } from "../../context/RouterContext";
 import { ELEVATOR_FLOORS } from "../../hq/elevator/elevatorConfig";
+import { getProjectBySlug } from "../../data/projects";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
+import OfficeInfoModal from "../office/OfficeInfoModal";
+import "../../styles/office.css";
 
 function HeadquartersHUD({
   hudState,
@@ -16,6 +19,9 @@ function HeadquartersHUD({
   onCloseFloorModal,
   onInspectStation,
   onEnterFloor5Office,
+  onWalkFloor5Zone,
+  onCloseFloor5Panel,
+  onCloseFloor5Project,
   onToggleReceptionDialog,
   onToggleDoors,
   onTriggerInteract,
@@ -31,6 +37,10 @@ function HeadquartersHUD({
   const elevBusy = Boolean(elev.isBusy);
   const panelOpen = Boolean(elev.panelOpen);
   const floorModal = hudState.floorModal || null;
+  const floor5OfficePanel = hudState.floor5OfficePanel || null;
+  const floor5Project = hudState.floor5ProjectSlug
+    ? getProjectBySlug(hudState.floor5ProjectSlug)
+    : null;
   const floorStations = hudState.floorStations || [];
   const isMovingSequence =
     elev.state === "CLOSING" ||
@@ -40,10 +50,12 @@ function HeadquartersHUD({
   const stationDialogRef = useRef(null);
   const elevatorDialogRef = useRef(null);
   const receptionDialogRef = useRef(null);
+  const floor5ProjectRef = useRef(null);
 
   useDialogFocus(Boolean(floorModal && !panelOpen), stationDialogRef);
   useDialogFocus(panelOpen, elevatorDialogRef);
   useDialogFocus(Boolean(hudState.receptionDialogOpen && !panelOpen), receptionDialogRef);
+  useDialogFocus(Boolean(floor5Project && !panelOpen), floor5ProjectRef);
 
   const currentFloorInfo =
     ELEVATOR_FLOORS.find((f) => f.floor === currentFloor) || ELEVATOR_FLOORS[0];
@@ -233,7 +245,13 @@ function HeadquartersHUD({
         </div>
       )}
 
-      {hudState.activeHint && !hudState.receptionDialogOpen && !panelOpen && !elev.statusNote && !floorModal && (
+      {hudState.activeHint &&
+        !hudState.receptionDialogOpen &&
+        !panelOpen &&
+        !elev.statusNote &&
+        !floorModal &&
+        !floor5OfficePanel &&
+        !floor5Project && (
         <div className="hq-hud-middle">
           <button
             type="button"
@@ -514,18 +532,45 @@ function HeadquartersHUD({
             </div>
           )}
           {currentFloor === 5 && (
-            <div className="hq-floor5-shortcut">
-              <button
-                type="button"
-                className="hq-chip-btn is-accent"
-                onClick={onEnterFloor5Office}
-              >
-                Enter Main Portfolio Office →
-              </button>
+            <div className="hq-station-quickstrip" aria-label="Floor 5 Office zones">
+              {!hudState.floor5InOffice ? (
+                <button
+                  type="button"
+                  className="hq-chip-btn is-accent"
+                  onClick={onEnterFloor5Office}
+                >
+                  Enter Main Portfolio Office →
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="hq-station-chip"
+                  onClick={() => onWalkFloor5Zone?.("lobby")}
+                >
+                  ← Floor 5 Lobby
+                </button>
+              )}
+              {[
+                { id: "reception", label: "Reception" },
+                { id: "about", label: "About Me" },
+                { id: "skills", label: "Skills" },
+                { id: "projects", label: "Projects" },
+                { id: "services", label: "Services" },
+                { id: "contact", label: "Contact" },
+              ].map((z) => (
+                <button
+                  key={z.id}
+                  type="button"
+                  className="hq-station-chip"
+                  onClick={() => onWalkFloor5Zone?.(z.id)}
+                >
+                  {z.label}
+                </button>
+              ))}
             </div>
           )}
           <span className="hq-controls-hint">
-            WASD / Arrows walk · Drag orbit · Wheel zoom · E interact · Esc exit/overview
+            WASD move · Drag orbit · Wheel zoom · E interact · Esc exit
           </span>
         </div>
 
@@ -588,6 +633,109 @@ function HeadquartersHUD({
           </div>
         </div>
       </div>
+      {floor5OfficePanel === "reception" && !panelOpen && (
+        <div
+          className="office-interaction-card office-hud-input-guard"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Floor 5 Office Reception Desk"
+        >
+          <div className="office-interaction-header">
+            <div>
+              <span className="office-interaction-eyebrow">MAIN PORTFOLIO OFFICE · RECEPTION</span>
+              <h2>How can I help you explore?</h2>
+            </div>
+            <button
+              type="button"
+              className="office-interaction-close"
+              onClick={() => onCloseFloor5Panel?.()}
+              aria-label="Close reception dialog"
+            >
+              ×
+            </button>
+          </div>
+          <p className="office-interaction-copy">
+            Walk straight into any department or jump directly to a portfolio station.
+          </p>
+          <div className="office-reception-actions">
+            {[
+              { id: "about", label: "About Het Nariya" },
+              { id: "skills", label: "Skills & Tech Stack" },
+              { id: "projects", label: "Project Showcase Kiosks" },
+              { id: "services", label: "Services & Experience" },
+              { id: "contact", label: "CEO Office & Contact" },
+            ].map((dest) => (
+              <button
+                key={dest.id}
+                type="button"
+                className="office-reception-opt"
+                onClick={() => {
+                  onCloseFloor5Panel?.();
+                  onWalkFloor5Zone?.(dest.id);
+                }}
+              >
+                {dest.label} →
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {floor5OfficePanel && floor5OfficePanel !== "reception" && !panelOpen && (
+        <OfficeInfoModal
+          panelId={floor5OfficePanel}
+          onClose={() => onCloseFloor5Panel?.()}
+        />
+      )}
+
+      {floor5Project && !panelOpen && (
+        <div
+          ref={floor5ProjectRef}
+          tabIndex={-1}
+          className="office-interaction-card office-project-modal office-hud-input-guard"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${floor5Project.title} kiosk preview`}
+        >
+          <div className="office-interaction-header">
+            <div>
+              <span className="office-interaction-eyebrow">{floor5Project.type}</span>
+              <h2>{floor5Project.title}</h2>
+            </div>
+            <button
+              type="button"
+              className="office-interaction-close"
+              onClick={() => onCloseFloor5Project?.()}
+              aria-label="Close project preview"
+            >
+              ×
+            </button>
+          </div>
+          {floor5Project.image && (
+            <div className="office-project-thumb">
+              <img src={floor5Project.image} alt={`${floor5Project.title} screenshot`} />
+            </div>
+          )}
+          <p className="office-interaction-copy">{floor5Project.description}</p>
+          <div className="office-project-techs">
+            {floor5Project.technologies.map((tech) => (
+              <span key={tech}>{tech}</span>
+            ))}
+          </div>
+          <div className="office-project-links">
+            <Link to={`/projects/${floor5Project.slug}`} className="office-btn office-btn-primary">
+              View Case Study →
+            </Link>
+            <button
+              type="button"
+              className="office-btn office-btn-ghost"
+              onClick={() => onCloseFloor5Project?.()}
+            >
+              Close (Esc)
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

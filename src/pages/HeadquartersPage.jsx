@@ -226,6 +226,18 @@ function HeadquartersPage() {
     engineRef.current?.enterFloor5Office();
   }, []);
 
+  const handleWalkFloor5Zone = useCallback((zoneId) => {
+    engineRef.current?.walkToFloor5Zone(zoneId);
+  }, []);
+
+  const handleCloseFloor5Panel = useCallback(() => {
+    engineRef.current?.setFloor5OfficePanel(null);
+  }, []);
+
+  const handleCloseFloor5Project = useCallback(() => {
+    engineRef.current?.setFloor5Project(null);
+  }, []);
+
   const handleToggleReceptionDialog = useCallback((open) => {
     engineRef.current?.setReceptionDialogOpen(open);
   }, []);
@@ -397,6 +409,9 @@ function HeadquartersPage() {
             onCloseFloorModal={handleCloseFloorModal}
             onInspectStation={handleInspectStation}
             onEnterFloor5Office={handleEnterFloor5Office}
+            onWalkFloor5Zone={handleWalkFloor5Zone}
+            onCloseFloor5Panel={handleCloseFloor5Panel}
+            onCloseFloor5Project={handleCloseFloor5Project}
             onToggleReceptionDialog={handleToggleReceptionDialog}
             onToggleDoors={handleToggleDoors}
             onTriggerInteract={handleTriggerInteract}

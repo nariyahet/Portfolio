@@ -99,9 +99,9 @@ export class ElevatorController {
       );
     }
     return (
-      Math.abs(vp.x) < 2.2 &&
+      Math.abs(vp.x) < 2.1 &&
       vp.z >= ELEVATOR_CONFIG.portalZ + 0.15 &&
-      vp.z <= -4.4
+      vp.z <= -4.45
     );
   }
 
@@ -456,21 +456,28 @@ export class ElevatorController {
             this.cameraController.setViewMode("elevator");
             this.statusNote = "Entering elevator cabin...";
             this.onStateChange?.();
+          } else if (this.currentFloor === 5) {
+            // Keep Floor 05 visitor stationary inside the open elevator until user initiates movement
+            this.floorSelectOpen = false;
+            this.movementController.clearAutoWalk?.();
+            this.visitor.root.rotation.y = pose.facingRotY;
+            this.doors.setTargetOpen(true);
+            this.fsm.transition(ELEVATOR_STATES.IDLE);
+            this.assembly.updateFloorDisplay(
+              5,
+              "",
+              ELEVATOR_FLOORS[4]?.statusLabel || "",
+            );
+            this.statusNote = "";
+            this.onStateChange?.();
           } else {
             this.floorSelectOpen = false;
             this.visitor.root.rotation.y = pose.facingRotY;
             this.fsm.transition(ELEVATOR_STATES.EXITING);
-            if (this.currentFloor === 5) {
-              this.movementController.walkPath([
-                { x: pose.outsideBoardPos.x, z: pose.outsideBoardPos.z },
-                { x: -1.05, z: -2.95 },
-              ]);
-            } else {
-              this.movementController.walkToPoint(
-                pose.outsideBoardPos.x,
-                pose.outsideBoardPos.z,
-              );
-            }
+            this.movementController.walkToPoint(
+              pose.outsideBoardPos.x,
+              pose.outsideBoardPos.z,
+            );
             this.statusNote = `Arrived at Floor ${this.currentFloor}`;
             this.onStateChange?.();
           }
@@ -542,12 +549,16 @@ export class ElevatorController {
 
         if (nextDisplay !== this.displayFloor) {
           this.displayFloor = nextDisplay;
+          const statusMsg =
+            nextDisplay === this.targetFloor
+              ? `Approaching Floor ${this.targetFloor}...`
+              : `Passing Floor ${nextDisplay}...`;
           this.assembly.updateFloorDisplay(
             nextDisplay,
             dir,
             `En Route · Floor ${this.targetFloor}`,
           );
-          this.statusNote = `Passing Floor ${nextDisplay}...`;
+          this.statusNote = statusMsg;
           this.onStateChange?.();
         } else {
           this.assembly.updateFloorDisplay(
@@ -585,9 +596,17 @@ export class ElevatorController {
           this.visitor.root.rotation.y = pose.facingRotY;
           this.fsm.transition(ELEVATOR_STATES.OPENING, "exit");
           this.doors.setTargetOpen(true);
-          this.cameraController.setViewMode(this.getFloorViewMode(this.currentFloor), {
-            preserveAngle: false,
-          });
+          if (this.currentFloor === 5) {
+            // Unobstructed cabin-interior view looking through opening doors into Floor 05 Lobby
+            this.cameraController.blendToPreset(
+              { x: -0.42, y: 1.9, z: -8.78 },
+              { x: 0.08, y: 1.48, z: -2.0 },
+            );
+          } else {
+            this.cameraController.setViewMode(this.getFloorViewMode(this.currentFloor), {
+              preserveAngle: false,
+            });
+          }
           this.assembly.updateFloorDisplay(this.currentFloor, "", "Doors Opening");
           this.statusNote = `Floor ${this.currentFloor} — Doors Opening`;
           this.onStateChange?.();

@@ -798,17 +798,17 @@ export function buildBuildingExterior(scene, ctx, quality, collisionSystem) {
   // ========================
   if (collisionSystem) {
     // Ground floor left/right front curtain-wall wings (leaving x in [-2.2, +2.2] entrance portal)
-    collisionSystem.addBox(-11.8, -2.2, 5.4, 6.5, "facade-left");
-    collisionSystem.addBox(2.2, 11.8, 5.4, 6.5, "facade-right");
+    collisionSystem.addBox(-11.8, -2.2, 5.4, 6.5, "facade-left", "floor1");
+    collisionSystem.addBox(2.2, 11.8, 5.4, 6.5, "facade-right", "floor1");
     // Canopy front pillars
-    collisionSystem.addBox(-4.45, -3.75, 8.8, 9.5, "canopy-pillar-left");
-    collisionSystem.addBox(3.75, 4.45, 8.8, 9.5, "canopy-pillar-right");
+    collisionSystem.addBox(-4.45, -3.75, 8.8, 9.5, "canopy-pillar-left", "floor1");
+    collisionSystem.addBox(3.75, 4.45, 8.8, 9.5, "canopy-pillar-right", "floor1");
     // Plaza planters & tree trunks
     planterBeds.forEach(([px, pz], idx) => {
-      collisionSystem.addBox(px - 2.25, px + 2.25, pz - 1.35, pz + 1.35, `planter-${idx}`);
+      collisionSystem.addBox(px - 2.25, px + 2.25, pz - 1.35, pz + 1.35, `planter-${idx}`, "floor1");
     });
     treeCoords.forEach(([tx, tz], idx) => {
-      collisionSystem.addBox(tx - 0.55, tx + 0.55, tz - 0.55, tz + 0.55, `tree-${idx}`);
+      collisionSystem.addBox(tx - 0.55, tx + 0.55, tz - 0.55, tz + 0.55, `tree-${idx}`, "floor1");
     });
     // Entrance sliding doors solid boundary (unlocked smoothly once doors open)
     collisionSystem.addDoorBox(-2.25, 2.25, 5.65, 6.35);

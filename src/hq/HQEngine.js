@@ -28,15 +28,17 @@ export class HQEngine {
 
     this.doorOverride = null; // null = auto proximity, true = manual open, false = manual closed
     this.doorOpenAmount = 0;
+    this.floor5DoorOverride = null;
     this.floor5DoorOpenAmount = 0;
-    this.enteringFloor5Office = false;
-    this.enterOfficeTimer = 0;
     this.wasNearDoor = false;
+    this.wasNearFloor5Door = false;
     this.prevVisitorZ = HQ_CONFIG.visitorSpawn.z;
     this.activeHint = null;
     this.infoModalOpen = false;
     this.receptionDialogOpen = false;
     this.floorModal = null;
+    this.floor5OfficePanel = null;
+    this.floor5ProjectSlug = null;
     this.activeFloorInstance = null;
     this.nearestStation = null;
 
@@ -44,6 +46,8 @@ export class HQEngine {
       viewMode: "overview",
       qualityTier: this.quality.tier,
       doorsOpen: false,
+      floor5InOffice: false,
+      floor5DoorsOpen: false,
       nearEntrance: false,
       insideVestibule: false,
       nearReception: false,
@@ -53,6 +57,8 @@ export class HQEngine {
       infoModalOpen: false,
       receptionDialogOpen: false,
       floorModal: null,
+      floor5OfficePanel: null,
+      floor5ProjectSlug: null,
       floorStations: [],
       elevator: {
         state: "IDLE",
@@ -232,6 +238,7 @@ export class HQEngine {
       return [
         ...(this.elevator?.interactiveMeshes || []),
         ...(this.elevator?.floor5PortalMeshes || []),
+        ...(floorInstance?.interactiveMeshes || []),
       ];
     }
     return [
@@ -267,6 +274,14 @@ export class HQEngine {
       cameraController: this.cameraController,
       onInteract: () => this.triggerInteract(),
       onEscape: () => {
+        if (this.floor5ProjectSlug) {
+          this.setFloor5Project(null);
+          return true;
+        }
+        if (this.floor5OfficePanel) {
+          this.setFloor5OfficePanel(null);
+          return true;
+        }
         if (this.floorModal) {
           this.setFloorModal(null);
           return true;
@@ -279,7 +294,7 @@ export class HQEngine {
           this.setInfoModalOpen(false);
           return true;
         }
-        if (this.elevatorController?.fsm.isBusy() || this.enteringFloor5Office) {
+        if (this.elevatorController?.fsm.isBusy()) {
           return true;
         }
         if (this.elevatorController?.fsm.state === "SELECTING") {
@@ -326,8 +341,14 @@ export class HQEngine {
           }
         } else if (payload.interactionType === "open_office_route") {
           if (this.elevatorController?.currentFloor === 5) {
-            this.enterFloor5Office();
+            this.toggleFloor5Doors();
           }
+        } else if (payload.interactionType === "reception" && this.elevatorController?.currentFloor === 5) {
+          this.setFloor5OfficePanel("reception");
+        } else if (payload.interactionType === "panel" && payload.panelId && this.elevatorController?.currentFloor === 5) {
+          this.setFloor5OfficePanel(payload.panelId);
+        } else if (payload.interactionType === "project" && payload.projectSlug && this.elevatorController?.currentFloor === 5) {
+          this.setFloor5Project(payload.projectSlug);
         } else if (payload.interactionType === "floor_station") {
           const station = this.activeFloorInstance?.stations?.find(
             (s) => s.id === payload.stationId,
@@ -347,6 +368,8 @@ export class HQEngine {
         shouldCheckHover: () =>
           !this.paused &&
           !this.floorModal &&
+          !this.floor5OfficePanel &&
+          !this.floor5ProjectSlug &&
           !this.receptionDialogOpen &&
           !this.infoModalOpen &&
           !this.elevatorController?.fsm.isBusy(),
@@ -553,8 +576,13 @@ export class HQEngine {
 
     const elevFsmState = this.elevatorController?.fsm.state || "IDLE";
     const lockMovement =
-      this.enteringFloor5Office ||
-      Boolean(this.floorModal || this.receptionDialogOpen || this.infoModalOpen) ||
+      Boolean(
+        this.floorModal ||
+          this.floor5OfficePanel ||
+          this.floor5ProjectSlug ||
+          this.receptionDialogOpen ||
+          this.infoModalOpen,
+      ) ||
       this.elevatorController?.fsm.isMovingSequence() ||
       elevFsmState === "BOARDING" ||
       elevFsmState === "EXITING";
@@ -568,12 +596,33 @@ export class HQEngine {
     const vp = this.visitor.root.position;
     let sceneAnimated = moved || elevFsmState !== "IDLE";
 
-    // Floor 5 Glass Office Entrance Doorway Animation & Walk-In Trigger
+    // Floor 5 Continuous Two-Way Elevator Doors & Glass Office Sliding Doors (Recording 2 Behavior)
     if (this.elevatorController?.currentFloor === 5) {
-      const nearOfficePortal = Math.abs(vp.x) < 2.35 && vp.z > -2.55;
-      const targetPortalOpen =
-        nearOfficePortal || this.enteringFloor5Office ? 1 : 0;
-      const portalStep = reducedMotion ? 1 : Math.min(1, dt * 5.6);
+      // Hold elevator doors open naturally while visitor stands inside/at cabin threshold; auto-close once clear
+      if (elevFsmState === "IDLE") {
+        const visitorInOrAtElevator = Math.abs(vp.x) < 1.85 && vp.z <= -5.2;
+        this.elevatorController.doors.setTargetOpen(visitorInOrAtElevator);
+      }
+
+      const nearFloor5Portal =
+        Math.abs(vp.x) < 2.35 && vp.z > -2.55 && vp.z < 2.25;
+      const crossedFloor5Portal =
+        Math.abs(vp.x) < 2.5 &&
+        ((this.prevVisitorZ <= -0.15 && vp.z > -0.15) ||
+          (this.prevVisitorZ >= -0.15 && vp.z < -0.15));
+      const enteredF5Zone = !this.wasNearFloor5Door && nearFloor5Portal;
+
+      if (enteredF5Zone || crossedFloor5Portal) {
+        this.floor5DoorOverride = null;
+      }
+      this.wasNearFloor5Door = nearFloor5Portal;
+
+      const shouldOpenF5 =
+        this.floor5DoorOverride !== null
+          ? this.floor5DoorOverride
+          : nearFloor5Portal;
+      const targetPortalOpen = shouldOpenF5 ? 1 : 0;
+      const portalStep = reducedMotion ? 1 : Math.min(1, dt * 5.2);
       const prevF5Door = this.floor5DoorOpenAmount;
       this.floor5DoorOpenAmount +=
         (targetPortalOpen - this.floor5DoorOpenAmount) * portalStep;
@@ -587,26 +636,7 @@ export class HQEngine {
         this.elevator.floor5RightDoor.position.x =
           0.59 + this.floor5DoorOpenAmount * 1.04;
       }
-
-      if (
-        !this.enteringFloor5Office &&
-        elevFsmState === "IDLE" &&
-        vp.z >= -0.45 &&
-        Math.abs(vp.x) < 1.25 &&
-        this.floor5DoorOpenAmount > 0.55
-      ) {
-        this.enterFloor5Office();
-      }
-
-      if (this.enteringFloor5Office) {
-        this.enterOfficeTimer += dt;
-        const duration = reducedMotion ? 0.04 : 0.28;
-        if (this.enterOfficeTimer >= duration) {
-          this.enteringFloor5Office = false;
-          this.callbacks.onOpenOfficeRoute?.();
-          return;
-        }
-      }
+      this.collisionSystem.setFloor5DoorsPassable(this.floor5DoorOpenAmount > 0.65);
     }
     // Entrance Glass Doors Proximity + Manual Override Logic (Floor 1 only)
     const distToDoor = Math.hypot(vp.x, vp.z - HQ_CONFIG.facadeFrontZ);
@@ -749,16 +779,46 @@ export class HQEngine {
     } else if (!isFloor1) {
       const floorInfo = ELEVATOR_FLOORS[curFloorNum - 1] || ELEVATOR_FLOORS[0];
       if (curFloorNum === 5) {
-        const nearDoorway = vp.z > -2.55;
-        this.activeHint = {
-          id: "floor5-office-portal",
-          title: nearDoorway
-            ? "Main Portfolio Office Entrance"
-            : "Floor 5 — Main Portfolio Office",
-          actionText: nearDoorway
-            ? "Press E or Walk Through Glass Doors to Enter Office"
-            : "Approach Glass Doors or Press E to Enter 7-Zone Office",
-        };
+        const nearFloor5Glass =
+          Math.abs(vp.x) < 2.35 && vp.z > -2.55 && vp.z < 2.25;
+        if (vp.z >= -0.15) {
+          // Visitor is continuously inside the live 7-Zone Main Portfolio Office
+          const zoneHit = this.getFloor5OfficeZoneHint(vp);
+          if (zoneHit) {
+            this.activeHint = zoneHit;
+          } else if (nearFloor5Glass) {
+            this.activeHint = {
+              id: "floor5-office-exit",
+              title: "Floor 05 Lobby Glass Doors",
+              actionText:
+                this.floor5DoorOpenAmount > 0.5
+                  ? "Walk through to return to Floor 5 Elevator Lobby · E toggles doors"
+                  : "Press E or Approach to Open Lobby Doors",
+            };
+          } else {
+            this.activeHint = {
+              id: "floor5-inside-office",
+              title: "Floor 5 — Main Portfolio Office",
+              actionText:
+                "Explore Reception, Workstations, Projects & CEO Suite · Walk back through glass doors anytime",
+            };
+          }
+        } else if (nearFloor5Glass) {
+          this.activeHint = {
+            id: "floor5-office-portal",
+            title: "Main Portfolio Office Entrance",
+            actionText:
+              this.floor5DoorOpenAmount > 0.5
+                ? "Press E to Close Doors · Walk Straight Inside to Enter Office"
+                : "Press E or Approach to Open Glass Doors",
+          };
+        } else {
+          this.activeHint = {
+            id: "floor5-lobby-explore",
+            title: "Floor 5 — Main Portfolio Office Lobby",
+            actionText: "Walk to Glass Doors (WASD / Arrows) to Enter Office or Board Elevator",
+          };
+        }
       } else {
         this.activeHint = {
           id: "upper-floor-explore",
@@ -807,7 +867,62 @@ export class HQEngine {
         Math.abs(vp.z - f1.portalZ) < 2.8
       );
     }
+    if ((this.elevatorController?.currentFloor || 1) === 5) {
+      return vp.z < -4.55 && Math.abs(vp.x) < 3.4;
+    }
     return vp.z < -4.2 && Math.abs(vp.x) < 6.4;
+  }
+
+  getFloor5OfficeZoneHint(vp) {
+    // Coordinates mapped from buildInteriorOffice: worldX = -localX, worldZ = 9.78 - localZ
+    if (vp.z >= 19.85 && Math.abs(vp.x) <= 7.2) {
+      return {
+        id: "f5-zone-contact",
+        title: "Executive Office & Contact",
+        actionText: "Press E or Click CEO / Desk to Open Contact Panel",
+        panelId: "contact",
+      };
+    }
+    if (vp.x <= -3.35 && vp.z >= 16.0 && vp.z < 19.8) {
+      return {
+        id: "f5-zone-services",
+        title: "Services & Experience Lounge",
+        actionText: "Press E or Click Lounge / Display for Services & Experience",
+        panelId: "services-experience",
+      };
+    }
+    if (vp.x <= -3.35 && vp.z >= 4.4 && vp.z < 16.0) {
+      return {
+        id: "f5-zone-projects",
+        title: "Project Showcase Wing",
+        actionText: "Click any Project Screen to Inspect Case Study",
+      };
+    }
+    if (vp.x >= 3.35 && vp.z >= 0.0 && vp.z <= 4.5) {
+      return {
+        id: "f5-zone-about",
+        title: "About Me Display",
+        actionText: "Press E or Click Display to Read About Het Nariya",
+        panelId: "about",
+      };
+    }
+    if (vp.x >= 3.35 && vp.z > 4.5 && vp.z < 19.8) {
+      return {
+        id: "f5-zone-skills",
+        title: "Engineering Workstations",
+        actionText: "Press E or Click Desks / Wall Board to View Tech Stack",
+        panelId: "skills",
+      };
+    }
+    if (vp.z >= 1.6 && vp.z <= 6.2 && Math.abs(vp.x) <= 3.35) {
+      return {
+        id: "f5-zone-reception",
+        title: "Reception Desk",
+        actionText: "Press E or Click Receptionist for Guided Navigation",
+        panelId: "reception",
+      };
+    }
+    return null;
   }
 
   emitState(force = false) {
@@ -815,7 +930,10 @@ export class HQEngine {
 
     const vp = this.visitor.root.position;
     const isFloor1 = (this.elevatorController?.currentFloor || 1) === 1;
+    const isFloor5 = (this.elevatorController?.currentFloor || 1) === 5;
     const doorsOpen = isFloor1 && this.doorOpenAmount > 0.45;
+    const floor5DoorsOpen = isFloor5 && this.floor5DoorOpenAmount > 0.45;
+    const floor5InOffice = isFloor5 && vp.z >= -0.15;
     const nearEntrance =
       isFloor1 && Math.hypot(vp.x, vp.z - HQ_CONFIG.facadeFrontZ) < 4.6;
     const insideVestibule = isFloor1 && vp.z < 5.35 && Math.abs(vp.x) < 10.2;
@@ -838,6 +956,8 @@ export class HQEngine {
       prev.viewMode === this.cameraController.viewMode &&
       prev.qualityTier === this.quality.tier &&
       prev.doorsOpen === doorsOpen &&
+      prev.floor5DoorsOpen === floor5DoorsOpen &&
+      prev.floor5InOffice === floor5InOffice &&
       prev.nearEntrance === nearEntrance &&
       prev.insideVestibule === insideVestibule &&
       prev.nearReception === nearReception &&
@@ -845,6 +965,8 @@ export class HQEngine {
       prev.infoModalOpen === this.infoModalOpen &&
       prev.receptionDialogOpen === this.receptionDialogOpen &&
       prev.floorModal?.id === this.floorModal?.id &&
+      prev.floor5OfficePanel === this.floor5OfficePanel &&
+      prev.floor5ProjectSlug === this.floor5ProjectSlug &&
       prev.activeHint?.id === this.activeHint?.id &&
       prev.activeHint?.actionText === this.activeHint?.actionText &&
       prev.elevator?.state === elevSnap.state &&
@@ -862,6 +984,8 @@ export class HQEngine {
       viewMode: this.cameraController.viewMode,
       qualityTier: this.quality.tier,
       doorsOpen,
+      floor5DoorsOpen,
+      floor5InOffice,
       nearEntrance,
       insideVestibule,
       nearReception,
@@ -871,6 +995,8 @@ export class HQEngine {
       infoModalOpen: this.infoModalOpen,
       receptionDialogOpen: this.receptionDialogOpen,
       floorModal: this.floorModal,
+      floor5OfficePanel: this.floor5OfficePanel,
+      floor5ProjectSlug: this.floor5ProjectSlug,
       floorStations,
       elevator: elevSnap,
     };
@@ -966,6 +1092,33 @@ export class HQEngine {
   }
 
   getUpperFloorAislePath(curFloor, vp) {
+    if (curFloor === 5 && vp.z >= -0.2) {
+      this.floor5DoorOverride = true;
+      const points = [];
+      if (vp.z >= 19.6) {
+        points.push({ x: 0, z: 17.55 });
+      }
+      if (vp.z > 3.2) {
+        if (vp.x >= 3.35) {
+          points.push({ x: 4.24, z: vp.z }, { x: 4.24, z: 2.5 });
+        } else {
+          if (Math.abs(vp.x) < 3.4) {
+            points.push({ x: -2.0, z: 17.55 });
+          }
+          points.push({ x: -4.35, z: Math.min(vp.z, 17.55) }, { x: -4.35, z: 2.5 });
+        }
+      }
+      points.push(
+        { x: 0, z: 1.5 },
+        { x: 0, z: -1.8 },
+        {
+          x: ELEVATOR_CONFIG.outsideBoardPos.x,
+          z: ELEVATOR_CONFIG.outsideBoardPos.z,
+        },
+      );
+      return points;
+    }
+
     if (vp.z <= -3.3 && Math.abs(vp.x) <= 2.4) {
       return [
         {
@@ -1091,11 +1244,39 @@ export class HQEngine {
     this.emitState(true);
   }
 
-  enterFloor5Office() {
+  toggleFloor5Doors() {
+    if ((this.elevatorController?.currentFloor || 1) !== 5) return;
+    const nextOpen = !(
+      this.floor5DoorOpenAmount > 0.45 || this.floor5DoorOverride === true
+    );
+    this.floor5DoorOverride = nextOpen;
+    this.emitState(true);
+  }
+
+  setFloor5OfficePanel(panelId) {
+    if ((this.elevatorController?.currentFloor || 1) !== 5) return;
+    this.floor5OfficePanel = panelId || null;
+    if (panelId) {
+      this.floor5ProjectSlug = null;
+      this.floorModal = null;
+    }
+    this.emitState(true);
+  }
+
+  setFloor5Project(slug) {
+    if ((this.elevatorController?.currentFloor || 1) !== 5) return;
+    this.floor5ProjectSlug = slug || null;
+    if (slug) {
+      this.floor5OfficePanel = null;
+      this.floorModal = null;
+    }
+    this.emitState(true);
+  }
+
+  walkToFloor5Zone(zoneId) {
     if (
       this.disposed ||
       this.suspended ||
-      this.enteringFloor5Office ||
       this.elevatorController?.fsm.isBusy() ||
       this.elevatorController?.currentFloor !== 5
     ) {
@@ -1103,23 +1284,94 @@ export class HQEngine {
     }
 
     this.floorModal = null;
+    this.floor5OfficePanel = null;
+    this.floor5ProjectSlug = null;
     this.receptionDialogOpen = false;
     this.queuedBoardOnArrival = false;
-    this.enteringFloor5Office = true;
-    this.enterOfficeTimer = 0;
 
-    // Walk seamlessly into the Floor 5 glass doorway & align camera straight toward Reception
-    this.movementController?.walkToPoint(0, 0.3);
-    this.cameraController?.blendToPreset(
-      { x: 0, y: 1.72, z: -0.95 },
-      { x: 0, y: 1.45, z: 3.5 },
-    );
+    const vp = this.visitor.root.position;
+    const zoneTargets = {
+      lobby: { x: -1.05, z: -2.95 },
+      entrance: { x: 0, z: 1.6 },
+      reception: { x: 0, z: 2.75 },
+      about: { x: 6.45, z: 2.5 },
+      skills: { x: 5.2, z: 10.1 },
+      projects: { x: -5.2, z: 9.4 },
+      services: { x: -5.9, z: 17.55 },
+      contact: { x: 0, z: 21.7 },
+    };
+    const dest = zoneTargets[zoneId] || zoneTargets.reception;
+    const pts = [];
+
+    // Clear wide aisles avoiding Reception Desk ([-2.2..2.2, 3.66..5.13]) & glass dividers (x = ±3.4, z = 4.43..16.73)
+    const isEastWing = vp.x >= 3.35 && vp.z >= 4.4 && vp.z <= 16.8;
+    const isWestWing = vp.x <= -3.35 && vp.z >= 4.4 && vp.z <= 16.8;
+    const isSouthHall = vp.z > 16.73;
+
+    // 1. Exit any enclosed wing cleanly into North Atrium (z = 2.5) or South Hallway (z = 17.55)
+    if (vp.z >= 19.8) {
+      pts.push({ x: 0, z: 17.55 });
+    } else if (isEastWing) {
+      if (zoneId === "services" || zoneId === "contact") {
+        pts.push({ x: 4.24, z: 17.55 });
+      } else {
+        pts.push({ x: 4.24, z: 2.5 });
+      }
+    } else if (isWestWing) {
+      if (zoneId === "services" || zoneId === "contact") {
+        pts.push({ x: -4.35, z: 17.55 });
+      } else {
+        pts.push({ x: -4.35, z: 2.5 });
+      }
+    } else if (isSouthHall && dest.z < 4.4) {
+      pts.push({ x: -4.35, z: 17.55 }, { x: -4.35, z: 2.5 });
+    } else if (vp.z > 4.4 && vp.z <= 16.73 && dest.z < 4.4) {
+      pts.push({ x: 0, z: 17.55 }, { x: -4.35, z: 17.55 }, { x: -4.35, z: 2.5 });
+    }
+
+    // 2. Cross Floor 05 glass doors cleanly
+    const curZ = pts.length > 0 ? pts[pts.length - 1].z : vp.z;
+    const curX = pts.length > 0 ? pts[pts.length - 1].x : vp.x;
+    if (curZ < -0.15 && dest.z >= -0.15) {
+      this.floor5DoorOverride = true;
+      pts.push({ x: 0, z: -1.4 }, { x: 0, z: 1.6 });
+    } else if (curZ >= -0.15 && dest.z < -0.15) {
+      this.floor5DoorOverride = true;
+      if (curZ > 3.5 && Math.abs(curX) < 3.4) {
+        pts.push({ x: 0, z: 17.55 }, { x: -4.35, z: 17.55 }, { x: -4.35, z: 2.5 });
+      }
+      pts.push({ x: 0, z: 1.5 }, { x: 0, z: -1.5 });
+    }
+
+    // 3. Approach target wing cleanly via North atrium aisle (z = 2.5) or West aisle (-4.35 -> South Hallway z = 17.55)
+    const entryZ = pts.length > 0 ? pts[pts.length - 1].z : vp.z;
+    if (zoneId === "skills" && entryZ < 4.4) {
+      pts.push({ x: 4.24, z: 2.5 }, { x: 4.24, z: dest.z });
+    } else if (zoneId === "projects" && entryZ < 4.4) {
+      pts.push({ x: -4.35, z: 2.5 }, { x: -4.35, z: dest.z });
+    } else if ((zoneId === "services" || zoneId === "contact") && entryZ < 16.5) {
+      pts.push({ x: -4.35, z: 2.5 }, { x: -4.35, z: 17.55 });
+      if (zoneId === "contact") {
+        pts.push({ x: 0, z: 17.55 });
+      }
+    } else if (zoneId === "contact" && entryZ >= 16.5) {
+      pts.push({ x: 0, z: 17.55 });
+    }
+
+    pts.push(dest);
+
+    this.cameraController?.setViewMode("upper_landing");
+    this.movementController?.walkPath(pts);
     this.emitState(true);
     return true;
   }
 
+  enterFloor5Office() {
+    return this.walkToFloor5Zone("reception");
+  }
+
   triggerInteract() {
-    if (this.elevatorController?.fsm.isBusy() || this.enteringFloor5Office) {
+    if (this.elevatorController?.fsm.isBusy()) {
       return;
     }
 
@@ -1134,7 +1386,34 @@ export class HQEngine {
 
     if (!isFloor1) {
       if (curFloor === 5) {
-        this.enterFloor5Office();
+        if (this.floor5ProjectSlug) {
+          this.setFloor5Project(null);
+          return;
+        }
+        if (this.floor5OfficePanel) {
+          this.setFloor5OfficePanel(null);
+          return;
+        }
+        const nearFloor5Glass =
+          Math.abs(vp.x) < 2.35 && vp.z > -2.55 && vp.z < 2.25;
+        if (vp.z >= -0.15) {
+          const zoneHit = this.getFloor5OfficeZoneHint(vp);
+          if (zoneHit?.panelId) {
+            this.setFloor5OfficePanel(zoneHit.panelId);
+            return;
+          }
+          if (nearFloor5Glass) {
+            this.toggleFloor5Doors();
+            return;
+          }
+          this.setFloor5OfficePanel("reception");
+          return;
+        }
+        if (nearFloor5Glass) {
+          this.toggleFloor5Doors();
+        } else {
+          this.enterFloor5Office();
+        }
         return;
       }
       if (this.floorModal) {

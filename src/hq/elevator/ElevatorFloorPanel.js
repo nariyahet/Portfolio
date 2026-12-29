@@ -317,8 +317,9 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
       roughness: 0.05,
       metalness: 0.14,
       transparent: true,
-      opacity: 0.15,
+      opacity: 0.16,
       depthWrite: false,
+      side: THREE.DoubleSide,
     }),
   );
   const f5FloorMat = f5Furniture.makeMarbleMat(0x525862, 0x393e47, 0.56);
@@ -468,18 +469,12 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     glassLeaf.position.y = 1.38;
     glassLeaf.renderOrder = 3;
 
-    // Ultra-slim Matte Black perimeter door stiles + bottom rail + brushed silver pull handle
+    // Ultra-slim Matte Black perimeter door stiles (clear center seam so interior RECEPTION isn't split)
     const outerStile = new THREE.Mesh(
       track(new THREE.BoxGeometry(0.055, 2.7, 0.075)),
       f5BlackMat,
     );
     outerStile.position.set(initX < 0 ? -0.565 : 0.565, 1.39, 0);
-
-    const innerStile = new THREE.Mesh(
-      track(new THREE.BoxGeometry(0.045, 2.7, 0.07)),
-      f5GraphiteMat,
-    );
-    innerStile.position.set(initX < 0 ? 0.565 : -0.565, 1.39, 0);
 
     const kickPlate = new THREE.Mesh(
       track(new THREE.BoxGeometry(1.18, 0.09, 0.075)),
@@ -494,16 +489,22 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     topRail.position.y = 2.72;
 
     const handleBar = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(0.016, 0.016, 0.72, 10)),
+      track(new THREE.CylinderGeometry(0.015, 0.015, 0.72, 10)),
       f5SilverMat,
     );
-    handleBar.position.set(initX < 0 ? 0.44 : -0.44, 1.18, -0.055);
+    handleBar.position.set(initX < 0 ? 0.45 : -0.45, 1.18, -0.045);
 
-    [glassLeaf, outerStile, innerStile, kickPlate, topRail, handleBar].forEach((m) => {
+    const handleBarInt = new THREE.Mesh(
+      track(new THREE.CylinderGeometry(0.015, 0.015, 0.72, 10)),
+      f5SilverMat,
+    );
+    handleBarInt.position.set(initX < 0 ? 0.45 : -0.45, 1.18, 0.045);
+
+    [glassLeaf, outerStile, kickPlate, topRail, handleBar, handleBarInt].forEach((m) => {
       m.userData = { interactionType: "open_office_route" };
       floor5PortalMeshes.push(m);
     });
-    dGroup.add(glassLeaf, outerStile, innerStile, kickPlate, topRail, handleBar);
+    dGroup.add(glassLeaf, outerStile, kickPlate, topRail, handleBar, handleBarInt);
     landingGroup.add(dGroup);
     return dGroup;
   };
@@ -579,7 +580,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     rotY: -Math.PI / 2,
     upholsteryMat: f5CharcoalUpholstery,
     baseMat: f5BlackMat,
-    pillowMats: [f5GraphiteUpholstery, f5LightGreyPillowMat, f5SlatePillowMat],
+    pillowMats: [f5GraphiteUpholstery, f5SlatePillowMat, f5GraphiteUpholstery],
     seatWidth: 2.38,
     seatDepth: 0.88,
     pillowCount: 3,
@@ -588,7 +589,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
 
   // 2. Matte Black Marble Luxury Coffee Table in front of the Sofa
   f5Furniture.buildLuxuryCoffeeTable({
-    x: 3.36,
+    x: 3.38,
     y: 0.1,
     z: -3.28,
     rotY: Math.PI / 2,
@@ -603,25 +604,25 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     parent: landingGroup,
   });
 
-  // 3. Dark Graphite Rounded Lounge Armchair angling gently into the lounge conversation zone
+  // 3. Dark Graphite Rounded Lounge Armchair angling cleanly into conversation zone (zero corner crowding)
   f5Furniture.buildRoundedArmchair({
-    x: 3.45,
+    x: 3.38,
     y: 0.1,
-    z: -5.02,
-    rotY: -0.36,
+    z: -4.82,
+    rotY: -0.42,
     upholsteryMat: f5GraphiteUpholstery,
     baseMat: f5BlackMat,
-    pillowMat: f5LightGreyPillowMat,
+    pillowMat: f5SlatePillowMat,
     parent: landingGroup,
   });
 
   // 4. Matte Black Round Side Table + Monochrome Ceramic Vessel
   f5Furniture.buildLuxuryCoffeeTable({
-    x: 5.12,
+    x: 5.2,
     y: 0.1,
-    z: -4.98,
-    width: 0.58,
-    depth: 0.58,
+    z: -5.04,
+    width: 0.56,
+    depth: 0.56,
     height: 0.52,
     round: true,
     topMat: f5BlackMarbleMat,
@@ -634,7 +635,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     track(new THREE.CylinderGeometry(0.065, 0.095, 0.24, 14)),
     f5SlatePillowMat,
   );
-  sideTableVase.position.set(5.12, 0.74, -4.98);
+  sideTableVase.position.set(5.2, 0.74, -5.04);
   landingGroup.add(sideTableVase);
 
   // 5. Minimalist Matte Black & Soft Silver Architectural Floor Lamp
@@ -727,10 +728,11 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     collisionSystem.addBox(5.98, 6.6, -6.7, 0.2, "upper-wall-right", "upperLanding");
     collisionSystem.addBox(-6.6, -1.28, -0.4, 0.35, "upper-rail-south-left", "upperLanding");
     collisionSystem.addBox(1.28, 6.6, -0.4, 0.35, "upper-rail-south-right", "upperLanding");
+    collisionSystem.addFloor5DoorBox(-1.26, 1.26, -0.32, 0.08);
     collisionSystem.addBox(4.36, 5.74, -4.56, -2.0, "upper-lounge-sofa", "upperLanding");
-    collisionSystem.addBox(2.74, 3.96, -4.08, -2.48, "upper-coffee-table", "upperLanding");
-    collisionSystem.addBox(2.86, 4.08, -5.62, -4.42, "upper-armchair", "upperLanding");
-    collisionSystem.addBox(4.64, 5.95, -5.95, -4.48, "upper-side-table-plant", "upperLanding");
+    collisionSystem.addBox(2.76, 3.98, -4.08, -2.48, "upper-coffee-table", "upperLanding");
+    collisionSystem.addBox(2.8, 3.98, -5.42, -4.22, "upper-armchair", "upperLanding");
+    collisionSystem.addBox(4.72, 5.95, -5.98, -4.52, "upper-side-table-plant", "upperLanding");
     collisionSystem.addBox(5.05, 5.88, -2.05, -1.2, "upper-floor-lamp", "upperLanding");
     collisionSystem.addBox(-5.86, -4.88, -1.62, -0.62, "upper-west-plant", "upperLanding");
 
@@ -763,7 +765,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     collisionSystem.addCameraBox(6.12, 6.6, 0, 4.1, -6.7, 0.2, "cam-fl5-wall-r", "upperLanding");
     collisionSystem.addCameraBox(-6.6, -1.28, 0, 3.95, -0.32, 0.05, "cam-fl5-south-l", "upperLanding");
     collisionSystem.addCameraBox(1.28, 6.6, 0, 3.95, -0.32, 0.05, "cam-fl5-south-r", "upperLanding");
-    collisionSystem.addCameraBox(-1.35, 1.35, 0, 2.85, -0.25, -0.05, "cam-fl5-doors", "upperLanding");
+    collisionSystem.addFloor5DoorCameraBox(-1.35, 1.35, 0, 2.85, -0.28, 0.05);
     collisionSystem.addCameraBox(-1.45, 1.45, 2.8, 4.1, -0.32, 0.05, "cam-fl5-door-header", "upperLanding");
   }
 

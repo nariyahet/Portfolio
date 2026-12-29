@@ -1097,6 +1097,16 @@
 }
 
 @media (max-width: 820px) {
+  .hq-topbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .hq-status-group {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
   .hq-station-modal,
   .hq-dialog-card {
     right: auto;

@@ -456,7 +456,8 @@ export class OfficeEngine {
     const vPos = this.characters.visitor.root.position;
     this.gateOpenAmount = 1;
     const distToReception = Math.hypot(vPos.x - 0, vPos.z - 7.1);
-    const nearReception = distToReception < 3.4 && Math.abs(vPos.x) <= 3.35;
+    const nearReception =
+      vPos.z < 9.4 && distToReception < 3.2 && Math.abs(vPos.x) <= 3.35;
 
     // Update articulated characters first so camera tracks exact same-frame position
     this.animationController.update({

@@ -32,18 +32,60 @@ export function buildExteriorCampus(scene, ctx, quality) {
   // ========================
   // 2. FULL-HEIGHT FLOOR-TO-CEILING ENCLOSURE SHELL (y = 0 .. 4.06)
   // ========================
-  // North Entrance Atrium Wall (z = +14.25): architectural Charcoal framing + frosted-glass elevator-lobby portal
-  addBox(28.5, 0.44, 0.45, 0, 0.22, 14.25, mats.graphite);
-  addBox(28.6, 0.16, 0.5, 0, 3.92, 14.25, mats.titanium);
-  addBox(11.6, 3.55, 0.36, -8.3, 2.15, 14.25, mats.graphiteMatte);
-  addBox(11.6, 3.55, 0.36, 8.3, 2.15, 14.25, mats.graphiteMatte);
-  // Recessed frosted glass vestibule doors & frame on North entrance wall (connecting cleanly from Floor 05 lobby)
-  addBox(0.2, 2.85, 0.28, -1.35, 1.5, 14.12, mats.titanium);
-  addBox(0.2, 2.85, 0.28, 1.35, 1.5, 14.12, mats.titanium);
-  addBox(2.9, 1.15, 0.34, 0, 3.44, 14.15, mats.graphite);
-  addBox(2.5, 2.68, 0.1, 0, 1.5, 14.14, mats.glass, false, false);
-  // Warm interior architectural wall ribs inside Entrance Atrium flanks
-  [-11.8, -9.6, -7.4, -5.2, 5.2, 7.4, 9.6, 11.8].forEach((rx) => {
+  // North Entrance Wall (z = +14.25): Two-way glazed Floor 05 Lobby Partition & Sliding Glass Doors
+  const twoWayGlassMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      roughness: 0.05,
+      metalness: 0.14,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  // Solid outer wing pilasters flanking the 12.6m glazed lobby aperture
+  addBox(7.8, 3.8, 0.36, -10.2, 2.02, 14.25, mats.graphiteMatte);
+  addBox(7.8, 3.8, 0.36, 10.2, 2.02, 14.25, mats.graphiteMatte);
+  // Glazed Partition Wings leaving center doorway opening [-1.3, +1.3] clear into Floor 05 Lobby
+  [-3.82, 3.82].forEach((wx) => {
+    addBox(4.95, 0.42, 0.24, wx, 0.29, 14.25, mats.graphite);
+    addBox(4.95, 0.08, 0.28, wx, 0.53, 14.25, mats.titanium);
+    addBox(4.95, 2.94, 0.06, wx, 2.04, 14.25, twoWayGlassMat, false, false);
+    addBox(4.95, 0.56, 0.28, wx, 3.76, 14.25, mats.graphite);
+  });
+  [-6.2, -4.6, -2.95, 2.95, 4.6, 6.2].forEach((mx) => {
+    addBox(0.09, 3.05, 0.14, mx, 2.04, 14.25, mats.graphite);
+  });
+  // Central Clear Glass Portal Frame & Doors (revealing real Floor 05 Elevator Lobby behind)
+  addBox(0.2, 2.85, 0.26, -1.35, 1.5, 14.25, mats.titanium);
+  addBox(0.2, 2.85, 0.26, 1.35, 1.5, 14.25, mats.titanium);
+  addBox(2.9, 1.15, 0.32, 0, 3.46, 14.25, mats.graphite);
+  addBox(2.48, 2.68, 0.05, 0, 1.5, 14.24, twoWayGlassMat, false, false);
+  // Twin vertical silver pull handles on North two-way glass doors
+  addBox(0.03, 0.72, 0.03, -0.15, 1.24, 14.2, mats.iceSilver, false, false);
+  addBox(0.03, 0.72, 0.03, 0.15, 1.24, 14.2, mats.iceSilver, false, false);
+
+  // Visible Floor 05 Elevator Lobby Vestibule behind North Glass (z = +14.25 .. +20.8)
+  addBox(12.8, 0.16, 6.6, 0, 0.08, 17.55, mats.interiorFloor, false, true);
+  addBox(2.5, 0.025, 5.8, 0, 0.172, 17.5, mats.loungeRug, false, true);
+  addBox(0.32, 4.05, 6.6, -6.35, 2.04, 17.55, mats.graphiteMatte);
+  addBox(0.32, 4.05, 6.6, 6.35, 2.04, 17.55, mats.graphiteMatte);
+  addBox(12.8, 0.14, 6.6, 0, 4.08, 17.55, mats.graphiteMatte, false, true);
+  addBox(12.8, 4.05, 0.36, 0, 2.04, 20.85, mats.graphiteMatte);
+  // Elevator Brushed Titanium Portal & Closed Double Doors visible at far end of Floor 05 Lobby (z = 20.6)
+  addBox(0.18, 2.7, 0.2, -1.26, 1.5, 20.64, mats.titanium);
+  addBox(0.18, 2.7, 0.2, 1.26, 1.5, 20.64, mats.titanium);
+  addBox(2.7, 0.18, 0.2, 0, 2.84, 20.64, mats.titanium);
+  addBox(1.16, 2.58, 0.08, -0.59, 1.45, 20.62, mats.iceSilverMatte);
+  addBox(1.16, 2.58, 0.08, 0.59, 1.45, 20.62, mats.iceSilverMatte);
+  addBox(4.2, 0.05, 0.24, 0, 3.96, 17.6, mats.ceilingLight, false, false);
+  const northLobbyLight = new THREE.PointLight(0xf6f3ec, quality.tier === "low" ? 14 : 18, 14, 1.35);
+  northLobbyLight.position.set(0, 3.25, 17.2);
+  scene.add(northLobbyLight);
+
+  // Subtle wall ribs on outer solid wing piers
+  [-11.8, -9.6, -7.4, 7.4, 9.6, 11.8].forEach((rx) => {
     addBox(0.14, 3.5, 0.08, rx, 2.15, 14.02, mats.titanium);
   });
 

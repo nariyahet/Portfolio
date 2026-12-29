@@ -592,7 +592,7 @@ export function buildDistrictSurroundings(
       castShadow: isHighOrMedium,
     });
     if (collisionSystem) {
-      collisionSystem.addBox(x - 1.25, x + 1.25, z - 2.35, z + 2.35, `parked-car-${x}`);
+      collisionSystem.addBox(x - 1.25, x + 1.25, z - 2.35, z + 2.35, `parked-car-${x}`, "floor1");
     }
   });
 
@@ -617,7 +617,7 @@ export function buildDistrictSurroundings(
   exteriorGroup.add(parkingSignFace);
 
   if (collisionSystem) {
-    collisionSystem.addBox(signX - 1.3, signX + 1.3, signZ - 0.4, signZ + 0.4, "parking-pylon");
+    collisionSystem.addBox(signX - 1.3, signX + 1.3, signZ - 0.4, signZ + 0.4, "parking-pylon", "floor1");
   }
 
   // Front landscaped hedge island bordering the right Visitor Parking along the road (x in [27.0..40.0], z = 24.4)
@@ -997,7 +997,7 @@ export function buildDistrictSurroundings(
     dCrownTop.setMatrixAt(idx, dummy.matrix);
 
     if (collisionSystem && tx > -25 && tx < 38 && tz > -10 && tz < 26) {
-      collisionSystem.addBox(tx - 0.55, tx + 0.55, tz - 0.55, tz + 0.55, `dtree-${idx}`);
+      collisionSystem.addBox(tx - 0.55, tx + 0.55, tz - 0.55, tz + 0.55, `dtree-${idx}`, "floor1");
     }
   });
   dTrunks.instanceMatrix.needsUpdate = true;

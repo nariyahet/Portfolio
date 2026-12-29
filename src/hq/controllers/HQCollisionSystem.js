@@ -8,11 +8,14 @@ export class HQCollisionSystem {
     this.bounds = bounds;
     this.staticBoxes = [];
     this.doorBoxes = [];
+    this.floor5DoorBoxes = [];
     this.elevatorDoorBoxes = [];
     this.cameraBoxes = [];
     this.doorCameraBoxes = [];
+    this.floor5DoorCameraBoxes = [];
     this.elevatorDoorCameraBoxes = [];
     this.doorsPassable = false;
+    this.floor5DoorsPassable = false;
     this.elevatorDoorsPassable = false;
     this.activeFloor = 1;
   }
@@ -38,6 +41,14 @@ export class HQCollisionSystem {
     this.doorCameraBoxes.push({ minX, maxX, minY, maxY, minZ, maxZ });
   }
 
+  addFloor5DoorBox(minX, maxX, minZ, maxZ) {
+    this.floor5DoorBoxes.push({ minX, maxX, minZ, maxZ });
+  }
+
+  addFloor5DoorCameraBox(minX, maxX, minY, maxY, minZ, maxZ) {
+    this.floor5DoorCameraBoxes.push({ minX, maxX, minY, maxY, minZ, maxZ });
+  }
+
   addElevatorDoorBox(minX, maxX, minZ, maxZ, layer = "shared") {
     this.elevatorDoorBoxes.push({ minX, maxX, minZ, maxZ, layer });
   }
@@ -48,6 +59,10 @@ export class HQCollisionSystem {
 
   setDoorsPassable(passable) {
     this.doorsPassable = Boolean(passable);
+  }
+
+  setFloor5DoorsPassable(passable) {
+    this.floor5DoorsPassable = Boolean(passable);
   }
 
   setElevatorDoorsPassable(passable) {
@@ -64,6 +79,7 @@ export class HQCollisionSystem {
       (layer === "floor1" && this.activeFloor === 1) ||
       (layer === "elevatorUpper" && this.activeFloor > 1) ||
       (layer === "upperLanding" && this.activeFloor === 5) ||
+      (layer === "floor5Office" && this.activeFloor === 5) ||
       (layer === "upperFloor" && this.activeFloor > 1 && this.activeFloor !== 5)
     );
   }
@@ -86,8 +102,11 @@ export class HQCollisionSystem {
       }
     }
 
-    if (!this.doorsPassable) {
+    if (!this.doorsPassable && this.activeFloor === 1) {
       activeBoxes.push(...this.doorBoxes);
+    }
+    if (!this.floor5DoorsPassable && this.activeFloor === 5) {
+      activeBoxes.push(...this.floor5DoorBoxes);
     }
     if (!this.elevatorDoorsPassable) {
       for (let i = 0; i < this.elevatorDoorBoxes.length; i++) {
@@ -247,7 +266,7 @@ export class HQCollisionSystem {
       if (t < bestT) bestT = t;
     }
 
-    if (!this.doorsPassable || keepInsideLobby) {
+    if ((!this.doorsPassable || keepInsideLobby) && this.activeFloor === 1) {
       for (let i = 0; i < this.doorCameraBoxes.length; i++) {
         const t = this.intersectSegmentAABB(
           targetX,
@@ -257,6 +276,23 @@ export class HQCollisionSystem {
           dy,
           dz,
           this.doorCameraBoxes[i],
+          padding,
+          rayLen,
+        );
+        if (t < bestT) bestT = t;
+      }
+    }
+
+    if (!this.floor5DoorsPassable && this.activeFloor === 5) {
+      for (let i = 0; i < this.floor5DoorCameraBoxes.length; i++) {
+        const t = this.intersectSegmentAABB(
+          targetX,
+          targetY,
+          targetZ,
+          dx,
+          dy,
+          dz,
+          this.floor5DoorCameraBoxes[i],
           padding,
           rayLen,
         );

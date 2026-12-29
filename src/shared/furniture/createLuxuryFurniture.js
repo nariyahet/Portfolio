@@ -774,8 +774,9 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
           : [-seatWidth * 0.3, 0, seatWidth * 0.3];
       positions.forEach((px, idx) => {
         const pillow = new THREE.Mesh(pGeo, pillowMats[idx % pillowMats.length]);
-        pillow.position.set(px, 0.55, -seatDepth * 0.22);
-        pillow.rotation.set(-0.26, (px > 0 ? -0.22 : px < 0 ? 0.22 : 0), idx % 2 === 0 ? 0.06 : -0.05);
+        pillow.scale.set(0.92, 0.88, 0.92);
+        pillow.position.set(px, 0.48, -seatDepth * 0.2);
+        pillow.rotation.set(-0.22, (px > 0 ? -0.22 : px < 0 ? 0.22 : 0), idx % 2 === 0 ? 0.06 : -0.05);
         pillow.castShadow = Boolean(shadows && castShadow);
         group.add(pillow);
       });
@@ -845,9 +846,9 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
     if (pillowMat) {
       const pGeo = cachedGeo("sofaThrowPillow", () => createPinchedPillowGeometry(0.4, 0.36, 0.13, 8));
       const pillow = new THREE.Mesh(pGeo, pillowMat);
-      pillow.scale.set(0.85, 0.85, 0.9);
-      pillow.position.set(0, 0.51, -0.14);
-      pillow.rotation.set(-0.24, 0.08, 0.04);
+      pillow.scale.set(0.66, 0.66, 0.7);
+      pillow.position.set(0, 0.47, -0.095);
+      pillow.rotation.set(-0.2, 0.08, 0.04);
       group.add(pillow);
     }
 

@@ -360,9 +360,18 @@ export class HQCameraController {
     this.lastVisitorPos.copy(vp);
 
     const reducedMotion = Boolean(this.quality.prefersReducedMotion);
+    const activeFloor = this.collisionSystem?.activeFloor || 1;
     const insideLobby = vp.z < 5.35 && Math.abs(vp.x) < 10.2;
 
     if (
+      visitorMoved &&
+      activeFloor === 5 &&
+      this.viewMode === "elevator" &&
+      vp.z > -6.35
+    ) {
+      // Smoothly transition from Floor 05 open-elevator view into landing follow as visitor walks out
+      this.setViewMode("upper_landing", { preserveAngle: false });
+    } else if (
       visitorMoved &&
       !this.customPresetActive &&
       !isFollowMode(this.viewMode) &&
