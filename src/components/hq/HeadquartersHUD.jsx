@@ -551,7 +551,7 @@ function HeadquartersHUD({
                 </button>
               )}
               {[
-                { id: "reception", label: "Reception" },
+                { id: "reception", label: "Lobby Reception" },
                 { id: "about", label: "About Me" },
                 { id: "skills", label: "Skills" },
                 { id: "projects", label: "Projects" },
@@ -638,11 +638,11 @@ function HeadquartersHUD({
           className="office-interaction-card office-hud-input-guard"
           role="dialog"
           aria-modal="true"
-          aria-label="Floor 5 Office Reception Desk"
+          aria-label="Floor 5 Lobby Reception Concierge"
         >
           <div className="office-interaction-header">
             <div>
-              <span className="office-interaction-eyebrow">MAIN PORTFOLIO OFFICE · RECEPTION</span>
+              <span className="office-interaction-eyebrow">FLOOR 05 LOBBY · CONCIERGE RECEPTION</span>
               <h2>How can I help you explore?</h2>
             </div>
             <button

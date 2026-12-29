@@ -2,7 +2,6 @@ import { useRef } from "react";
 import { Link } from "../../context/RouterContext";
 import projects, { getProjectBySlug } from "../../data/projects";
 import { OFFICE_ZONES } from "../../office/config/officeZones";
-import { RECEPTION_DESTINATIONS } from "../../office/config/officePortfolioData";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import OfficeInfoModal from "./OfficeInfoModal";
 
@@ -57,9 +56,7 @@ function OfficeHUD({
     onSelectZone(nextIdx);
   };
 
-  const receptionDialogRef = useRef(null);
   const projectDialogRef = useRef(null);
-  useDialogFocus(Boolean(hudState.receptionOpen), receptionDialogRef);
   useDialogFocus(Boolean(selectedProject), projectDialogRef);
 
   return (
@@ -139,17 +136,6 @@ function OfficeHUD({
               </button>
             )
           )}
-
-          <button
-            type="button"
-            className={`office-chip-btn ${
-              hudState.receptionOpen || hudState.nearReception ? "is-active" : ""
-            }`}
-            aria-pressed={hudState.receptionOpen}
-            onClick={() => onToggleReception(!hudState.receptionOpen)}
-          >
-            {hudState.receptionOpen ? "Close Reception" : "Reception Desk"}
-          </button>
 
           <button
             type="button"
@@ -266,57 +252,6 @@ function OfficeHUD({
             <small>{hudState.activeHint.actionText}</small>
           </span>
         </button>
-      )}
-
-      {hudState.receptionOpen && (
-        <div
-          ref={receptionDialogRef}
-          tabIndex={-1}
-          className="office-interaction-card office-hud-input-guard"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Reception Desk Assistance"
-        >
-          <div className="office-interaction-header">
-            <div>
-              <span className="office-interaction-eyebrow">RECEPTION DESK</span>
-              <h2>How can I help you?</h2>
-            </div>
-            <button
-              type="button"
-              className="office-interaction-close"
-              onClick={() => onToggleReception(false)}
-              aria-label="Close reception dialog"
-            >
-              ×
-            </button>
-          </div>
-
-          <p className="office-interaction-copy">
-            Welcome to Het Nariya&apos;s interactive developer workspace. Choose
-            a destination and our receptionist will guide you right there.
-          </p>
-
-          <div className="office-reception-actions">
-            {RECEPTION_DESTINATIONS.map((dest) => (
-              <button
-                key={dest.id}
-                type="button"
-                className="office-reception-opt"
-                onClick={() => {
-                  if (onGuideToZone) {
-                    onGuideToZone(dest.zoneIndex, dest.openPanelOnArrival);
-                  } else {
-                    onToggleReception(false);
-                    onSelectZone(dest.zoneIndex);
-                  }
-                }}
-              >
-                {dest.label} →
-              </button>
-            ))}
-          </div>
-        </div>
       )}
 
       <OfficeInfoModal

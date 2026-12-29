@@ -962,14 +962,6 @@ export class HQEngine {
         panelId: "skills",
       };
     }
-    if (vp.z >= 1.6 && vp.z <= 6.2 && Math.abs(vp.x) <= 3.35) {
-      return {
-        id: "f5-zone-reception",
-        title: "Reception Desk",
-        actionText: "Press E or Click Receptionist for Guided Navigation",
-        panelId: "reception",
-      };
-    }
     return null;
   }
 
@@ -1340,15 +1332,15 @@ export class HQEngine {
     const vp = this.visitor.root.position;
     const zoneTargets = {
       lobby: { x: -1.05, z: -2.95 },
-      entrance: { x: 0, z: 1.6 },
-      reception: { x: 0, z: 2.75 },
+      entrance: { x: 0, z: 2.2 },
+      reception: { x: -2.2, z: -3.35 },
       about: { x: 6.45, z: 2.5 },
       skills: { x: 5.2, z: 10.1 },
       projects: { x: -5.2, z: 9.4 },
       services: { x: -5.9, z: 17.55 },
       contact: { x: 0, z: 21.7 },
     };
-    const dest = zoneTargets[zoneId] || zoneTargets.reception;
+    const dest = zoneTargets[zoneId] || zoneTargets.entrance;
     const pts = [];
 
     // Clear wide aisles avoiding Reception Desk ([-2.2..2.2, 3.66..5.13]) & glass dividers (x = ±3.4, z = 4.43..16.73)
@@ -1415,7 +1407,7 @@ export class HQEngine {
   }
 
   enterFloor5Office() {
-    return this.walkToFloor5Zone("reception");
+    return this.walkToFloor5Zone("entrance");
   }
 
   triggerInteract() {
@@ -1467,9 +1459,7 @@ export class HQEngine {
           }
           if (nearFloor5Glass) {
             this.toggleFloor5Doors();
-            return;
           }
-          this.setFloor5OfficePanel("reception");
           return;
         }
         if (nearFloor5Glass) {

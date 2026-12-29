@@ -352,6 +352,7 @@ export class AnimationController {
    * Starts the Receptionist's guided walk to a specific office zone.
    */
   startReceptionGuidance(zoneIndex) {
+    if (!this.characters.receptionist) return;
     const targetZone = zoneIndex >= 2 && zoneIndex <= 6 ? zoneIndex : 4;
     this.guideTargetZone = targetZone;
     const dest = getGuideDestination(targetZone);
@@ -373,6 +374,7 @@ export class AnimationController {
   }
 
   cancelReceptionGuidance() {
+    if (!this.characters.receptionist) return;
     if (
       this.receptionState === "seated" ||
       this.receptionState === "sitting" ||
@@ -758,7 +760,7 @@ export class AnimationController {
           faceYaw,
           Math.min(1, dt * 6),
         );
-      } else if (activeZoneIndex === 1) {
+      } else if (activeZoneIndex === 1 && this.characters.receptionist) {
         const rPos = this.characters.receptionist.root.position;
         const faceYaw = Math.atan2(
           rPos.x - visitor.root.position.x,
@@ -803,6 +805,10 @@ export class AnimationController {
 
   updateReceptionist(dt, t, reducedMotion, nearReception, receptionOpen, activeZoneIndex) {
     const rec = this.characters.receptionist;
+    if (!rec) {
+      this.receptionState = "seated";
+      return;
+    }
     const vPos = this.characters.visitor.root.position;
     const distToDesk = Math.hypot(vPos.x - RECEPTION_SEAT_POS.x, vPos.z - RECEPTION_SEAT_POS.z);
 

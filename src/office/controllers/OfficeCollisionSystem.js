@@ -86,9 +86,7 @@ export class OfficeCollisionSystem {
     this._add(createBox("glass-ceo-side-left", -7.35, -7.05, 0.16, 2.45, -15.8, -10.1, { isPartitionWall: true }));
     this._add(createBox("glass-ceo-side-right", 7.05, 7.35, 0.16, 2.45, -15.8, -10.1, { isPartitionWall: true }));
 
-    // 3. Reception desk, chair & front waiting lounge
-    this._add(createBox("reception-desk", -2.2, 2.2, 0.16, 1.35, 4.65, 6.12));
-    this._add(createBox("reception-chair", -0.05, 0.75, 0.16, 1.35, 3.7, 4.45, { blocksCamera: false }));
+    // 3. Front waiting lounge (open center atrium has no internal reception desk)
     this._add(createBox("front-lounge", 6.05, 10.35, 0.16, 1.15, 6.15, 8.95, { blocksCamera: false }));
 
     // 4. About Me freestanding board & West Skills wing desks/board

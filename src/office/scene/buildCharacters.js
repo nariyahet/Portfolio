@@ -44,36 +44,8 @@ export function buildCharacters(scene, ctx, quality) {
   // No exterior gate security guard inside indoor Floor 5 Main Portfolio Office
   const guard = null;
 
-  // ========================
-  // 3. RECEPTIONIST — Tailored Male Concierge (Seated behind curved Reception Desk [0.35, 0.16, 4.24])
-  // ========================
-  const receptionist = buildCharacter({
-    x: 0.35,
-    y: 0.16,
-    z: 4.25,
-    rotY: 0,
-    gender: "male",
-    heightScale: 1.0,
-    jawWidth: 0.99,
-    faceTone: 0xdfb496,
-    lipColor: 0xbe7e70,
-    hairColor: 0x3b2820,
-    eyeColor: 0x3e3024,
-    hairStyle: "sidePart",
-    facialHair: "none",
-    hasBlazer: true,
-    hasTie: true,
-    hasBadge: true,
-    tieMat: factory.makeMat(0x7c4836, { roughness: 0.56, cloth: true }),
-    shirtMat: factory.makeMat(0x2f3642, { roughness: 0.58, cloth: true }),
-    pantsMat: factory.makeMat(0x222730, { roughness: 0.7, cloth: true }),
-    beltTone: "cognac",
-    seated: true,
-    seatedY: 0.595,
-    idlePhase: 2.1,
-    interactionType: "reception",
-    role: "receptionist",
-  });
+  // No internal Office Receptionist (Single Floor 05 Reception resides outside in Floor 05 Lobby)
+  const receptionist = null;
 
   // ========================
   // 4. DIVERSE OFFICE EMPLOYEES & VISITORS (No identical duplicates)
@@ -286,7 +258,6 @@ export function buildCharacters(scene, ctx, quality) {
   });
 
   const interactiveMeshes = [
-    ...receptionist.interactiveParts,
     ...employees[8].interactiveParts,
   ];
 

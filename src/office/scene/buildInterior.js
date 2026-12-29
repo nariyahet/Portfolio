@@ -128,97 +128,9 @@ export function buildInteriorOffice(scene, ctx, quality) {
   scene.add(glassPosts);
 
   // ========================
-  // 1. LUXURY CURVED RECEPTION DESK (z ~ 4.8..6.1)
+  // 1. OPEN CENTRAL ATRIUM (Single Floor 05 Reception resides outside in Floor 05 Lobby)
   // ========================
-  const receptionGroup = new THREE.Group();
-  scene.add(receptionGroup);
   const receptionMeshes = [];
-
-  // 7-segment sweeping convex architectural arc facing +Z incoming visitors
-  // Sculpted beveled slabs keep x within [-2.4, 2.4] so x = 2.85 walkway remains cleanly open
-  const arcSegments = 7;
-  const arcSpan = Math.PI * 0.78;
-  const segBodyGeo = track(createRoundedSlabGeometry(0.8, 0.92, 0.96, 0.08, 0.018, 4, 1));
-  const segPlinthGeo = track(createRoundedSlabGeometry(0.82, 0.94, 0.14, 0.08, 0.012, 4, 1));
-  const segTopGeo = track(createRoundedSlabGeometry(0.88, 1.12, 0.11, 0.1, 0.02, 4, 2));
-  const ribGeo = track(new THREE.BoxGeometry(0.06, 0.88, 0.06));
-
-  for (let i = 0; i < arcSegments; i++) {
-    const t = i / (arcSegments - 1) - 0.5;
-    const angle = t * arcSpan;
-    const rx = Math.sin(angle) * 2.18;
-    const rz = 5.05 + Math.cos(angle) * 0.86;
-    const rotY = -angle;
-
-    const plinth = new THREE.Mesh(segPlinthGeo, mats.graphite);
-    plinth.position.set(rx, 0.23, rz);
-    plinth.rotation.y = rotY;
-    plinth.userData = { interactionType: "reception" };
-
-    const body = new THREE.Mesh(segBodyGeo, mats.titanium);
-    body.position.set(rx, 0.76, rz);
-    body.rotation.y = rotY;
-    body.castShadow = quality.shadows;
-    body.receiveShadow = quality.shadows;
-    body.userData = { interactionType: "reception" };
-
-    const top = new THREE.Mesh(segTopGeo, mats.iceSilver);
-    top.position.set(rx, 1.28, rz);
-    top.rotation.y = rotY;
-    top.castShadow = quality.shadows;
-    top.userData = { interactionType: "reception" };
-
-    // Architectural vertical Graphite rib on front fascia
-    const rib = new THREE.Mesh(ribGeo, mats.graphite);
-    rib.position.set(
-      rx + Math.sin(angle) * 0.46,
-      0.76,
-      rz + Math.cos(angle) * 0.46,
-    );
-    rib.rotation.y = rotY;
-
-    receptionGroup.add(plinth, body, top, rib);
-    receptionMeshes.push(plinth, body, top);
-  }
-
-  // Luxury curved reception front signage
-  const receptionSignTex = createSignTexture(
-    "RECEPTION",
-    "HET NARIYA · HQ",
-    "#30343b",
-    "#dce1e5",
-    "#89939d",
-  );
-  const receptionSignMat = track(
-    new THREE.MeshBasicMaterial({ map: receptionSignTex }),
-  );
-  const recSignGeo = track(new THREE.PlaneGeometry(2.05, 0.62));
-  const recSign = new THREE.Mesh(recSignGeo, receptionSignMat);
-  recSign.position.set(0, 0.76, 6.4);
-  recSign.userData = { interactionType: "reception" };
-  receptionGroup.add(recSign);
-  receptionMeshes.push(recSign);
-
-  // Reception computer display, keyboard & ergonomic chair behind curved desk
-  const recMonitor = addBox(0.95, 0.54, 0.06, -0.52, 1.66, 5.45, mats.monitorBody);
-  recMonitor.userData = { interactionType: "reception" };
-  addBox(0.86, 0.46, 0.02, -0.52, 1.66, 5.41, mats.screenGlow, false, false);
-  addBox(0.14, 0.28, 0.1, -0.52, 1.42, 5.45, mats.titanium);
-  addBox(0.5, 0.04, 0.18, -0.52, 1.35, 5.18, mats.graphite);
-  receptionMeshes.push(recMonitor);
-
-  // Contoured ergonomic chair behind curved reception desk ([0.35, 0.16, 4.18])
-  furniture.buildExecutiveChair({
-    x: 0.35,
-    y: 0.16,
-    z: 4.18,
-    rotY: 0,
-    outerMat: mats.graphite,
-    cushionMat: mats.chairFabric,
-    metalMat: mats.titanium,
-    highBack: false,
-    parent: scene,
-  });
 
   // ========================
   // 2. FRONT LOBBY WAITING LOUNGE (Front-Right inside lobby [8.2, 7.6])

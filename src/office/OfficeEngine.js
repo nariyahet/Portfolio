@@ -299,7 +299,6 @@ export class OfficeEngine {
 
     if (payload.interactionType === "reception") {
       this.goToZone(1);
-      this.setReceptionOpen(true);
       return;
     }
 
@@ -346,12 +345,6 @@ export class OfficeEngine {
       };
     }
 
-    const recPos = this.characters.receptionist.root.position;
-    const isReceptionistGuiding =
-      this.animationController?.receptionState === "guiding" ||
-      this.animationController?.receptionState === "arrived";
-
-    const inReceptionZone = vPos.z >= 3.4 && vPos.z <= 9.8 && Math.abs(vPos.x) <= 3.6;
     const inAboutZone = vPos.x <= -3.35 && vPos.z >= 5.2 && vPos.z <= 9.8;
     const inSkillsZone = vPos.x <= -3.35 && vPos.z < 5.3 && vPos.z > -9.9;
     const inProjectsZone = vPos.x >= 3.35 && vPos.z >= -6.3 && vPos.z < 5.35;
@@ -359,26 +352,6 @@ export class OfficeEngine {
     const inContactZone = Math.abs(vPos.x) <= 7.35 && vPos.z <= -9.95;
 
     const candidates = [
-      {
-        id: "reception",
-        x: 0,
-        z: 5.8,
-        radius: 3.2,
-        allowed: inReceptionZone,
-        title: "Reception Desk",
-        actionText: "Press E or Click for Reception Concierge",
-        payload: { interactionType: "reception" },
-      },
-      {
-        id: "receptionist",
-        x: recPos.x,
-        z: recPos.z,
-        radius: 2.6,
-        allowed: inReceptionZone && !isReceptionistGuiding && recPos.z >= 3.5,
-        title: "Receptionist",
-        actionText: "Press E or Click to Talk",
-        payload: { interactionType: "reception" },
-      },
       {
         id: "about",
         x: -7.4,

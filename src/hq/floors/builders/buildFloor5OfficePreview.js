@@ -122,11 +122,9 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
     ctx.mats.glass.needsUpdate = true;
   }
 
-  // Collect interactive 3D targets inside the live Floor 05 Office (Reception, Panels, Kiosks, CEO)
+  // Collect interactive 3D targets inside the live Floor 05 Office (Panels, Kiosks, CEO)
   const interactiveMeshes = [
-    ...(interior?.receptionMeshes || []),
     ...(interior?.panelMeshes || []),
-    ...(characters?.receptionist?.interactiveParts || []),
     ...(characters?.employees?.[8]?.interactiveParts || []),
     ...(interior?.projectKiosks?.flatMap((k) => k.meshes) || []),
   ];
@@ -181,9 +179,7 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
     addMappedBox(collisionSystem, -7.35, -7.05, -15.8, -10.1, "f5-off-ceo-side-l");
     addMappedBox(collisionSystem, 7.05, 7.35, -15.8, -10.1, "f5-off-ceo-side-r");
 
-    // Furniture, desks, kiosks & CEO suite colliders
-    addMappedBox(collisionSystem, -2.2, 2.2, 4.65, 6.12, "f5-off-reception-desk");
-    addMappedBox(collisionSystem, -0.05, 0.75, 3.7, 4.45, "f5-off-reception-chair");
+    // Furniture, desks, kiosks & CEO suite colliders (no internal reception obstacles)
     addMappedBox(collisionSystem, 6.05, 10.35, 6.15, 8.95, "f5-off-front-lounge");
     addMappedBox(collisionSystem, -8.35, -6.45, 5.9, 6.95, "f5-off-about-board");
     [
@@ -223,7 +219,6 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
     addMappedCameraBox(collisionSystem, 3.85, 13.15, 0, 2.35, 9.45, 9.75, "f5-cam-glass-fr");
     addMappedCameraBox(collisionSystem, -3.52, -3.28, 0, 2.35, -6.95, 5.35, "f5-cam-corr-w");
     addMappedCameraBox(collisionSystem, 3.28, 3.52, 0, 2.35, -6.95, 5.35, "f5-cam-corr-e");
-    addMappedCameraBox(collisionSystem, -2.2, 2.2, 0, 1.35, 4.65, 6.12, "f5-cam-rec-desk");
   }
 
   // Balanced warm-neutral studio lights illuminating all 7 zones cleanly
@@ -245,20 +240,8 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
   }
 
   // Animate seated/standing office staff subtly when on Floor 05
-  const onUpdate = (elapsed, dt, worldVisitorPos, reducedMotion) => {
+  const onUpdate = (elapsed, _dt, _worldVisitorPos, reducedMotion) => {
     if (!characters || reducedMotion) return;
-    const rec = characters.receptionist;
-    if (rec?.headPivot) {
-      // Friendly gentle glance toward visitor once inside Reception range
-      const nearRecDesk =
-        worldVisitorPos.z >= 2.2 &&
-        worldVisitorPos.z <= 7.8 &&
-        Math.abs(worldVisitorPos.x) < 3.6;
-      const targetHead = nearRecDesk
-        ? THREE.MathUtils.clamp(-worldVisitorPos.x * 0.14, -0.5, 0.5)
-        : Math.sin(elapsed * 0.65) * 0.14;
-      rec.headPivot.rotation.y += (targetHead - rec.headPivot.rotation.y) * Math.min(1, dt * 6);
-    }
     const ceo = characters.employees?.[8];
     if (ceo?.headPivot) {
       ceo.headPivot.rotation.y = Math.sin(elapsed * 0.45 + 1.5) * 0.12;
