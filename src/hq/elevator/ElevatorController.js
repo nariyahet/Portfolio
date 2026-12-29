@@ -420,12 +420,15 @@ export class ElevatorController {
             this.statusNote = "Entering elevator cabin...";
             this.onStateChange?.();
           } else {
+            this.visitor.root.rotation.y = pose.facingRotY;
             this.fsm.transition(ELEVATOR_STATES.EXITING);
             this.movementController.walkToPoint(
               pose.outsideBoardPos.x,
               pose.outsideBoardPos.z,
             );
-            this.cameraController.setViewMode(this.getFloorViewMode(this.currentFloor));
+            this.cameraController.setViewMode(this.getFloorViewMode(this.currentFloor), {
+              preserveAngle: false,
+            });
             this.statusNote = `Arrived at Floor ${this.currentFloor}`;
             this.onStateChange?.();
           }

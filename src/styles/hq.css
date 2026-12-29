@@ -1064,9 +1064,7 @@
 
 .hq-station-quickstrip {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
   gap: 5px;
   margin: 6px 0;
   max-width: 100%;

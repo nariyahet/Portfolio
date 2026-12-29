@@ -966,7 +966,7 @@ export class HQEngine {
   }
 
   getUpperFloorAislePath(curFloor, vp) {
-    if (vp.z <= -3.3) {
+    if (vp.z <= -3.3 && Math.abs(vp.x) <= 2.4) {
       return [
         {
           x: ELEVATOR_CONFIG.outsideBoardPos.x,
@@ -975,22 +975,9 @@ export class HQEngine {
       ];
     }
 
-    let aisleX;
-    if (vp.x < 0) {
-      aisleX = curFloor === 9 ? -4.6 : -3.4;
-    } else if (curFloor === 9) {
-      aisleX = 4.6;
-    } else if (curFloor === 4) {
-      aisleX = 1.6;
-    } else if (curFloor === 2) {
-      aisleX = 3.02;
-    } else {
-      aisleX = 3.4;
-    }
-
+    // 3-zone floor plan has an unobstructed Central Elevator Lobby along x = 0 ([-2.8, +2.8])
     return [
-      { x: aisleX, z: vp.z },
-      { x: aisleX, z: -3.6 },
+      { x: 0, z: vp.z },
       {
         x: ELEVATOR_CONFIG.outsideBoardPos.x,
         z: ELEVATOR_CONFIG.outsideBoardPos.z,

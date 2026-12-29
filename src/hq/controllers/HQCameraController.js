@@ -103,7 +103,24 @@ export class HQCameraController {
 
   getFollowProfile(mode) {
     const portrait = (this.camera.aspect || 1) < 0.9;
-    if (mode === "lobby" || mode === "upper_landing" || mode === "upper_floor") {
+    if (mode === "upper_floor") {
+      const dist = portrait ? 5.25 : 4.55;
+      const height = portrait ? 2.04 : 1.88;
+      const lookAtHeight = 1.66;
+      const dy = height - lookAtHeight;
+      const radius = Math.hypot(dist, dy);
+      return {
+        radius,
+        phi: Math.acos(clamp(dy / radius, -0.95, 0.95)),
+        lookAtHeight,
+        minDist: 2.1,
+        maxDist: 7.5,
+        minPhi: 0.48,
+        maxPhi: Math.PI / 2 - 0.04,
+      };
+    }
+
+    if (mode === "lobby" || mode === "upper_landing") {
       const lcfg = HQ_CONFIG.lobbyFollowOffset;
       const dist = portrait ? lcfg.distance + 0.55 : lcfg.distance;
       const dy = (portrait ? lcfg.height + 0.2 : lcfg.height) - lcfg.lookAtHeight;
