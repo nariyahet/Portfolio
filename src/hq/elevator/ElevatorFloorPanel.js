@@ -8,6 +8,7 @@ import {
   animateAmbientHuman,
   createHumanRigFactory,
 } from "../../shared/characters/createRealisticHuman";
+import { buildLuxuryElevatorCabin } from "./buildLuxuryElevatorCabin";
 
 /**
  * Abstract contemporary executive gallery artwork texture in Floor 05's strict
@@ -113,14 +114,14 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     if (key === lastDisplayKey || !dCtx) return;
     lastDisplayKey = key;
 
-    dCtx.fillStyle = "#1c2026";
+    dCtx.fillStyle = "#171513";
     dCtx.fillRect(0, 0, 512, 160);
-    dCtx.strokeStyle = "#89939d";
+    dCtx.strokeStyle = "#c7af88";
     dCtx.lineWidth = 4;
     dCtx.strokeRect(8, 8, 496, 144);
 
     // Arrow + big numeric floor badge
-    dCtx.fillStyle = "#dce1e5";
+    dCtx.fillStyle = "#f2e4cc";
     dCtx.textAlign = "left";
     dCtx.textBaseline = "middle";
     dCtx.font = "bold 62px Arial, sans-serif";
@@ -130,7 +131,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     // Floor title & sub-status
     dCtx.font = "bold 24px Arial, sans-serif";
     dCtx.fillText(info.title.toUpperCase(), 196, 60, 290);
-    dCtx.fillStyle = "#89939d";
+    dCtx.fillStyle = "#c7af88";
     dCtx.font = "600 18px Arial, sans-serif";
     dCtx.fillText(statusText || info.statusLabel, 196, 102, 290);
 
@@ -145,7 +146,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   updateLandingPlacard(5);
 
   // ========================
-  // 3. SHARED ELEVATOR PORTAL FRAME, SLIDING DOORS & CABIN INTERIOR
+  // 3. SHARED LUXURY ELEVATOR CABIN INTERIOR, SLIDING DOORS & COP
   // ========================
   const cabinGroup = new THREE.Group();
   const f1Pose = ELEVATOR_CONFIG.floor1Pose;
@@ -153,139 +154,24 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   cabinGroup.rotation.y = f1Pose.rotY;
   scene.add(cabinGroup);
 
-  const addCabinBox = (w, h, d, x, y, z, mat, parent = cabinGroup) => {
-    const mesh = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), mat);
-    mesh.position.set(x, y, z);
-    parent.add(mesh);
-    return mesh;
-  };
+  const {
+    upperPortalWingsGroup,
+    leftDoor,
+    rightDoor,
+    cabinLight,
+    cabinLedBar1,
+    cabinLedBar2,
+    cabinBtnMeshes,
+  } = buildLuxuryElevatorCabin({
+    cabinGroup,
+    mats,
+    track,
+    quality,
+    displayMat,
+    interactiveMeshes,
+  });
 
   const portalZ = ELEVATOR_CONFIG.portalZ; // -6.55
-
-  // Upper-floor dark flanking portal wall wings (hidden on Floor 1 luxury lobby)
-  const upperPortalWingsGroup = new THREE.Group();
-  upperPortalWingsGroup.visible = false;
-  cabinGroup.add(upperPortalWingsGroup);
-
-  addCabinBox(5.1, 3.9, 0.46, -3.9, 2.02, portalZ - 0.12, mats.graphiteMatte, upperPortalWingsGroup);
-  addCabinBox(5.1, 3.9, 0.46, 3.9, 2.02, portalZ - 0.12, mats.graphiteMatte, upperPortalWingsGroup);
-  // Header above Elevator Doorway (y = 2.68..3.97)
-  addCabinBox(3.1, 1.32, 0.48, 0, 3.31, portalZ - 0.12, mats.graphiteMatte, upperPortalWingsGroup);
-  // Brushed Titanium Door Jamb & Architrave
-  addCabinBox(0.18, 2.7, 0.24, -1.26, 1.43, portalZ + 0.04, mats.titanium);
-  addCabinBox(0.18, 2.7, 0.24, 1.26, 1.43, portalZ + 0.04, mats.titanium);
-  addCabinBox(2.72, 0.18, 0.24, 0, 2.76, portalZ + 0.04, mats.titanium);
-
-  // Exterior Digital Floor Display above Elevator Doors
-  const extDisplay = new THREE.Mesh(
-    track(new THREE.PlaneGeometry(2.35, 0.72)),
-    displayMat,
-  );
-  extDisplay.position.set(0, 3.32, portalZ + 0.14);
-  extDisplay.userData = { interactionType: "elevator_call" };
-  cabinGroup.add(extDisplay);
-  interactiveMeshes.push(extDisplay);
-
-  // Exterior Call Panel (Right Door Jamb)
-  const callPlate = addCabinBox(0.24, 0.48, 0.08, 1.56, 1.34, portalZ + 0.12, mats.graphite);
-  const callBtn = addCabinBox(0.1, 0.1, 0.05, 1.56, 1.34, portalZ + 0.17, mats.iceSilver);
-  callPlate.userData = { interactionType: "elevator_call" };
-  callBtn.userData = { interactionType: "elevator_call" };
-  interactiveMeshes.push(callPlate, callBtn);
-
-  // Animated Dual Sliding Brushed-Titanium Doors
-  const doorHeight = 2.56;
-  const buildSlidingDoor = (initX) => {
-    const group = new THREE.Group();
-    group.position.set(initX, 0.08, portalZ - 0.02);
-
-    const panel = new THREE.Mesh(
-      track(new THREE.BoxGeometry(1.16, doorHeight, 0.08)),
-      mats.iceSilverMatte,
-    );
-    panel.position.y = doorHeight / 2;
-    const trim = new THREE.Mesh(
-      track(new THREE.BoxGeometry(1.18, 0.1, 0.1)),
-      mats.titanium,
-    );
-    trim.position.y = 0.08;
-    const verticalSeam = new THREE.Mesh(
-      track(new THREE.BoxGeometry(0.05, doorHeight, 0.1)),
-      mats.graphite,
-    );
-    verticalSeam.position.set(initX < 0 ? 0.56 : -0.56, doorHeight / 2, 0);
-
-    [panel, trim, verticalSeam].forEach((m) => {
-      m.userData = { interactionType: "elevator_call" };
-      interactiveMeshes.push(m);
-    });
-    group.add(panel, trim, verticalSeam);
-    cabinGroup.add(group);
-    return group;
-  };
-
-  const leftDoor = buildSlidingDoor(-0.58);
-  const rightDoor = buildSlidingDoor(0.58);
-
-  // Cabin Interior Shell (x in [-1.55, 1.55], z in [-9.08, -6.62], height 2.86m)
-  const cabinRoomGroup = new THREE.Group();
-  cabinGroup.add(cabinRoomGroup);
-
-  // Polished dark Charcoal cabin floor flush with 0.11m marble
-  addCabinBox(3.12, 0.08, 2.55, 0, 0.06, -7.85, mats.graphite, cabinRoomGroup);
-  addCabinBox(2.8, 0.02, 2.24, 0, 0.105, -7.85, mats.titanium, cabinRoomGroup);
-
-  // Graphite fluted side/back interior cabin walls + brushed Titanium pilasters
-  addCabinBox(0.14, 2.84, 2.55, -1.55, 1.5, -7.85, mats.graphite, cabinRoomGroup);
-  addCabinBox(0.14, 2.84, 2.55, 1.55, 1.5, -7.85, mats.graphite, cabinRoomGroup);
-  addCabinBox(3.16, 2.84, 0.16, 0, 1.5, -9.12, mats.graphite, cabinRoomGroup);
-
-  // Mirror-finish Titanium Graphite rear inlay accent panel + Ice Silver handrails
-  addCabinBox(1.8, 2.1, 0.04, 0, 1.48, -9.02, mats.titanium, cabinRoomGroup);
-  addCabinBox(2.5, 0.07, 0.08, 0, 0.98, -8.95, mats.iceSilver, cabinRoomGroup);
-  addCabinBox(0.08, 0.07, 2.05, -1.42, 0.98, -7.85, mats.iceSilver, cabinRoomGroup);
-  addCabinBox(0.08, 0.07, 1.9, 1.42, 0.98, -7.85, mats.iceSilver, cabinRoomGroup);
-
-  // Interior Ceiling + Recessed Coffered LED Lighting
-  addCabinBox(3.16, 0.12, 2.58, 0, 2.88, -7.85, mats.graphiteMatte, cabinRoomGroup);
-  const cabinLedBar1 = addCabinBox(2.2, 0.05, 0.22, 0, 2.8, -7.35, mats.ceilingLight, cabinRoomGroup);
-  const cabinLedBar2 = addCabinBox(2.2, 0.05, 0.22, 0, 2.8, -8.35, mats.ceilingLight, cabinRoomGroup);
-
-  // Lightweight non-shadow cabin PointLight (modulates subtly during travel)
-  const cabinLight = new THREE.PointLight(0xeef2f6, quality.tier === "low" ? 10 : 16, 6.5, 1.6);
-  cabinLight.position.set(0, 2.58, -7.85);
-  cabinGroup.add(cabinLight);
-
-  // Interior Overhead Digital Floor Display facing inside cabin (-Z) above doors
-  const intDisplay = new THREE.Mesh(
-    track(new THREE.PlaneGeometry(1.55, 0.46)),
-    displayMat,
-  );
-  intDisplay.position.set(0, 2.52, portalZ - 0.15);
-  intDisplay.rotation.y = Math.PI;
-  cabinGroup.add(intDisplay);
-
-  // Interactive 3D Button Control Panel inside right cabin wall (facing -X)
-  const panelBackplate = addCabinBox(0.08, 0.92, 0.46, 1.45, 1.34, -7.38, mats.titanium, cabinRoomGroup);
-  addCabinBox(0.04, 0.84, 0.38, 1.42, 1.34, -7.38, mats.graphiteMatte, cabinRoomGroup);
-  const btnGeo = track(new THREE.BoxGeometry(0.04, 0.06, 0.06));
-  const cabinBtnMeshes = [];
-  for (let b = 0; b < 10; b++) {
-    const col = b % 2;
-    const row = Math.floor(b / 2);
-    const btnMesh = new THREE.Mesh(btnGeo, mats.iceSilverMatte);
-    btnMesh.position.set(1.4, 1.08 + row * 0.125, -7.48 + col * 0.18);
-    btnMesh.userData = { interactionType: "elevator_panel", floorNumber: b + 1 };
-    cabinRoomGroup.add(btnMesh);
-    cabinBtnMeshes.push(btnMesh);
-    interactiveMeshes.push(btnMesh);
-  }
-  panelBackplate.userData = { interactionType: "elevator_panel" };
-  interactiveMeshes.push(panelBackplate);
-
-  // Visual-only Close-Door & Call icons at bottom of cabin faceplate
-  addCabinBox(0.04, 0.05, 0.08, 1.4, 0.96, -7.48, mats.titanium, cabinRoomGroup);
-  addCabinBox(0.04, 0.05, 0.08, 1.4, 0.96, -7.28, mats.graphite, cabinRoomGroup);
 
   // ========================
   // 4. SAFE UPPER FLOOR LANDING PLATFORM (Floors 2–10 Placeholder Vestibule)
