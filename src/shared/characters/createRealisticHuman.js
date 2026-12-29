@@ -550,31 +550,31 @@ export function createHumanRigFactory(quality, trackResource = (r) => r) {
     rCollarWing.rotation.set(0.42, -0.32, 0.58);
     bodyPivot.add(standCollar, collarFold, lCollarWing, rCollarWing);
 
-    // Follow the forward anatomical ribcage slope cleanly so lapels, ties & buttons never clip torso
-    const chestSurfaceZ = isFemale ? 0.12 : 0.143;
-    const chestSlopeX = isFemale ? 0.2 : 0.16;
+    // Follow the forward anatomical ribcage slope cleanly so lapels, ties & buttons never clip past collar
+    const chestSurfaceZ = isFemale ? 0.114 : 0.134;
+    const chestSlopeX = isFemale ? 0.15 : 0.12;
 
     if (hasBlazer) {
       const chestV = new THREE.Mesh(placketGeo, collarInnerMat);
-      chestV.scale.set(2.25, 0.66, 1.05);
-      chestV.position.set(0, 0.328, chestSurfaceZ - 0.002);
+      chestV.scale.set(2.1, 0.5, 0.92);
+      chestV.position.set(0, 0.305, chestSurfaceZ - 0.008);
       chestV.rotation.x = chestSlopeX;
 
       const lLapel = new THREE.Mesh(lapelGeo, finalShirtMat);
-      lLapel.scale.set(0.92, 0.94, 0.95);
-      lLapel.position.set(0.048 * widthScale, 0.335, chestSurfaceZ + 0.004);
-      lLapel.rotation.set(chestSlopeX, 0.16, 0.24);
+      lLapel.scale.set(0.86, 0.7, 0.86);
+      lLapel.position.set(0.044 * widthScale, 0.308, chestSurfaceZ - 0.004);
+      lLapel.rotation.set(chestSlopeX, 0.18, 0.24);
 
       const rLapel = new THREE.Mesh(lapelGeo, finalShirtMat);
-      rLapel.scale.set(0.92, 0.94, 0.95);
-      rLapel.position.set(-0.048 * widthScale, 0.335, chestSurfaceZ + 0.004);
-      rLapel.rotation.set(chestSlopeX, -0.16, -0.24);
+      rLapel.scale.set(0.86, 0.7, 0.86);
+      rLapel.position.set(-0.044 * widthScale, 0.308, chestSurfaceZ - 0.004);
+      rLapel.rotation.set(chestSlopeX, -0.18, -0.24);
       bodyPivot.add(chestV, lLapel, rLapel);
     } else if (!hasTie) {
       for (let b = 0; b < 4; b += 1) {
         const btn = new THREE.Mesh(buttonGeo, sharedMats.buckleSilver);
-        const by = 0.375 - b * 0.072;
-        const bz = (chestSurfaceZ - 0.001) - (0.375 - by) * Math.sin(chestSlopeX);
+        const by = 0.365 - b * 0.068;
+        const bz = (chestSurfaceZ - 0.001) - (0.365 - by) * Math.sin(chestSlopeX);
         btn.rotation.x = Math.PI / 2 + chestSlopeX;
         btn.position.set(0, by, bz);
         bodyPivot.add(btn);

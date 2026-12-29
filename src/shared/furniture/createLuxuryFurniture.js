@@ -718,65 +718,77 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
     deck.castShadow = Boolean(shadows && castShadow);
     group.add(deck);
 
-    // 3 Individual Plump Beveled Seat Cushions (slight gentle curve across center)
-    const innerSpan = seatWidth - 0.42;
-    const cushionW = innerSpan / 3 + 0.01;
+    // 3 Individual Plump Beveled Seat Cushions (seamless alignment along curved front)
+    const innerSpan = seatWidth - 0.44;
+    const cushionW = innerSpan / 3 + 0.015;
     const seatGeo = cachedGeo(
       `sofaSeatSeg-${seatWidth}`,
-      () => createRoundedSlabGeometry(cushionW, seatDepth - 0.14, 0.17, 0.14, 0.038, curveSeg, bevelSeg),
+      () => createRoundedSlabGeometry(cushionW, seatDepth - 0.14, 0.16, 0.13, 0.036, curveSeg, bevelSeg),
     );
     for (let i = 0; i < 3; i += 1) {
       const cx = (i - 1) * (innerSpan / 3);
-      const cz = i === 1 ? 0.035 : 0.005;
+      const cz = i === 1 ? 0.03 : 0.012;
       const segMesh = new THREE.Mesh(seatGeo, upholsteryMat);
       segMesh.position.set(cx, 0.33, cz);
-      segMesh.rotation.y = (1 - i) * 0.04;
+      segMesh.rotation.y = (1 - i) * 0.025;
       segMesh.castShadow = Boolean(shadows && castShadow);
       group.add(segMesh);
     }
 
-    // Continuous Swept Backrest & Wrapped Bolster Armrests
-    const backSpan = seatWidth - 0.16;
-    const backPartW = backSpan / 3 + 0.02;
-    const backGeo = cachedGeo(
-      `sofaBackSeg-${seatWidth}`,
-      () => createRoundedSlabGeometry(backPartW, 0.24, 0.46, 0.11, 0.036, curveSeg, bevelSeg),
+    // Continuous Swept Wrap Backrest & Flush Curved Bolster Armrests (Zero V-gaps or floating steps)
+    const backSpan = seatWidth - 0.14;
+    const backSegments = 5;
+    const segSpan = backSpan / backSegments;
+    const backSegGeo = cachedGeo(
+      `sofaBackContinuous-${seatWidth}`,
+      () => createRoundedSlabGeometry(segSpan + 0.14, 0.23, 0.48, 0.1, 0.034, curveSeg, bevelSeg),
     );
-    for (let i = 0; i < 3; i += 1) {
-      const bx = (i - 1) * (backSpan / 3);
-      const bz = -seatDepth * 0.35 + (i === 1 ? -0.025 : 0.02);
-      const backSeg = new THREE.Mesh(backGeo, upholsteryMat);
-      backSeg.position.set(bx, 0.52, bz);
-      backSeg.rotation.y = (1 - i) * -0.1;
-      backSeg.rotation.x = -0.09;
-      backSeg.castShadow = Boolean(shadows && castShadow);
-      group.add(backSeg);
+    for (let i = 0; i < backSegments; i += 1) {
+      const t = (i / (backSegments - 1)) * 2 - 1; // -1 .. +1
+      const bx = t * (backSpan * 0.46);
+      const bz = -seatDepth * 0.36 + t * t * 0.065;
+      const backMesh = new THREE.Mesh(backSegGeo, upholsteryMat);
+      backMesh.position.set(bx, 0.505, bz);
+      backMesh.rotation.y = -t * 0.16;
+      backMesh.rotation.x = -0.08;
+      backMesh.castShadow = Boolean(shadows && castShadow);
+      group.add(backMesh);
     }
+
+    // Soft Continuous Top Lumbar Crest Bolster bridging backrest + corners
+    const crestGeo = cachedGeo(
+      `sofaBackCrest-${seatWidth}`,
+      () => createRoundedSlabGeometry(backSpan + 0.02, 0.17, 0.15, 0.08, 0.028, curveSeg, bevelSeg),
+    );
+    const crestMesh = new THREE.Mesh(crestGeo, upholsteryMat);
+    crestMesh.position.set(0, 0.68, -seatDepth * 0.34);
+    crestMesh.castShadow = Boolean(shadows && castShadow);
+    group.add(crestMesh);
 
     const armGeo = cachedGeo(
       `sofaArm-${seatDepth}`,
-      () => createRoundedSlabGeometry(0.24, seatDepth - 0.06, 0.36, 0.11, 0.036, curveSeg, bevelSeg),
+      () => createRoundedSlabGeometry(0.24, seatDepth - 0.04, 0.42, 0.11, 0.036, curveSeg, bevelSeg),
     );
     [-1, 1].forEach((side) => {
       const arm = new THREE.Mesh(armGeo, upholsteryMat);
-      arm.position.set(side * (seatWidth * 0.5 - 0.11), 0.44, 0.02);
-      arm.rotation.z = side * -0.06;
+      arm.position.set(side * (seatWidth * 0.5 - 0.11), 0.44, -0.01);
+      arm.rotation.z = side * -0.03;
       arm.castShadow = Boolean(shadows && castShadow);
       group.add(arm);
     });
 
-    // Plump Pinched Throw Pillows
+    // Plump Pinched Throw Pillows nested cleanly against backrest without clipping
     if (pillowCount > 0 && pillowMats.length > 0) {
-      const pGeo = cachedGeo("sofaThrowPillow", () => createPinchedPillowGeometry(0.4, 0.36, 0.13, 8));
+      const pGeo = cachedGeo("sofaThrowPillow", () => createPinchedPillowGeometry(0.36, 0.32, 0.12, 8));
       const positions =
         pillowCount === 2
-          ? [-seatWidth * 0.26, seatWidth * 0.26]
-          : [-seatWidth * 0.3, 0, seatWidth * 0.3];
+          ? [-seatWidth * 0.25, seatWidth * 0.25]
+          : [-seatWidth * 0.29, 0, seatWidth * 0.29];
       positions.forEach((px, idx) => {
         const pillow = new THREE.Mesh(pGeo, pillowMats[idx % pillowMats.length]);
-        pillow.scale.set(0.92, 0.88, 0.92);
-        pillow.position.set(px, 0.48, -seatDepth * 0.2);
-        pillow.rotation.set(-0.22, (px > 0 ? -0.22 : px < 0 ? 0.22 : 0), idx % 2 === 0 ? 0.06 : -0.05);
+        pillow.scale.set(0.9, 0.86, 0.9);
+        pillow.position.set(px, 0.535, -seatDepth * 0.17);
+        pillow.rotation.set(-0.2, px > 0 ? -0.26 : px < 0 ? 0.26 : 0, idx % 2 === 0 ? 0.05 : -0.04);
         pillow.castShadow = Boolean(shadows && castShadow);
         group.add(pillow);
       });

@@ -165,6 +165,15 @@ export class AnimationController {
     this.visitorFacingTarget = null;
     this.visitorManualMove = { active: false, dirX: 0, dirZ: 0, speedScale: 1 };
     this._visitorMoving = false;
+    this.visitorSeatState = {
+      phase: "NONE", // "NONE" | "WALK_TO_APPROACH" | "TURNING" | "SITTING" | "SEATED" | "STANDING"
+      seat: null,
+      blend: 0,
+      timer: 0,
+      startX: 0,
+      startZ: 0,
+      defaultSeatedY: characters.visitor.seatedY,
+    };
 
     // Receptionist state machine
     // "seated" -> "greeting" -> "standing" -> "approaching" -> "waiting_visitor"
@@ -230,6 +239,18 @@ export class AnimationController {
       this.visitorManualMove.dirZ = 0;
       return;
     }
+    const sitPhase = this.visitorSeatState.phase;
+    if (sitPhase === "SEATED" || sitPhase === "SITTING" || sitPhase === "TURNING") {
+      this.standUpVisitor();
+      return;
+    }
+    if (sitPhase === "STANDING") {
+      return;
+    }
+    if (sitPhase === "WALK_TO_APPROACH") {
+      this.visitorSeatState.phase = "NONE";
+      this.visitorSeatState.seat = null;
+    }
     this.visitorManualMove.active = true;
     this.visitorManualMove.dirX = dirX / len;
     this.visitorManualMove.dirZ = dirZ / len;
@@ -242,10 +263,79 @@ export class AnimationController {
   }
 
   isVisitorMoving() {
-    return this._visitorMoving || this.visitorWaypoints.length > 0 || this.visitorManualMove.active;
+    return (
+      this._visitorMoving ||
+      this.visitorWaypoints.length > 0 ||
+      this.visitorManualMove.active ||
+      this.visitorSeatState.phase === "WALK_TO_APPROACH"
+    );
+  }
+
+  isVisitorSeatedOrSitting() {
+    const p = this.visitorSeatState.phase;
+    return p === "TURNING" || p === "SITTING" || p === "SEATED";
+  }
+
+  getActiveVisitorSeat() {
+    return this.visitorSeatState.seat;
+  }
+
+  startVisitorSeat(seat) {
+    if (!seat) return false;
+    this.visitorManualMove.active = false;
+    this.visitorFacingTarget = null;
+    this.visitorSeatState.seat = seat;
+    this.visitorSeatState.timer = 0;
+    const vPos = this.characters.visitor.root.position;
+    const approachVec = new THREE.Vector3(
+      seat.approachPos.x,
+      seat.seatPos.y ?? 0.16,
+      seat.approachPos.z,
+    );
+    const dist = Math.hypot(vPos.x - approachVec.x, vPos.z - approachVec.z);
+    if (dist <= 0.25) {
+      this.visitorWaypoints.length = 0;
+      this.visitorSeatState.phase = "TURNING";
+    } else {
+      this.visitorWaypoints = this.buildSafePath(vPos, approachVec);
+      this.visitorSeatState.phase = "WALK_TO_APPROACH";
+    }
+    return true;
+  }
+
+  standUpVisitor() {
+    const s = this.visitorSeatState;
+    if (s.phase === "NONE" || s.phase === "STANDING") return false;
+    if (s.phase === "WALK_TO_APPROACH") {
+      s.phase = "NONE";
+      s.seat = null;
+      this.visitorWaypoints.length = 0;
+      return true;
+    }
+    const vPos = this.characters.visitor.root.position;
+    s.startX = vPos.x;
+    s.startZ = vPos.z;
+    s.timer = 0;
+    s.phase = "STANDING";
+    return true;
   }
 
   setVisitorTarget(targetVec3, forceReset = false, facingTarget = null) {
+    if (this.visitorSeatState.phase !== "NONE") {
+      const seat = this.visitorSeatState.seat;
+      if (seat && this.visitorSeatState.phase !== "WALK_TO_APPROACH") {
+        this.characters.visitor.root.position.set(
+          seat.approachPos.x,
+          seat.seatPos.y ?? 0.16,
+          seat.approachPos.z,
+        );
+      }
+      this.visitorSeatState.phase = "NONE";
+      this.visitorSeatState.seat = null;
+      this.visitorSeatState.blend = 0;
+      this.characters.visitor.sitBlend = 0;
+      this.characters.visitor.seatedY = this.visitorSeatState.defaultSeatedY;
+    }
     if (facingTarget) {
       this.visitorFacingTarget = facingTarget;
     }
@@ -389,21 +479,21 @@ export class AnimationController {
     const targetLean = typing && sit > 0.7 ? 0.05 : 0;
     char.bodyPivot.rotation.x = damp(char.bodyPivot.rotation.x, targetLean, 7, dt);
 
-    // Legs: walking swing vs seated bend + articulated knee flex
+    // Legs: horizontal thighs atop cushion edge & 90-degree vertical calves clear of seat front
     const legSwing = Math.sin(char.walkPhase) * 0.56 * walk;
-    const seatedLegAngle = -1.28 * sit;
+    const seatedLegAngle = -1.48 * sit;
     char.leftLegPivot.rotation.x = seatedLegAngle + legSwing;
     char.rightLegPivot.rotation.x = seatedLegAngle - legSwing;
 
     if (char.leftKneePivot && char.rightKneePivot) {
       const leftWalkKnee = Math.max(0, -Math.sin(char.walkPhase)) * 0.48 * walk;
       const rightWalkKnee = Math.max(0, Math.sin(char.walkPhase)) * 0.48 * walk;
-      const seatedKneeAngle = 1.26 * sit;
+      const seatedKneeAngle = 1.46 * sit;
       char.leftKneePivot.rotation.x = seatedKneeAngle + leftWalkKnee;
       char.rightKneePivot.rotation.x = seatedKneeAngle + rightWalkKnee;
     }
 
-    // Left Arm & Forearm: walk swing vs seated typing vs idle
+    // Left Arm & Forearm: walk swing vs seated typing vs relaxed lap/armrest rest
     let leftArmX = -legSwing * 0.9;
     let leftArmZ = 0.04;
     let leftForearmX = -0.18 - Math.max(0, legSwing) * 0.42 * walk;
@@ -426,12 +516,13 @@ export class AnimationController {
         );
         leftForearmX = THREE.MathUtils.lerp(leftForearmX, -0.76, sit);
       } else {
-        leftArmX = THREE.MathUtils.lerp(leftArmX, -0.26, sit);
-        leftForearmX = THREE.MathUtils.lerp(leftForearmX, -0.52, sit);
+        leftArmX = THREE.MathUtils.lerp(leftArmX, -0.34, sit);
+        leftArmZ = THREE.MathUtils.lerp(leftArmZ, 0.09, sit);
+        leftForearmX = THREE.MathUtils.lerp(leftForearmX, -0.72, sit);
       }
     }
 
-    // Right Arm & Forearm: walk swing / seated typing / friendly wave or welcoming gesture
+    // Right Arm & Forearm: walk swing / seated typing / friendly wave or relaxed armrest rest
     let rightArmX = legSwing * 0.9;
     let rightArmZ = -0.04;
     let rightForearmX = -0.18 - Math.max(0, -legSwing) * 0.42 * walk;
@@ -454,8 +545,9 @@ export class AnimationController {
         );
         rightForearmX = THREE.MathUtils.lerp(rightForearmX, -0.76, sit);
       } else {
-        rightArmX = THREE.MathUtils.lerp(rightArmX, -0.26, sit);
-        rightForearmX = THREE.MathUtils.lerp(rightForearmX, -0.52, sit);
+        rightArmX = THREE.MathUtils.lerp(rightArmX, -0.34, sit);
+        rightArmZ = THREE.MathUtils.lerp(rightArmZ, -0.09, sit);
+        rightForearmX = THREE.MathUtils.lerp(rightForearmX, -0.72, sit);
       }
     }
 
@@ -507,9 +599,106 @@ export class AnimationController {
 
   updateVisitor(dt, t, reducedMotion, visitorTargetPos, activeZoneIndex, visitorFaceLookAt = null) {
     const visitor = this.characters.visitor;
+    const seatState = this.visitorSeatState;
     let isMoving = false;
 
-    if (this.visitorManualMove.active) {
+    if (seatState.phase === "WALK_TO_APPROACH" && seatState.seat) {
+      visitor.seatedY = seatState.seat.seatedY;
+      seatState.timer += dt;
+      const walking = this.moveCharacterAlongWaypoints(
+        visitor,
+        this.visitorWaypoints,
+        3.6,
+        dt,
+        reducedMotion,
+      );
+      isMoving = walking;
+      if (!walking || seatState.timer > 1.35) {
+        this.visitorWaypoints.length = 0;
+        visitor.speed = 0;
+        seatState.phase = "TURNING";
+        seatState.timer = 0;
+      }
+      visitor.sitBlend = damp(visitor.sitBlend, 0, 10, dt);
+    } else if (seatState.phase === "TURNING" && seatState.seat) {
+      visitor.speed = 0;
+      visitor.walkWeight = damp(visitor.walkWeight, 0, 10, dt);
+      visitor.root.rotation.y = lerpAngle(
+        visitor.root.rotation.y,
+        seatState.seat.facingRotY,
+        Math.min(1, dt * 11),
+      );
+      seatState.timer += dt;
+      if (
+        Math.abs(normalizeAngle(seatState.seat.facingRotY - visitor.root.rotation.y)) < 0.14 ||
+        seatState.timer > 0.35
+      ) {
+        seatState.startX = visitor.root.position.x;
+        seatState.startZ = visitor.root.position.z;
+        seatState.timer = 0;
+        seatState.phase = "SITTING";
+      }
+    } else if (seatState.phase === "SITTING" && seatState.seat) {
+      visitor.speed = 0;
+      visitor.walkWeight = damp(visitor.walkWeight, 0, 10, dt);
+      visitor.seatedY = seatState.seat.seatedY;
+      seatState.timer += dt;
+      const alpha = reducedMotion ? 1 : clamp01(seatState.timer / 0.44);
+      const ease = alpha * alpha * (3 - 2 * alpha);
+      visitor.root.position.x = THREE.MathUtils.lerp(seatState.startX, seatState.seat.seatPos.x, ease);
+      visitor.root.position.z = THREE.MathUtils.lerp(seatState.startZ, seatState.seat.seatPos.z, ease);
+      visitor.root.position.y = seatState.seat.seatPos.y ?? 0.16;
+      visitor.root.rotation.y = lerpAngle(
+        visitor.root.rotation.y,
+        seatState.seat.facingRotY,
+        Math.min(1, dt * 12),
+      );
+      visitor.sitBlend = ease;
+      if (alpha >= 1) {
+        visitor.sitBlend = 1;
+        seatState.phase = "SEATED";
+      }
+    } else if (seatState.phase === "SEATED" && seatState.seat) {
+      visitor.speed = 0;
+      visitor.walkWeight = 0;
+      visitor.sitBlend = 1;
+      visitor.seatedY = seatState.seat.seatedY;
+      visitor.root.position.set(
+        seatState.seat.seatPos.x,
+        seatState.seat.seatPos.y ?? 0.16,
+        seatState.seat.seatPos.z,
+      );
+      visitor.root.rotation.y = lerpAngle(
+        visitor.root.rotation.y,
+        seatState.seat.facingRotY,
+        Math.min(1, dt * 10),
+      );
+    } else if (seatState.phase === "STANDING" && seatState.seat) {
+      visitor.speed = 0;
+      visitor.walkWeight = damp(visitor.walkWeight, 0, 10, dt);
+      seatState.timer += dt;
+      const alpha = reducedMotion ? 1 : clamp01(seatState.timer / 0.38);
+      const ease = alpha * alpha * (3 - 2 * alpha);
+      visitor.root.position.x = THREE.MathUtils.lerp(
+        seatState.startX,
+        seatState.seat.approachPos.x,
+        ease,
+      );
+      visitor.root.position.z = THREE.MathUtils.lerp(
+        seatState.startZ,
+        seatState.seat.approachPos.z,
+        ease,
+      );
+      visitor.root.position.y = seatState.seat.seatPos.y ?? 0.16;
+      visitor.sitBlend = 1 - ease;
+      if (alpha >= 1) {
+        visitor.sitBlend = 0;
+        visitor.seatedY = seatState.defaultSeatedY;
+        seatState.phase = "NONE";
+        seatState.seat = null;
+      }
+    } else if (this.visitorManualMove.active) {
+      visitor.sitBlend = damp(visitor.sitBlend, 0, 10, dt);
       const targetSpeed = 4.2 * this.visitorManualMove.speedScale;
       visitor.speed = reducedMotion ? targetSpeed : damp(visitor.speed, targetSpeed, 10, dt);
       const pos = visitor.root.position;
@@ -583,7 +772,9 @@ export class AnimationController {
       }
     }
 
-    this.applyArticulatedPose(visitor, t, dt, reducedMotion);
+    this.applyArticulatedPose(visitor, t, dt, reducedMotion, {
+      loungeIdle: seatState.phase === "SEATED",
+    });
   }
 
   updateGuard(dt, t, reducedMotion, gateOpenAmount) {

@@ -15,6 +15,11 @@ import {
   getElevatorPose,
 } from "./elevator/elevatorConfig";
 import { ElevatorController } from "./elevator/ElevatorController";
+import {
+  HQ_FLOOR5_ALL_SEATS,
+  findNearestInteractableSeat,
+  getSeatById,
+} from "../shared/furniture/seatingSystem";
 
 export class HQEngine {
   constructor(container, callbacks = {}) {
@@ -342,6 +347,15 @@ export class HQEngine {
         } else if (payload.interactionType === "open_office_route") {
           if (this.elevatorController?.currentFloor === 5) {
             this.toggleFloor5Doors();
+          }
+        } else if (payload.interactionType === "seat" && payload.seatId && this.elevatorController?.currentFloor === 5) {
+          const seat = getSeatById(HQ_FLOOR5_ALL_SEATS, payload.seatId);
+          if (seat) {
+            if (this.movementController?.isSeatedOrSitting()) {
+              this.movementController.standUp();
+            } else {
+              this.movementController?.startSit(seat);
+            }
           }
         } else if (payload.interactionType === "reception" && this.elevatorController?.currentFloor === 5) {
           this.setFloor5OfficePanel("reception");
@@ -711,8 +725,13 @@ export class HQEngine {
         nearReception || this.receptionDialogOpen,
         reducedMotion,
       );
-    } else if (this.activeFloorInstance?.onUpdate) {
-      this.activeFloorInstance.onUpdate(elapsed, dt, vp, reducedMotion);
+    } else {
+      if ((this.elevatorController?.currentFloor || 1) === 5 && this.elevator?.updateFloor5Landing) {
+        this.elevator.updateFloor5Landing(elapsed, dt, vp, reducedMotion);
+      }
+      if (this.activeFloorInstance?.onUpdate) {
+        this.activeFloorInstance.onUpdate(elapsed, dt, vp, reducedMotion);
+      }
     }
 
     const viewMode = this.cameraController.viewMode;
@@ -761,7 +780,7 @@ export class HQEngine {
         title: "Receptionist",
         actionText: "Press E or Click to Greet · Floor 1 Reception",
       };
-    } else if (inElevatorAlcove && !isExteriorView) {
+    } else if (inElevatorAlcove && !isExteriorView && !this.movementController?.isSeatedOrSitting()) {
       this.activeHint = {
         id: "elevator-alcove",
         title: "Elevator Bank Alcove",
@@ -781,7 +800,36 @@ export class HQEngine {
       if (curFloorNum === 5) {
         const nearFloor5Glass =
           Math.abs(vp.x) < 2.35 && vp.z > -2.55 && vp.z < 2.25;
-        if (vp.z >= -0.15) {
+        const nearF5LobbyReception =
+          vp.z < -0.15 &&
+          vp.x <= -1.45 &&
+          Math.hypot(vp.x + 4.02, vp.z + 3.35) <= 2.95;
+        const nearestSeat = !this.movementController?.isSeatedOrSitting()
+          ? findNearestInteractableSeat(HQ_FLOOR5_ALL_SEATS, vp, this.collisionSystem)
+          : null;
+
+        if (this.movementController?.isSeatedOrSitting()) {
+          const activeSeat = this.movementController.getActiveSeat();
+          this.activeHint = {
+            id: "f5-visitor-seated",
+            title: `Seated · ${activeSeat?.title || "Lounge"}`,
+            actionText: "Press E or Move (WASD / Arrows) to Stand Up",
+          };
+        } else if (nearF5LobbyReception) {
+          this.activeHint = {
+            id: "floor5-lobby-reception",
+            title: "Floor 05 Reception Concierge",
+            actionText: "Press E or Click Receptionist for Guided Assistance",
+            panelId: "reception",
+          };
+        } else if (nearestSeat) {
+          this.activeHint = {
+            id: `seat-${nearestSeat.id}`,
+            title: nearestSeat.title,
+            actionText: `Press E to Sit (${nearestSeat.seatType === "sofa" ? "Sofa" : "Chair"})`,
+            seatId: nearestSeat.id,
+          };
+        } else if (vp.z >= -0.15) {
           // Visitor is continuously inside the live 7-Zone Main Portfolio Office
           const zoneHit = this.getFloor5OfficeZoneHint(vp);
           if (zoneHit) {
@@ -868,7 +916,7 @@ export class HQEngine {
       );
     }
     if ((this.elevatorController?.currentFloor || 1) === 5) {
-      return vp.z < -4.55 && Math.abs(vp.x) < 3.4;
+      return vp.z < -4.65 && Math.abs(vp.x) < 2.25;
     }
     return vp.z < -4.2 && Math.abs(vp.x) < 6.4;
   }
@@ -1386,6 +1434,21 @@ export class HQEngine {
 
     if (!isFloor1) {
       if (curFloor === 5) {
+        if (this.movementController?.isSeatedOrSitting()) {
+          this.movementController.standUp();
+          return;
+        }
+        if (this.activeHint?.seatId) {
+          const seat = getSeatById(HQ_FLOOR5_ALL_SEATS, this.activeHint.seatId);
+          if (seat) {
+            this.movementController?.startSit(seat);
+            return;
+          }
+        }
+        if (this.activeHint?.panelId) {
+          this.setFloor5OfficePanel(this.activeHint.panelId);
+          return;
+        }
         if (this.floor5ProjectSlug) {
           this.setFloor5Project(null);
           return;

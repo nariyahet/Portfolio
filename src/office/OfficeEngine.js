@@ -13,6 +13,11 @@ import { KeyboardController } from "./controllers/KeyboardController";
 import { InteractionManager } from "./controllers/InteractionManager";
 import { AnimationController } from "./controllers/AnimationController";
 import { OfficeCollisionSystem } from "./controllers/OfficeCollisionSystem";
+import {
+  OFFICE_LOCAL_SEATS,
+  findNearestInteractableSeat,
+  getSeatById,
+} from "../shared/furniture/seatingSystem";
 
 export class OfficeEngine {
   constructor(container, callbacks = {}) {
@@ -266,6 +271,22 @@ export class OfficeEngine {
   }
 
   handleSceneInteraction(payload) {
+    if (payload.interactionType === "stand") {
+      this.animationController?.standUpVisitor();
+      return;
+    }
+
+    if (payload.interactionType === "seat" && payload.seatId) {
+      const seat = getSeatById(OFFICE_LOCAL_SEATS, payload.seatId);
+      if (seat) {
+        if (this.cameraRig?.mode !== "free") {
+          this.cameraRig?.setMode("free");
+        }
+        this.animationController?.startVisitorSeat(seat);
+      }
+      return;
+    }
+
     if (payload.interactionType === "zone") {
       this.goToZone(payload.zoneIndex);
       return;
@@ -301,6 +322,30 @@ export class OfficeEngine {
   }
 
   computeProximityHint(vPos) {
+    if (this.animationController?.isVisitorSeatedOrSitting()) {
+      const activeSeat = this.animationController.getActiveVisitorSeat();
+      return {
+        id: "office-visitor-seated",
+        title: `Seated · ${activeSeat?.title || "Lounge"}`,
+        actionText: "Press E or Move (WASD / Arrows) to Stand Up",
+        payload: { interactionType: "stand" },
+      };
+    }
+
+    const nearbySeat = findNearestInteractableSeat(
+      OFFICE_LOCAL_SEATS,
+      vPos,
+      this.collisionSystem,
+    );
+    if (nearbySeat) {
+      return {
+        id: `seat-${nearbySeat.id}`,
+        title: nearbySeat.title,
+        actionText: `Press E to Sit (${nearbySeat.seatType === "sofa" ? "Sofa" : "Chair"})`,
+        payload: { interactionType: "seat", seatId: nearbySeat.id },
+      };
+    }
+
     const recPos = this.characters.receptionist.root.position;
     const isReceptionistGuiding =
       this.animationController?.receptionState === "guiding" ||

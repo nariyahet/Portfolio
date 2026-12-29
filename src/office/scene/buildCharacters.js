@@ -50,7 +50,7 @@ export function buildCharacters(scene, ctx, quality) {
   const receptionist = buildCharacter({
     x: 0.35,
     y: 0.16,
-    z: 4.24,
+    z: 4.25,
     rotY: 0,
     gender: "male",
     heightScale: 1.0,
@@ -69,7 +69,7 @@ export function buildCharacters(scene, ctx, quality) {
     pantsMat: factory.makeMat(0x222730, { roughness: 0.7, cloth: true }),
     beltTone: "cognac",
     seated: true,
-    seatedY: 0.56,
+    seatedY: 0.595,
     idlePhase: 2.1,
     interactionType: "reception",
     role: "receptionist",
@@ -79,11 +79,11 @@ export function buildCharacters(scene, ctx, quality) {
   // 4. DIVERSE OFFICE EMPLOYEES & VISITORS (No identical duplicates)
   // ========================
   const employees = [
-    // [0] Male Workstation Engineer at Desk 1 ([-9.8, 3.0]) — rolled-sleeve Chambray blue shirt + textured curls
+    // [0] Male Workstation Engineer at Desk 1 ([-9.8, 2.98]) — rolled-sleeve Chambray blue shirt + textured curls
     buildCharacter({
       x: -9.8,
       y: 0.16,
-      z: 3.0,
+      z: 2.98,
       rotY: Math.PI,
       gender: "male",
       heightScale: 0.99,
@@ -95,15 +95,15 @@ export function buildCharacters(scene, ctx, quality) {
       shirtMat: factory.makeMat(0x6c90ad, { roughness: 0.68, cloth: true }),
       pantsMat: factory.makeMat(0x2c3645, { roughness: 0.72, cloth: true }),
       seated: true,
-      seatedY: 0.575,
+      seatedY: 0.585,
       idlePhase: 0.8,
       role: "typing",
     }),
-    // [1] Female UI/UX Engineer at Desk 4 ([-6.2, -1.7]) — sleek high ponytail + glasses + ivory blouse
+    // [1] Female UI/UX Engineer at Desk 4 ([-6.2, -1.72]) — sleek high ponytail + glasses + ivory blouse
     buildCharacter({
       x: -6.2,
       y: 0.16,
-      z: -1.7,
+      z: -1.72,
       rotY: Math.PI,
       gender: "female",
       heightScale: 0.95,
@@ -118,15 +118,15 @@ export function buildCharacters(scene, ctx, quality) {
       shirtMat: factory.makeMat(0xeef1f4, { roughness: 0.65, cloth: true }),
       pantsMat: factory.makeMat(0x404854, { roughness: 0.72, cloth: true }),
       seated: true,
-      seatedY: 0.575,
+      seatedY: 0.585,
       idlePhase: 2.6,
       role: "typing",
     }),
-    // [2] Male Associate in Rear Lounge Sofa ([8.6, -8.52]) — deep skin tone, cropped fade, knit shirt
+    // [2] Male Associate in Rear Lounge Sofa ([9.0, -8.38]) — deep skin tone, cropped fade, knit shirt
     buildCharacter({
-      x: 8.6,
+      x: 9.0,
       y: 0.16,
-      z: -8.52,
+      z: -8.38,
       rotY: 0,
       gender: "male",
       heightScale: 1.01,
@@ -140,15 +140,15 @@ export function buildCharacters(scene, ctx, quality) {
       shirtMat: factory.makeMat(0x7d8792, { roughness: 0.66, cloth: true }),
       pantsMat: factory.makeMat(0x272c34, { roughness: 0.72, cloth: true }),
       seated: true,
-      seatedY: 0.55,
+      seatedY: 0.605,
       idlePhase: 3.8,
       role: "lounge",
     }),
-    // [3] Male Senior Backend Engineer at Desk 5 ([-9.8, -5.7]) — blazer, gold frames, side-part auburn hair
+    // [3] Male Senior Backend Engineer at Desk 5 ([-9.8, -5.72]) — blazer, gold frames, side-part auburn hair
     buildCharacter({
       x: -9.8,
       y: 0.16,
-      z: -5.7,
+      z: -5.72,
       rotY: Math.PI,
       gender: "male",
       heightScale: 1.0,
@@ -162,7 +162,7 @@ export function buildCharacters(scene, ctx, quality) {
       shirtMat: factory.makeMat(0x3b424c, { roughness: 0.6, cloth: true }),
       pantsMat: factory.makeMat(0x5c6672, { roughness: 0.7, cloth: true }),
       seated: true,
-      seatedY: 0.575,
+      seatedY: 0.585,
       idlePhase: 4.4,
       role: "typing",
     }),
@@ -188,11 +188,11 @@ export function buildCharacters(scene, ctx, quality) {
       role: "conversing",
       lookAtPos: new THREE.Vector3(-9.8, 0.16, -5.7),
     }),
-    // [5] Female Guest seated in Front Lobby Waiting Sofa ([7.7, 8.15]) — warm sandstone blazer + auburn shoulder waves
+    // [5] Female Guest seated in Front Lobby Waiting Sofa ([7.65, 7.98]) — warm sandstone blazer + auburn shoulder waves
     buildCharacter({
-      x: 7.7,
+      x: 7.65,
       y: 0.16,
-      z: 8.15,
+      z: 7.98,
       rotY: Math.PI,
       gender: "female",
       heightScale: 0.97,
@@ -207,7 +207,7 @@ export function buildCharacters(scene, ctx, quality) {
       pantsMat: factory.makeMat(0x2c3645, { roughness: 0.72, cloth: true }),
       beltTone: "cognac",
       seated: true,
-      seatedY: 0.535,
+      seatedY: 0.605,
       idlePhase: 3.1,
       role: "lounge",
     }),
@@ -252,11 +252,11 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 0.5,
       role: "patrol",
     }),
-    // [8] DISTINGUISHED MALE CEO inside Private Luxury Executive Cabin ([-1.6, -14.46]) — Reference Image 1 Style
+    // [8] DISTINGUISHED MALE CEO inside Private Luxury Executive Cabin ([-1.6, -14.42]) — Reference Image 1 Style
     buildCharacter({
       x: -1.6,
       y: 0.16,
-      z: -14.46,
+      z: -14.42,
       rotY: 0,
       gender: "male",
       heightScale: 1.04,
@@ -273,7 +273,7 @@ export function buildCharacters(scene, ctx, quality) {
       pantsMat: factory.makeMat(0x2a2f38, { roughness: 0.68, cloth: true }),
       beltTone: "cognac",
       seated: true,
-      seatedY: 0.54,
+      seatedY: 0.615,
       idlePhase: 1.5,
       interactionType: "panel",
       role: "executive",

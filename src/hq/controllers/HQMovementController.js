@@ -52,6 +52,17 @@ export class HQMovementController {
     this.inputLocked = false;
     this.speed = 0;
 
+    this.sitState = {
+      phase: "NONE", // "NONE" | "WALK_TO_APPROACH" | "TURNING" | "SITTING" | "SEATED" | "STANDING"
+      seat: null,
+      waypoints: [],
+      blend: 0,
+      timer: 0,
+      startX: 0,
+      startZ: 0,
+      baseFloorY: 0.1,
+    };
+
     this.forwardVec = new THREE.Vector3();
     this.rightVec = new THREE.Vector3();
     this.moveVec = new THREE.Vector3();
@@ -123,20 +134,98 @@ export class HQMovementController {
     this.autoWalkQueue = [];
   }
 
+  isSeatedOrSitting() {
+    const p = this.sitState.phase;
+    return p === "TURNING" || p === "SITTING" || p === "SEATED";
+  }
+
+  getActiveSeat() {
+    return this.sitState.seat;
+  }
+
+  cancelSitIfNeeded() {
+    const s = this.sitState;
+    if (s.phase === "NONE") return;
+    if (s.seat && s.phase !== "WALK_TO_APPROACH") {
+      this.visitor.root.position.set(
+        s.seat.approachPos.x,
+        s.baseFloorY,
+        s.seat.approachPos.z,
+      );
+    }
+    s.phase = "NONE";
+    s.seat = null;
+    s.waypoints = [];
+    s.blend = 0;
+  }
+
+  startSit(seat) {
+    if (!seat || this.inputLocked) return false;
+    this.clearAutoWalk();
+    this.sitState.seat = seat;
+    this.sitState.timer = 0;
+    this.sitState.baseFloorY = this.visitor.root.position.y;
+    const pos = this.visitor.root.position;
+    const waypoints = [];
+
+    // Route smoothly around Floor 05 Coffee Table when approaching Sofa from West/side
+    if (seat.id === "f5-lobby-sofa" && pos.x < 3.68) {
+      const sideZ = pos.z >= -3.28 ? -2.18 : -4.38;
+      waypoints.push({ x: 3.98, z: sideZ });
+    }
+    waypoints.push({ x: seat.approachPos.x, z: seat.approachPos.z });
+    this.sitState.waypoints = waypoints;
+
+    const dist = Math.hypot(pos.x - seat.approachPos.x, pos.z - seat.approachPos.z);
+    if (dist <= 0.28) {
+      this.sitState.waypoints = [];
+      this.sitState.phase = "TURNING";
+    } else {
+      this.sitState.phase = "WALK_TO_APPROACH";
+    }
+    return true;
+  }
+
+  standUp() {
+    const s = this.sitState;
+    if (s.phase === "NONE" || s.phase === "STANDING") return false;
+    if (s.phase === "WALK_TO_APPROACH") {
+      s.phase = "NONE";
+      s.seat = null;
+      this.clearAutoWalk();
+      return true;
+    }
+    s.startX = this.visitor.root.position.x;
+    s.startZ = this.visitor.root.position.z;
+    s.timer = 0;
+    s.phase = "STANDING";
+    return true;
+  }
+
   setVirtualInput(forward, right) {
     if (this.inputLocked) return;
+    if (forward !== 0 || right !== 0) {
+      if (this.isSeatedOrSitting()) {
+        this.standUp();
+      } else if (this.sitState.phase === "WALK_TO_APPROACH") {
+        this.sitState.phase = "NONE";
+        this.sitState.seat = null;
+      }
+    }
     this.clearAutoWalk();
     this.virtualMove.forward = forward;
     this.virtualMove.right = right;
   }
 
   walkToPoint(x, z) {
+    this.cancelSitIfNeeded();
     this.autoWalkQueue = [];
     this.autoWalkTarget = { x, z };
   }
 
   walkPath(points) {
     if (!Array.isArray(points) || points.length === 0) return;
+    this.cancelSitIfNeeded();
     this.autoWalkQueue = points.slice(1);
     this.autoWalkTarget = { ...points[0] };
   }
@@ -163,7 +252,119 @@ export class HQMovementController {
     this.lastMoveIntent.right = inputR;
     this.lastMoveIntent.isAutoWalking = false;
 
-    if (inputF !== 0 || inputR !== 0) {
+    // Stand up smoothly before allowing WASD / virtual locomotion when seated
+    if ((inputF !== 0 || inputR !== 0) && this.isSeatedOrSitting()) {
+      this.standUp();
+    }
+
+    const s = this.sitState;
+    if (s.phase === "WALK_TO_APPROACH" && s.seat) {
+      this.lastMoveIntent.isAutoWalking = true;
+      s.timer += dt;
+      const wp = s.waypoints?.[0] || s.seat.approachPos;
+      const dx = wp.x - pos.x;
+      const dz = wp.z - pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.22) {
+        if (s.waypoints.length > 1) {
+          s.waypoints.shift();
+          moved = true;
+        } else {
+          this.clearAutoWalk();
+          s.waypoints = [];
+          this.speed = 0;
+          s.phase = "TURNING";
+          s.timer = 0;
+        }
+      } else {
+        const walkSpeed = reducedMotion ? 4.4 : 4.8;
+        const step = Math.min(dist, walkSpeed * dt);
+        const resolved = this.collisionSystem.resolve(
+          pos.x + (dx / dist) * step,
+          pos.z + (dz / dist) * step,
+        );
+        const adx = resolved.x - pos.x;
+        const adz = resolved.z - pos.z;
+        pos.x = resolved.x;
+        pos.z = resolved.z;
+        const actualDist = Math.hypot(adx, adz);
+        this.speed = actualDist / Math.max(dt, 0.001);
+
+        // Fail-safe: if blocked against furniture corner or >1.25s elapsed while beside seat, sit smoothly from current approach point
+        if ((actualDist < 0.002 && step > 0.01 && s.timer > 0.2) || s.timer > 1.25) {
+          s.waypoints = [];
+          this.speed = 0;
+          s.phase = "TURNING";
+          s.timer = 0;
+        } else {
+          const desiredYaw = actualDist > 0.0005 ? Math.atan2(adx, adz) : Math.atan2(dx, dz);
+          this.visitor.root.rotation.y = lerpAngle(this.visitor.root.rotation.y, desiredYaw, turnAlpha);
+          moved = true;
+        }
+      }
+    } else if (s.phase === "TURNING" && s.seat) {
+      this.speed = 0;
+      this.visitor.root.rotation.y = lerpAngle(
+        this.visitor.root.rotation.y,
+        s.seat.facingRotY,
+        Math.min(1, dt * 11),
+      );
+      s.timer += dt;
+      let diff = s.seat.facingRotY - this.visitor.root.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) < 0.14 || s.timer > 0.35) {
+        s.startX = pos.x;
+        s.startZ = pos.z;
+        s.timer = 0;
+        s.phase = "SITTING";
+      }
+    } else if (s.phase === "SITTING" && s.seat) {
+      this.speed = 0;
+      s.timer += dt;
+      const alpha = reducedMotion ? 1 : Math.max(0, Math.min(1, s.timer / 0.44));
+      const ease = alpha * alpha * (3 - 2 * alpha);
+      pos.x = s.startX + (s.seat.seatPos.x - s.startX) * ease;
+      pos.z = s.startZ + (s.seat.seatPos.z - s.startZ) * ease;
+      pos.y = s.seat.seatPos.y ?? s.baseFloorY;
+      this.visitor.root.rotation.y = lerpAngle(
+        this.visitor.root.rotation.y,
+        s.seat.facingRotY,
+        Math.min(1, dt * 12),
+      );
+      s.blend = ease;
+      if (alpha >= 1) {
+        s.blend = 1;
+        s.phase = "SEATED";
+      }
+    } else if (s.phase === "SEATED" && s.seat) {
+      this.speed = 0;
+      s.blend = 1;
+      pos.set(s.seat.seatPos.x, s.seat.seatPos.y ?? s.baseFloorY, s.seat.seatPos.z);
+      this.visitor.root.rotation.y = lerpAngle(
+        this.visitor.root.rotation.y,
+        s.seat.facingRotY,
+        Math.min(1, dt * 10),
+      );
+    } else if (s.phase === "STANDING" && s.seat) {
+      this.speed = 0;
+      s.timer += dt;
+      const alpha = reducedMotion ? 1 : Math.max(0, Math.min(1, s.timer / 0.38));
+      const ease = alpha * alpha * (3 - 2 * alpha);
+      pos.x = s.startX + (s.seat.approachPos.x - s.startX) * ease;
+      pos.z = s.startZ + (s.seat.approachPos.z - s.startZ) * ease;
+      pos.y = s.baseFloorY;
+      s.blend = 1 - ease;
+      if (alpha >= 1) {
+        s.blend = 0;
+        s.phase = "NONE";
+        s.seat = null;
+      }
+    } else if (inputF !== 0 || inputR !== 0) {
+      if (s.phase === "WALK_TO_APPROACH") {
+        s.phase = "NONE";
+        s.seat = null;
+      }
       this.cameraController.getHorizontalAxes(this.forwardVec, this.rightVec);
       this.moveVec
         .set(0, 0, 0)
@@ -240,7 +441,11 @@ export class HQMovementController {
       this.speed = 0;
     }
 
-    this.visitor.updatePose(this.speed, elapsed, dt, reducedMotion);
+    const sitPoseArg =
+      this.sitState.blend > 0.001 || this.sitState.phase === "SITTING" || this.sitState.phase === "SEATED"
+        ? { sitBlend: this.sitState.blend, seatedY: this.sitState.seat?.seatedY ?? 0.59 }
+        : null;
+    this.visitor.updatePose(this.speed, elapsed, dt, reducedMotion, sitPoseArg);
     return moved;
   }
 

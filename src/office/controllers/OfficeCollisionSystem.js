@@ -146,29 +146,9 @@ export class OfficeCollisionSystem {
     );
     this._add(createBox("ceo-lounge", 2.25, 6.05, 0.16, 1.15, -14.65, -11.95, { blocksCamera: false }));
 
-    // 8. Stationary NPCs & large floor planters (walk-only small circular approximations)
+    // 8. Stationary NPCs (walk-only small circular approximations — Floor 05 has zero planters)
     this._add(createBox("npc-waiting-lobby", -3.15, -2.55, 0.16, 1.85, 7.35, 7.95, { blocksCamera: false }));
     this._add(createBox("npc-collab-west", -8.25, -7.65, 0.16, 1.85, -5.85, -5.25, { blocksCamera: false }));
-
-    const plants = [
-      [-3.1, 8.6],
-      [3.1, 8.6],
-      [-2.7, 5.2],
-      [2.9, 3.8],
-      [-12.6, 4.5],
-      [-12.6, -8.5],
-      [12.6, 4.5],
-      [12.6, -8.5],
-      [-6.2, -14.8],
-      [6.2, -14.8],
-    ];
-    plants.forEach(([px, pz], idx) => {
-      this._add(
-        createBox(`plant-${idx}`, px - 0.34, px + 0.34, 0.16, 1.5, pz - 0.34, pz + 0.34, {
-          blocksCamera: false,
-        }),
-      );
-    });
   }
 
   setGateOpen(isOpen) {

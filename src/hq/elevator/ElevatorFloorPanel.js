@@ -4,6 +4,10 @@ import {
   createLuxuryFurnitureFactory,
   createRoundedSlabGeometry,
 } from "../../shared/furniture/createLuxuryFurniture";
+import {
+  animateAmbientHuman,
+  createHumanRigFactory,
+} from "../../shared/characters/createRealisticHuman";
 
 /**
  * Abstract contemporary executive gallery artwork texture in Floor 05's strict
@@ -323,13 +327,6 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     }),
   );
   const f5FloorMat = f5Furniture.makeMarbleMat(0x525862, 0x393e47, 0.56);
-  const f5PlantPotMat = f5Furniture.makeMetalMat(0x17191d, 0.48, 0.38);
-  const f5FoliageMat = track(
-    new THREE.MeshStandardMaterial({ color: 0x2b4e3c, roughness: 0.8, metalness: 0.02, flatShading: true }),
-  );
-  const f5FoliageDarkMat = track(
-    new THREE.MeshStandardMaterial({ color: 0x1e392c, roughness: 0.82, metalness: 0.02, flatShading: true }),
-  );
 
   const addLandingBox = (w, h, d, x, y, z, mat, cast = false) => {
     const mesh = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), mat);
@@ -512,15 +509,15 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   const floor5RightDoor = buildOfficePortalDoor(0.59);
 
   // ========================
-  // WEST WALL (-X): FRAMED ABSTRACT EXECUTIVE ARTWORK (Replaced Old Wall Board)
+  // EAST WALL (+X): SINGLE RELOCATED FRAMED EXECUTIVE ARTWORK ABOVE SOFA
   // ========================
   const artGroup = new THREE.Group();
-  artGroup.position.set(-6.13, 2.02, -3.35);
-  artGroup.rotation.y = Math.PI / 2;
+  artGroup.position.set(6.13, 2.22, -3.28);
+  artGroup.rotation.y = -Math.PI / 2;
   landingGroup.add(artGroup);
 
   const outerFrame = new THREE.Mesh(
-    track(createRoundedSlabGeometry(2.74, 1.64, 0.08, 0.04, 0.012, 3, 1)),
+    track(createRoundedSlabGeometry(2.58, 1.54, 0.08, 0.04, 0.012, 3, 1)),
     f5BlackMat,
   );
   outerFrame.rotation.x = Math.PI / 2;
@@ -528,7 +525,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   artGroup.add(outerFrame);
 
   const innerBezel = new THREE.Mesh(
-    track(new THREE.BoxGeometry(2.58, 1.48, 0.05)),
+    track(new THREE.BoxGeometry(2.42, 1.38, 0.05)),
     f5SilverMat,
   );
   innerBezel.position.z = 0.022;
@@ -544,7 +541,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
       }),
     );
     const artCanvasMesh = new THREE.Mesh(
-      track(new THREE.PlaneGeometry(2.48, 1.38)),
+      track(new THREE.PlaneGeometry(2.32, 1.28)),
       artCanvasMat,
     );
     artCanvasMesh.position.z = 0.052;
@@ -556,40 +553,231 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     track(new THREE.BoxGeometry(0.1, 0.06, 0.24)),
     f5BlackMat,
   );
-  picBarStem.position.set(0, 0.94, 0.12);
+  picBarStem.position.set(0, 0.89, 0.12);
   const picBarTube = new THREE.Mesh(
-    track(new THREE.BoxGeometry(1.18, 0.045, 0.08)),
+    track(new THREE.BoxGeometry(1.14, 0.045, 0.08)),
     f5GraphiteMat,
   );
-  picBarTube.position.set(0, 0.94, 0.24);
+  picBarTube.position.set(0, 0.89, 0.24);
   const picBarGlow = new THREE.Mesh(
-    track(new THREE.BoxGeometry(1.06, 0.015, 0.04)),
+    track(new THREE.BoxGeometry(1.02, 0.015, 0.04)),
     mats.ceilingLight,
   );
-  picBarGlow.position.set(0, 0.915, 0.24);
+  picBarGlow.position.set(0, 0.865, 0.24);
   artGroup.add(picBarStem, picBarTube, picBarGlow);
+
+  // ========================
+  // WEST WING (-X): ARCHITECTURAL FLOOR 05 LUXURY RECEPTION COUNTER & CONCIERGE
+  // ========================
+  const recBackdropSignTex = ctx.createSignTexture(
+    "HETNARIYA.DEV",
+    "FLOOR 05 · MAIN PORTFOLIO RECEPTION",
+    "#17191d",
+    "#aeb5be",
+    "#555d68",
+  );
+  if (recBackdropSignTex) {
+    track(recBackdropSignTex);
+    const recBackdropPlane = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(2.45, 0.58)),
+      track(new THREE.MeshBasicMaterial({ map: recBackdropSignTex })),
+    );
+    recBackdropPlane.position.set(-6.12, 2.38, -3.35);
+    recBackdropPlane.rotation.y = Math.PI / 2;
+    recBackdropPlane.userData = { interactionType: "reception" };
+    landingGroup.add(recBackdropPlane);
+    floor5PortalMeshes.push(recBackdropPlane);
+  }
+
+  // Architectural Matte Charcoal & Slate Floor 05 Reception Counter (rotY = +PI/2 facing +X walkway)
+  const f5RecGroup = new THREE.Group();
+  f5RecGroup.position.set(-4.02, 0.1, -3.35);
+  f5RecGroup.rotation.y = Math.PI / 2;
+  landingGroup.add(f5RecGroup);
+
+  const recW = 3.16;
+  const recD = 0.92;
+  const recBodyGeo = track(
+    createRoundedSlabGeometry(recW, recD, 0.78, 0.42, 0.025, 8, 2),
+  );
+  const recBaseGeo = track(
+    createRoundedSlabGeometry(recW - 0.12, recD - 0.1, 0.08, 0.38, 0.015, 6, 1),
+  );
+  const recTopGeo = track(
+    createRoundedSlabGeometry(recW + 0.08, recD + 0.08, 0.07, 0.45, 0.022, 8, 2),
+  );
+  const recTrimGeo = track(
+    createRoundedSlabGeometry(recW + 0.02, recD + 0.02, 0.028, 0.43, 0.01, 6, 1),
+  );
+
+  const recBaseMesh = new THREE.Mesh(recBaseGeo, f5BlackMat);
+  recBaseMesh.position.y = 0.04;
+  const recBodyMesh = new THREE.Mesh(recBodyGeo, f5CharcoalMat);
+  recBodyMesh.position.y = 0.44;
+  recBodyMesh.castShadow = Boolean(quality.shadows);
+  recBodyMesh.receiveShadow = Boolean(quality.shadows);
+  const recTrimMesh = new THREE.Mesh(recTrimGeo, f5SilverMat);
+  recTrimMesh.position.y = 0.84;
+  const recTopMesh = new THREE.Mesh(recTopGeo, f5BlackMarbleMat);
+  recTopMesh.position.y = 0.89;
+  recTopMesh.castShadow = Boolean(quality.shadows);
+  recTopMesh.receiveShadow = Boolean(quality.shadows);
+  f5RecGroup.add(recBaseMesh, recBodyMesh, recTrimMesh, recTopMesh);
+
+  // Architectural Rounded Arch Niche Reliefs on Reception Front Facade (Floor 01 Inspiration in Graphite)
+  const f5NicheMat = track(
+    new THREE.MeshStandardMaterial({ color: 0x1d2026, roughness: 0.62, metalness: 0.18 }),
+  );
+  const f5ArchBackingGeo = track(new THREE.BoxGeometry(0.46, 0.42, 0.04));
+  const f5ArchCrownGeo = track(
+    new THREE.CylinderGeometry(0.23, 0.23, 0.04, 16, 1, false, 0, Math.PI),
+  );
+  const f5ArchTrimGeo = track(new THREE.TorusGeometry(0.24, 0.014, 6, 18, Math.PI));
+  [-0.96, -0.38].forEach((nx) => {
+    const nicheBack = new THREE.Mesh(f5ArchBackingGeo, f5NicheMat);
+    nicheBack.position.set(nx, 0.29, recD * 0.5 - 0.01);
+    const nicheCrown = new THREE.Mesh(f5ArchCrownGeo, f5NicheMat);
+    nicheCrown.rotation.set(-Math.PI / 2, 0, 0);
+    nicheCrown.position.set(nx, 0.5, recD * 0.5 - 0.01);
+    const nicheTrim = new THREE.Mesh(f5ArchTrimGeo, f5SilverMat);
+    nicheTrim.position.set(nx, 0.5, recD * 0.5 + 0.012);
+    f5RecGroup.add(nicheBack, nicheCrown, nicheTrim);
+  });
+
+  // Front Desk HETNARIYA.DEV Engraving Plaque & Monitor Setup
+  const f5DeskSignTex = ctx.createSignTexture(
+    "RECEPTION",
+    "HETNARIYA.DEV · FLOOR 05",
+    "#17191d",
+    "#dfe5ec",
+    "#6b7280",
+  );
+  if (f5DeskSignTex) {
+    track(f5DeskSignTex);
+    const f5DeskPlaque = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(1.18, 0.34)),
+      track(new THREE.MeshBasicMaterial({ map: f5DeskSignTex })),
+    );
+    f5DeskPlaque.position.set(0.56, 0.46, recD * 0.5 + 0.014);
+    f5RecGroup.add(f5DeskPlaque);
+  }
+
+  // Slim Executive Monitor (offset slightly South/Left so Receptionist sightline stays 100% open) & Accessories
+  const recBlotter = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.86, 0.014, 0.42)),
+    f5BlackMat,
+  );
+  recBlotter.position.set(0.24, 0.935, -0.02);
+  const recMonBase = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.22, 0.016, 0.14)),
+    f5SilverMat,
+  );
+  recMonBase.position.set(-0.84, 0.937, 0.12);
+  const recMonStem = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.055, 0.16, 0.045)),
+    f5GraphiteMat,
+  );
+  recMonStem.position.set(-0.84, 1.015, 0.14);
+  const recMonPanel = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.68, 0.36, 0.028)),
+    f5BlackMat,
+  );
+  recMonPanel.position.set(-0.84, 1.17, 0.12);
+  recMonPanel.rotation.y = -0.34;
+  const recMonGlow = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.63, 0.31, 0.01)),
+    mats.screenGlow,
+  );
+  recMonGlow.position.set(-0.84, 1.17, 0.105);
+  recMonGlow.rotation.y = -0.34;
+  const recLaptop = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.36, 0.02, 0.25)),
+    f5SilverMat,
+  );
+  recLaptop.position.set(0.24, 0.945, -0.02);
+  f5RecGroup.add(recBlotter, recMonBase, recMonStem, recMonPanel, recMonGlow, recLaptop);
+
+  [recBodyMesh, recTopMesh, recMonPanel].forEach((m) => {
+    m.userData = { interactionType: "reception" };
+    floor5PortalMeshes.push(m);
+  });
+
+  // Suspended Matte Black Linear Pendant above Floor 05 Reception Counter
+  addLandingBox(0.2, 0.055, 2.35, -4.02, 3.38, -3.35, f5BlackMat);
+  addLandingBox(0.12, 0.024, 2.24, -4.02, 3.345, -3.35, mats.ceilingLight);
+  addLandingBox(0.025, 0.62, 0.025, -4.02, 3.7, -4.25, f5GraphiteMat);
+  addLandingBox(0.025, 0.62, 0.025, -4.02, 3.7, -2.45, f5GraphiteMat);
+
+  // Dark Ergonomic Executive Chair Behind Floor 05 Reception Counter
+  f5Furniture.buildExecutiveChair({
+    x: -4.98,
+    y: 0.1,
+    z: -3.35,
+    rotY: Math.PI / 2,
+    outerMat: f5BlackMat,
+    cushionMat: f5GraphiteUpholstery,
+    metalMat: f5SilverMat,
+    highBack: false,
+    parent: landingGroup,
+  });
+
+  // Articulated Floor 05 Concierge Receptionist (Unique appearance from Floor 01 & Office)
+  const f5HumanFactory = createHumanRigFactory(quality, track);
+  const f5Receptionist = f5HumanFactory.createHuman({
+    x: -4.95,
+    y: 0.1,
+    z: -3.35,
+    rotY: Math.PI / 2,
+    gender: "female",
+    heightScale: 0.97,
+    jawWidth: 0.93,
+    faceTone: 0xe3b99b,
+    lipColor: 0xb96c60,
+    hairColor: 0x241c18,
+    eyeColor: 0x3b312a,
+    hairStyle: "classicBun",
+    hasBlazer: true,
+    hasBadge: true,
+    shirtMat: f5HumanFactory.makeMat(0x282d35, { roughness: 0.58, cloth: true }),
+    pantsMat: f5HumanFactory.makeMat(0x1b1f25, { roughness: 0.72, cloth: true }),
+    beltTone: "dark",
+    seated: true,
+    seatedY: 0.615,
+    idlePhase: 1.4,
+    interactionType: "reception",
+    role: "receptionist",
+  });
+  landingGroup.add(f5Receptionist.root);
+  f5Receptionist.interactiveParts.forEach((m) => {
+    m.userData = { interactionType: "reception" };
+    floor5PortalMeshes.push(m);
+  });
 
   // ========================
   // EAST WING (+X): BLACK + GREY LUXURY EXECUTIVE LOUNGE FURNITURE
   // ========================
   // 1. Sculpted 3-Seater Charcoal Curved Sofa facing center walkway
-  f5Furniture.buildCurvedLoungeSofa({
+  const { primaryMesh: f5SofaMesh } = f5Furniture.buildCurvedLoungeSofa({
     x: 5.05,
     y: 0.1,
     z: -3.28,
     rotY: -Math.PI / 2,
     upholsteryMat: f5CharcoalUpholstery,
     baseMat: f5BlackMat,
-    pillowMats: [f5GraphiteUpholstery, f5SlatePillowMat, f5GraphiteUpholstery],
+    pillowMats: [f5CharcoalUpholstery, f5GraphiteUpholstery, f5CharcoalUpholstery],
     seatWidth: 2.38,
     seatDepth: 0.88,
     pillowCount: 3,
     parent: landingGroup,
   });
+  if (f5SofaMesh) {
+    f5SofaMesh.userData = { interactionType: "seat", seatId: "f5-lobby-sofa" };
+    floor5PortalMeshes.push(f5SofaMesh);
+  }
 
-  // 2. Matte Black Marble Luxury Coffee Table in front of the Sofa
+  // 2. Matte Black Marble Luxury Coffee Table positioned cleanly to preserve clear sitting walkway
   f5Furniture.buildLuxuryCoffeeTable({
-    x: 3.38,
+    x: 3.12,
     y: 0.1,
     z: -3.28,
     rotY: Math.PI / 2,
@@ -604,17 +792,21 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     parent: landingGroup,
   });
 
-  // 3. Dark Graphite Rounded Lounge Armchair angling cleanly into conversation zone (zero corner crowding)
-  f5Furniture.buildRoundedArmchair({
+  // 3. Dark Graphite Rounded Lounge Armchair angling cleanly toward Coffee Table & Sofa
+  const { primaryMesh: f5ArmchairMesh } = f5Furniture.buildRoundedArmchair({
     x: 3.38,
     y: 0.1,
     z: -4.82,
-    rotY: -0.42,
+    rotY: -2.78,
     upholsteryMat: f5GraphiteUpholstery,
     baseMat: f5BlackMat,
     pillowMat: f5SlatePillowMat,
     parent: landingGroup,
   });
+  if (f5ArmchairMesh) {
+    f5ArmchairMesh.userData = { interactionType: "seat", seatId: "f5-lobby-chair" };
+    floor5PortalMeshes.push(f5ArmchairMesh);
+  }
 
   // 4. Matte Black Round Side Table + Monochrome Ceramic Vessel
   f5Furniture.buildLuxuryCoffeeTable({
@@ -669,37 +861,24 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   floorLamp.add(lampBase, lampPole, lampCollar, lampShade, lampDiffuser);
   landingGroup.add(floorLamp);
 
-  // 6. Twin Indoor Architectural Plants in Matte Black & Brushed Slate Planters
-  const addFloor5Plant = (px, pz) => {
-    const pGroup = new THREE.Group();
-    pGroup.position.set(px, 0.1, pz);
-    const pot = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(0.28, 0.22, 0.5, 14)),
-      f5PlantPotMat,
-    );
-    pot.position.y = 0.25;
-    pot.castShadow = Boolean(quality.shadows);
-    const potRim = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(0.295, 0.295, 0.05, 14)),
-      f5GraphiteMat,
-    );
-    potRim.position.y = 0.5;
-    const crownLower = new THREE.Mesh(
-      track(new THREE.DodecahedronGeometry(0.4, 0)),
-      f5FoliageDarkMat,
-    );
-    crownLower.position.set(0, 0.82, 0);
-    crownLower.castShadow = Boolean(quality.shadows);
-    const crownUpper = new THREE.Mesh(
-      track(new THREE.DodecahedronGeometry(0.28, 0)),
-      f5FoliageMat,
-    );
-    crownUpper.position.set(0.05, 1.12, -0.04);
-    pGroup.add(pot, potRim, crownLower, crownUpper);
-    landingGroup.add(pGroup);
+  // Seated pose calibration for Floor 05 Lobby Concierge Receptionist (zero clipping/floating)
+  f5Receptionist.leftLegPivot.rotation.x = -1.48;
+  f5Receptionist.rightLegPivot.rotation.x = -1.48;
+  f5Receptionist.leftKneePivot.rotation.x = 1.46;
+  f5Receptionist.rightKneePivot.rotation.x = 1.46;
+  f5Receptionist.bodyPivot.position.y = f5Receptionist.seatedY;
+
+  const updateFloor5Landing = (elapsed, dt, visitorPos, reducedMotion) => {
+    animateAmbientHuman(f5Receptionist, elapsed, dt, visitorPos, reducedMotion, {
+      greetRadius: 4.5,
+    });
+    if (f5Receptionist.greetWeight < 0.12) {
+      f5Receptionist.leftArmPivot.rotation.x += (-0.42 - f5Receptionist.leftArmPivot.rotation.x) * Math.min(1, dt * 6);
+      f5Receptionist.leftForearmPivot.rotation.x += (-0.72 - f5Receptionist.leftForearmPivot.rotation.x) * Math.min(1, dt * 6);
+      f5Receptionist.rightArmPivot.rotation.x += (-0.42 - f5Receptionist.rightArmPivot.rotation.x) * Math.min(1, dt * 6);
+      f5Receptionist.rightForearmPivot.rotation.x += (-0.72 - f5Receptionist.rightForearmPivot.rotation.x) * Math.min(1, dt * 6);
+    }
   };
-  addFloor5Plant(5.48, -5.58);
-  addFloor5Plant(-5.38, -1.12);
 
   // ========================
   // 5. REGISTER ELEVATOR & CABIN COLLIDERS
@@ -729,12 +908,13 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     collisionSystem.addBox(-6.6, -1.28, -0.4, 0.35, "upper-rail-south-left", "upperLanding");
     collisionSystem.addBox(1.28, 6.6, -0.4, 0.35, "upper-rail-south-right", "upperLanding");
     collisionSystem.addFloor5DoorBox(-1.26, 1.26, -0.32, 0.08);
-    collisionSystem.addBox(4.36, 5.74, -4.56, -2.0, "upper-lounge-sofa", "upperLanding");
-    collisionSystem.addBox(2.76, 3.98, -4.08, -2.48, "upper-coffee-table", "upperLanding");
-    collisionSystem.addBox(2.8, 3.98, -5.42, -4.22, "upper-armchair", "upperLanding");
-    collisionSystem.addBox(4.72, 5.95, -5.98, -4.52, "upper-side-table-plant", "upperLanding");
+    collisionSystem.addBox(4.56, 5.54, -4.48, -2.08, "upper-lounge-sofa", "upperLanding");
+    collisionSystem.addBox(2.72, 3.52, -3.98, -2.58, "upper-coffee-table", "upperLanding");
+    collisionSystem.addBox(2.94, 3.82, -5.26, -4.38, "upper-armchair", "upperLanding");
+    collisionSystem.addBox(4.82, 5.58, -5.42, -4.66, "upper-side-table", "upperLanding");
     collisionSystem.addBox(5.05, 5.88, -2.05, -1.2, "upper-floor-lamp", "upperLanding");
-    collisionSystem.addBox(-5.86, -4.88, -1.62, -0.62, "upper-west-plant", "upperLanding");
+    collisionSystem.addBox(-4.56, -3.44, -5.06, -1.64, "upper-reception-desk", "upperLanding");
+    collisionSystem.addBox(-5.58, -4.48, -3.9, -2.8, "upper-reception-chair", "upperLanding");
 
     // 3D Camera Occluders for Upper Elevator Portal & Cabin
     collisionSystem.addCameraBox(-6.5, -1.22, 0, 4.05, portalZ - 0.38, portalZ + 0.18, "cam-elev-wall-l", "elevatorUpper");
@@ -767,6 +947,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     collisionSystem.addCameraBox(1.28, 6.6, 0, 3.95, -0.32, 0.05, "cam-fl5-south-r", "upperLanding");
     collisionSystem.addFloor5DoorCameraBox(-1.35, 1.35, 0, 2.85, -0.28, 0.05);
     collisionSystem.addCameraBox(-1.45, 1.45, 2.8, 4.1, -0.32, 0.05, "cam-fl5-door-header", "upperLanding");
+    collisionSystem.addCameraBox(-4.56, -3.44, 0, 1.25, -5.06, -1.64, "cam-f5-rec-desk", "upperLanding");
   }
 
   return {
@@ -783,6 +964,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     cabinBtnMeshes,
     updateFloorDisplay,
     updateLandingPlacard,
+    updateFloor5Landing,
     interactiveMeshes,
     floor5PortalMeshes,
   };

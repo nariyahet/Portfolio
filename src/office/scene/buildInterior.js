@@ -199,15 +199,12 @@ export function buildInteriorOffice(scene, ctx, quality) {
   receptionGroup.add(recSign);
   receptionMeshes.push(recSign);
 
-  // Reception computer display, keyboard, desktop plant & ergonomic chair behind curved desk
+  // Reception computer display, keyboard & ergonomic chair behind curved desk
   const recMonitor = addBox(0.95, 0.54, 0.06, -0.52, 1.66, 5.45, mats.monitorBody);
   recMonitor.userData = { interactionType: "reception" };
   addBox(0.86, 0.46, 0.02, -0.52, 1.66, 5.41, mats.screenGlow, false, false);
   addBox(0.14, 0.28, 0.1, -0.52, 1.42, 5.45, mats.titanium);
   addBox(0.5, 0.04, 0.18, -0.52, 1.35, 5.18, mats.graphite);
-  // Desktop mini accent planter on right wing of counter
-  addBox(0.24, 0.18, 0.24, 1.4, 1.42, 5.38, mats.graphite);
-  addBox(0.28, 0.18, 0.28, 1.4, 1.56, 5.38, mats.foliage);
   receptionMeshes.push(recMonitor);
 
   // Contoured ergonomic chair behind curved reception desk ([0.35, 0.16, 4.18])
@@ -800,63 +797,8 @@ export function buildInteriorOffice(scene, ctx, quality) {
   });
 
   // ========================
-  // 7. ARCHITECTURAL INDOOR PLANTS & LINEAR CEILING LIGHTS (InstancedMesh)
+  // 7. LINEAR CEILING LIGHTS (InstancedMesh — Clean Zero-Plant Architectural Zones)
   // ========================
-  const plantCoords = [
-    [-3.1, 8.6],
-    [3.1, 8.6],
-    [-2.7, 5.2],
-    [2.9, 3.8],
-    [-12.6, 4.5],
-    [-12.6, -8.5],
-    [12.6, 4.5],
-    [12.6, -8.5],
-    [-6.2, -14.8],
-    [6.2, -14.8],
-  ];
-  const potGeo = track(new THREE.CylinderGeometry(0.3, 0.24, 0.56, 12));
-  const rimGeo = track(new THREE.CylinderGeometry(0.32, 0.32, 0.07, 12));
-  const leafBallGeo = track(new THREE.DodecahedronGeometry(0.46, 0));
-  const upperLeafGeo = track(new THREE.DodecahedronGeometry(0.32, 0));
-
-  const pots = new THREE.InstancedMesh(potGeo, mats.plantPot, plantCoords.length);
-  const rims = new THREE.InstancedMesh(rimGeo, mats.titanium, plantCoords.length);
-  const leaves = new THREE.InstancedMesh(
-    leafBallGeo,
-    mats.foliageDark,
-    plantCoords.length,
-  );
-  const upperLeaves = new THREE.InstancedMesh(
-    upperLeafGeo,
-    mats.foliage,
-    plantCoords.length,
-  );
-
-  plantCoords.forEach(([px, pz], idx) => {
-    dummy.position.set(px, 0.44, pz);
-    dummy.rotation.set(0, idx * 0.6, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    pots.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(px, 0.72, pz);
-    dummy.updateMatrix();
-    rims.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(px, 1.0, pz);
-    dummy.updateMatrix();
-    leaves.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(px + 0.05, 1.32, pz - 0.04);
-    dummy.rotation.set(0.2, idx * 1.1, 0);
-    dummy.updateMatrix();
-    upperLeaves.setMatrixAt(idx, dummy.matrix);
-  });
-  [pots, rims, leaves, upperLeaves].forEach((m) => {
-    m.instanceMatrix.needsUpdate = true;
-    scene.add(m);
-  });
-
   // Suspended Modern Linear Ceiling LED Lights (Anchored smoothly to y = 3.96 ceiling coffers)
   const beamCoords = [
     [0, 3.68, 5.4],
