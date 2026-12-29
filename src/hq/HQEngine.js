@@ -508,9 +508,9 @@ export class HQEngine {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
 
-    // Place visitor safely inside Floor 5 Landing away from doorway & elevator triggers
-    this.visitor.root.position.set(0, 0.08, -3.5);
-    this.visitor.root.rotation.y = Math.PI;
+    // Place visitor safely inside Floor 5 Landing left-of-center so center glass entrance stays unobstructed
+    this.visitor.root.position.set(-1.05, 0.08, -2.95);
+    this.visitor.root.rotation.y = 0;
     if (this.elevator?.floor5LeftDoor && this.elevator?.floor5RightDoor) {
       this.elevator.floor5LeftDoor.position.x = -0.59;
       this.elevator.floor5RightDoor.position.x = 0.59;

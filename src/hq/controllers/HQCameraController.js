@@ -120,7 +120,24 @@ export class HQCameraController {
       };
     }
 
-    if (mode === "lobby" || mode === "upper_landing") {
+    if (mode === "upper_landing") {
+      const dist = portrait ? 5.25 : 4.55;
+      const height = portrait ? 2.12 : 1.96;
+      const lookAtHeight = 1.62;
+      const dy = height - lookAtHeight;
+      const radius = Math.hypot(dist, dy);
+      return {
+        radius,
+        phi: Math.acos(clamp(dy / radius, -0.95, 0.95)),
+        lookAtHeight,
+        minDist: 2.1,
+        maxDist: 7.5,
+        minPhi: 0.48,
+        maxPhi: Math.PI / 2 - 0.04,
+      };
+    }
+
+    if (mode === "lobby") {
       const lcfg = HQ_CONFIG.lobbyFollowOffset;
       const dist = portrait ? lcfg.distance + 0.55 : lcfg.distance;
       const dy = (portrait ? lcfg.height + 0.2 : lcfg.height) - lcfg.lookAtHeight;
@@ -244,8 +261,9 @@ export class HQCameraController {
 
       const wasFollowing = isFollowMode(prevMode);
       if (!wasFollowing || !preserveAngle) {
-        // Align camera directly behind the visitor's facing direction
-        this.followTheta = this.visitorRoot.rotation.y + Math.PI;
+        // Align camera directly behind the visitor's facing direction (slight shoulder offset on Floor 5 so doorway stays clear)
+        this.followTheta =
+          this.visitorRoot.rotation.y + Math.PI - (mode === "upper_landing" ? 0.16 : 0);
         this.followPhi = profile.phi;
         this.unobstructedRadius = profile.radius;
         this.userZoomedFollow = false;
@@ -462,7 +480,10 @@ export class HQCameraController {
       const isAuto = Boolean(moveIntent?.isAutoWalking);
       const movingForward = (moveIntent?.forward ?? 0) > 0.1;
       if (isAuto || movingForward) {
-        const behindTheta = this.visitorRoot.rotation.y + Math.PI;
+        const behindTheta =
+          this.visitorRoot.rotation.y +
+          Math.PI -
+          (this.viewMode === "upper_landing" ? 0.14 : 0);
         const alignRate = isAuto ? 2.6 : 1.45;
         const alignAlpha = reducedMotion ? 1 : 1 - Math.exp(-alignRate * dt);
         this.followTheta = lerpAngle(this.followTheta, behindTheta, alignAlpha);

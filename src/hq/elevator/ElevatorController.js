@@ -248,10 +248,17 @@ export class ElevatorController {
       if (this.doors.openAmount > 0.78 || this.doors.isFullyOpen()) {
         const pose = getElevatorPose(this.currentFloor);
         this.fsm.transition(ELEVATOR_STATES.EXITING);
-        this.movementController.walkToPoint(
-          pose.outsideBoardPos.x,
-          pose.outsideBoardPos.z,
-        );
+        if (this.currentFloor === 5) {
+          this.movementController.walkPath([
+            { x: pose.outsideBoardPos.x, z: pose.outsideBoardPos.z },
+            { x: -1.05, z: -2.95 },
+          ]);
+        } else {
+          this.movementController.walkToPoint(
+            pose.outsideBoardPos.x,
+            pose.outsideBoardPos.z,
+          );
+        }
       } else {
         this.fsm.transition(ELEVATOR_STATES.OPENING, "exit");
       }
@@ -326,7 +333,6 @@ export class ElevatorController {
     }
 
     if (floorNumber === 5) {
-      this.isMountingFloor = false;
       if (this.lobbyGroup) {
         this.lobbyGroup.visible = false;
       }
@@ -335,7 +341,31 @@ export class ElevatorController {
       }
       this.assembly.landingGroup.visible = true;
       this.assembly.updateLandingPlacard(5);
-      this.onFloorMounted?.(5, null);
+      this.isMountingFloor = true;
+
+      loadAndBuildFloor(
+        5,
+        this.scene,
+        this.matCtx,
+        this.quality,
+        this.collisionSystem,
+      )
+        .then((instance) => {
+          if (this.disposed || reqId !== this.mountRequestId) {
+            instance?.dispose?.();
+            return;
+          }
+          this.activeFloorInstance = instance;
+          this.isMountingFloor = false;
+          this.onFloorMounted?.(5, instance);
+        })
+        .catch(() => {
+          if (this.disposed || reqId !== this.mountRequestId) {
+            return;
+          }
+          this.isMountingFloor = false;
+          this.onFloorMounted?.(5, null);
+        });
       return;
     }
 
@@ -422,10 +452,17 @@ export class ElevatorController {
           } else {
             this.visitor.root.rotation.y = pose.facingRotY;
             this.fsm.transition(ELEVATOR_STATES.EXITING);
-            this.movementController.walkToPoint(
-              pose.outsideBoardPos.x,
-              pose.outsideBoardPos.z,
-            );
+            if (this.currentFloor === 5) {
+              this.movementController.walkPath([
+                { x: pose.outsideBoardPos.x, z: pose.outsideBoardPos.z },
+                { x: -1.05, z: -2.95 },
+              ]);
+            } else {
+              this.movementController.walkToPoint(
+                pose.outsideBoardPos.x,
+                pose.outsideBoardPos.z,
+              );
+            }
             this.cameraController.setViewMode(this.getFloorViewMode(this.currentFloor), {
               preserveAngle: false,
             });
