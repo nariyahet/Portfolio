@@ -132,6 +132,8 @@ export class HQMovementController {
   clearAutoWalk() {
     this.autoWalkTarget = null;
     this.autoWalkQueue = [];
+    this.arrivalFaceTarget = null;
+    this.arrivalAlignTimer = 0;
   }
 
   isSeatedOrSitting() {
@@ -217,17 +219,21 @@ export class HQMovementController {
     this.virtualMove.right = right;
   }
 
-  walkToPoint(x, z) {
+  walkToPoint(x, z, opts = {}) {
     this.cancelSitIfNeeded();
     this.autoWalkQueue = [];
     this.autoWalkTarget = { x, z };
+    this.arrivalFaceTarget = opts?.faceTarget || null;
+    this.arrivalAlignTimer = 0;
   }
 
-  walkPath(points) {
+  walkPath(points, opts = {}) {
     if (!Array.isArray(points) || points.length === 0) return;
     this.cancelSitIfNeeded();
     this.autoWalkQueue = points.slice(1);
     this.autoWalkTarget = { ...points[0] };
+    this.arrivalFaceTarget = opts?.faceTarget || null;
+    this.arrivalAlignTimer = 0;
   }
 
   update(dt, elapsed, reducedMotion) {
@@ -407,7 +413,7 @@ export class HQMovementController {
           this.autoWalkTarget = this.autoWalkQueue.shift();
         } else {
           this.autoWalkTarget = null;
-          this.lastMoveIntent.isAutoWalking = false;
+          this.arrivalAlignTimer = this.arrivalFaceTarget ? 0.78 : 0.35;
           this.speed = 0;
         }
       } else {
@@ -426,6 +432,8 @@ export class HQMovementController {
         if (actualDist < 0.002 && step > 0.01) {
           this.autoWalkTarget = null;
           this.autoWalkQueue = [];
+          this.arrivalFaceTarget = null;
+          this.arrivalAlignTimer = 0;
           this.lastMoveIntent.isAutoWalking = false;
         }
         const desiredYaw =
@@ -436,6 +444,25 @@ export class HQMovementController {
           turnAlpha,
         );
         moved = true;
+      }
+    } else if (this.arrivalAlignTimer > 0) {
+      this.arrivalAlignTimer = Math.max(0, this.arrivalAlignTimer - dt);
+      this.speed = 0;
+      if (this.arrivalFaceTarget) {
+        const fdx = this.arrivalFaceTarget.x - pos.x;
+        const fdz = this.arrivalFaceTarget.z - pos.z;
+        if (Math.hypot(fdx, fdz) > 0.05) {
+          this.visitor.root.rotation.y = lerpAngle(
+            this.visitor.root.rotation.y,
+            Math.atan2(fdx, fdz),
+            reducedMotion ? 1 : 1 - Math.exp(-10 * dt),
+          );
+        }
+      }
+      this.lastMoveIntent.isAutoWalking = this.arrivalAlignTimer > 0;
+      moved = this.arrivalAlignTimer > 0;
+      if (this.arrivalAlignTimer === 0) {
+        this.arrivalFaceTarget = null;
       }
     } else {
       this.speed = 0;

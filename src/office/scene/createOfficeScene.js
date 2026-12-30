@@ -1,55 +1,61 @@
 import * as THREE from "three";
 import { createOfficeMaterials } from "./materials";
+import { createWarmOfficeMaterials } from "./createWarmOfficeMaterials";
+import { createLuxuryFurnitureFactory } from "../../shared/furniture/createLuxuryFurniture";
 import { buildExteriorCampus } from "./buildExterior";
 import { buildInteriorOffice } from "./buildInterior";
 import { buildCharacters } from "./buildCharacters";
 
 export function createOfficeScene(quality) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xece4d8);
-  scene.fog = new THREE.FogExp2(0xede5d8, 0.0024);
+  scene.background = new THREE.Color(0xefe7db);
+  scene.fog = new THREE.FogExp2(0xefe7db, 0.0018);
 
   const matCtx = createOfficeMaterials(quality);
   const { track } = matCtx;
+  const furniture = createLuxuryFurnitureFactory(quality, track);
+  const warmMats = createWarmOfficeMaterials(track, furniture);
+  matCtx.warmMats = warmMats;
+  matCtx.furniture = furniture;
 
-  // Bright natural daylight + warm architectural studio fill across all office zones
-  const hemiLight = new THREE.HemisphereLight(0xfff9f0, 0x8b7b6b, 1.72);
-  hemiLight.position.set(0, 32, 0);
+  // Bright natural daylight + warm architectural studio fill across expanded 37m x 42m office
+  const hemiLight = new THREE.HemisphereLight(0xfffaf2, 0x9b8b7b, 1.76);
+  hemiLight.position.set(0, 36, -6);
   scene.add(hemiLight);
 
-  const ambientLight = new THREE.AmbientLight(0xf6ede0, 0.64);
+  const ambientLight = new THREE.AmbientLight(0xf8efe2, 0.68);
   scene.add(ambientLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff4e0, 1.38);
-  sunLight.position.set(-22, 30, 18);
+  const sunLight = new THREE.DirectionalLight(0xfff3de, 1.42);
+  sunLight.position.set(-28, 36, 14);
   if (quality.shadows) {
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
     sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 95;
-    sunLight.shadow.camera.left = -30;
-    sunLight.shadow.camera.right = 30;
-    sunLight.shadow.camera.top = 30;
-    sunLight.shadow.camera.bottom = -30;
+    sunLight.shadow.camera.far = 120;
+    sunLight.shadow.camera.left = -40;
+    sunLight.shadow.camera.right = 40;
+    sunLight.shadow.camera.top = 40;
+    sunLight.shadow.camera.bottom = -40;
     sunLight.shadow.bias = -0.0005;
   }
   scene.add(sunLight);
 
-  // Soft warm rim/fill light so Light Oak, Travertine, and Human Characters keep crisp volume
   const fillLight = new THREE.DirectionalLight(0xfff1dc, 0.56);
-  fillLight.position.set(20, 18, -16);
+  fillLight.position.set(26, 20, -24);
   scene.add(fillLight);
 
-  // Lightweight warm architectural ceiling lights across Atrium, Open Workspaces & East/West Wings
+  // Lightweight warm architectural ceiling fill lights (zero shadow overhead)
   const ceilingFillLights = [];
   [
-    [0, 3.45, 11.2, 16, 16],
-    [-2.0, 3.45, 3.2, 20, 19],
-    [-5.5, 3.45, -3.5, 16, 18],
-    [8.0, 3.45, -1.8, 15, 16],
+    [0, 3.5, 8.8, 16, 16],
+    [0, 3.5, 2.2, 20, 18],
+    [0, 3.5, -3.5, 18, 16],
+    [-4.4, 3.4, -0.5, 12, 12],
+    [4.4, 3.4, 0.8, 14, 14],
   ].forEach(([lx, ly, lz, intensity, dist], idx) => {
-    if (quality.tier === "low" && idx > 1) return;
-    const pt = new THREE.PointLight(0xfff1dc, quality.tier === "low" ? intensity * 1.15 : intensity, dist, 1.35);
+    if (quality.tier === "low" && idx > 2) return;
+    const pt = new THREE.PointLight(0xfff2de, quality.tier === "low" ? intensity * 1.15 : intensity, dist, 1.32);
     pt.position.set(lx, ly, lz);
     scene.add(pt);
     ceilingFillLights.push(pt);

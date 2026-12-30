@@ -26,25 +26,21 @@ export function getZoneIndexForPosition(pos) {
   const x = pos.x;
   const z = pos.z;
 
-  if (z >= 10.0) return 0; // Entrance & Exterior Plaza
-  if (z <= -10.0 && Math.abs(x) <= 7.4) return 6; // Executive Suite / Contact
+  if (z >= 9.9) return 0; // Entrance & Vestibule
 
-  if (x <= -1.9) {
-    if (z >= 4.9) return 2; // About Me & Collaboration
-    return 3; // Open Workstations & Meeting Rooms (Skills)
+  if (x >= 2.9) {
+    if (z <= -1.75) return 6; // Corner CEO Executive Penthouse E4
+    if (z <= 3.3) return 4; // Executive Project Presentation Boardroom E3
+    if (z <= 6.5) return 3; // Right Executive Cabin R1
+    return 1; // Bottom-Right Luxury Lounge
   }
 
-  if (x >= 3.35) {
-    if (z >= 5.35) return 1; // Front Lounge (Reception atrium)
-    if (z <= -6.2) return 5; // Services & Experience Lounge
-    return 4; // Projects Kiosk Wing
-  }
+  if (z <= -2.4) return 5; // Top-Center Rear Daylight Soft Lounge (Services) & Pantry
 
-  // Central corridor / Reception lobby
-  if (z >= 0.8) return 1; // Reception & Lobby
-  if (z >= -4.5) return x < 0 ? 3 : 4;
-  if (z >= -8.8) return 5;
-  return 6;
+  if (x <= -0.9 && z >= 7.4) return 2; // Front-Left Courtyard About Me Showcase
+  if (z < 5.5 && z > -2.4) return 3; // Central 3 Workstation Islands & Left Rooms (Skills)
+
+  return 1; // Central Atrium & Front Collaboration Table
 }
 
 /**
@@ -75,8 +71,8 @@ export class CameraRig {
     this.followPitch = initialZone.followPitch ?? 0.38;
     this.desiredDistance = initialZone.followDistance ?? 5.2;
     this.actualDistance = this.desiredDistance;
-    this.minDistance = 2.0;
-    this.maxDistance = 7.2;
+    this.minDistance = 1.45;
+    this.maxDistance = 4.6;
     this.minPitch = 0.08;
     this.maxPitch = 0.54;
 

@@ -1,10 +1,14 @@
 import * as THREE from "three";
+import {
+  EXPANDED_OFFICE_LOCAL_BOUNDS,
+  OFFICE_INTERIOR_BOXES,
+} from "../config/officeLayoutColliders";
 
-const DEFAULT_WALK_RADIUS = 0.34;
-const CAMPUS_MIN_X = -13.55;
-const CAMPUS_MAX_X = 13.55;
-const CAMPUS_MIN_Z = -15.55;
-const CAMPUS_MAX_Z = 13.8;
+const DEFAULT_WALK_RADIUS = 0.25;
+const CAMPUS_MIN_X = EXPANDED_OFFICE_LOCAL_BOUNDS.minX;
+const CAMPUS_MAX_X = EXPANDED_OFFICE_LOCAL_BOUNDS.maxX;
+const CAMPUS_MIN_Z = EXPANDED_OFFICE_LOCAL_BOUNDS.minZ;
+const CAMPUS_MAX_Z = EXPANDED_OFFICE_LOCAL_BOUNDS.maxZ;
 
 function createBox(id, minX, maxX, minY, maxY, minZ, maxZ, options = {}) {
   return {
@@ -49,118 +53,10 @@ export class OfficeCollisionSystem {
   }
 
   _buildColliders() {
-    // 1. Complete Indoor Perimeter Glazing, North Entrance Wall & Coffered Roof (keeps orbit inside suite)
-    this._add(createBox("ext-west", -14.25, -13.75, 0, 4.15, -16.2, 14.4, { isPartitionWall: true }));
-    this._add(createBox("ext-east", 13.75, 14.25, 0, 4.15, -16.2, 14.4, { isPartitionWall: true }));
-    this._add(createBox("ext-rear", -14.3, 14.3, 0, 4.15, -16.3, -15.75, { isPartitionWall: true }));
-    this._add(createBox("ext-north", -14.3, 14.3, 0, 4.15, 13.85, 14.45, { isPartitionWall: true }));
-    this._add(
-      createBox("office-ceiling", -14.3, 14.3, 3.84, 4.3, -16.3, 14.45, {
-        blocksWalk: false,
-        blocksCamera: true,
-        isPartitionWall: false,
-      }),
-    );
-
-    // 2. Interior glass partitions (Warm Corporate Architecture)
-    // Courtyard front dividers (W1 north encloses -13.6..-8.4; right encloses 3.85..13.15)
-    this._add(createBox("glass-front-left", -13.6, -8.4, 0.16, 2.4, 9.45, 9.75, { isPartitionWall: true }));
-    this._add(createBox("glass-front-right", 3.85, 13.15, 0.16, 2.4, 9.45, 9.75, { isPartitionWall: true }));
-
-    // East wing corridor divider framing Executive Boardroom (x = +3.4, z in [-6.95, 5.35])
-    this._add(createBox("glass-corridor-east", 3.28, 3.52, 0.16, 2.35, -6.95, 5.35, { isPartitionWall: true }));
-
-    // West Perimeter Private Offices & Glass Meeting Rooms (W1..W4, x in [-13.6, -8.4], doorways 2m wide)
-    this._add(createBox("west-room-div-w1w2", -13.6, -8.4, 0.16, 2.35, 4.9, 5.1, { isPartitionWall: true }));
-    this._add(createBox("west-room-div-w2w3", -13.6, -8.4, 0.16, 2.35, -0.9, -0.7, { isPartitionWall: true }));
-    this._add(createBox("west-room-div-w3w4", -13.6, -8.4, 0.16, 2.35, -5.3, -5.1, { isPartitionWall: true }));
-    this._add(createBox("west-room-div-w4rear", -13.6, -8.4, 0.16, 2.35, -9.7, -9.5, { isPartitionWall: true }));
-
-    [
-      [8.2, 9.45], // W1 north front leg
-      [5.0, 6.2], // W1 south front leg (door [6.2..8.2])
-      [2.9, 4.65], // W2 north front leg
-      [-0.85, 0.9], // W2 south front leg (door [0.9..2.9])
-      [-2.3, -1.15], // W3 north front leg
-      [-5.25, -4.1], // W3 south front leg (door [-4.1..-2.3])
-      [-6.7, -5.55], // W4 north front leg
-      [-9.65, -8.5], // W4 south front leg (door [-8.5..-6.7])
-    ].forEach(([z0, z1], idx) => {
-      this._add(createBox(`west-room-front-${idx}`, -8.52, -8.28, 0.16, 2.35, z0, z1, { isPartitionWall: true }));
+    this._add(createBox("ext-north", -6.25, 6.25, 0, 4.1, 12.38, 12.85, { isPartitionWall: true }));
+    OFFICE_INTERIOR_BOXES.forEach((box) => {
+      this._add(createBox(box.id, box.minX, box.maxX, box.minY, box.maxY, box.minZ, box.maxZ, box));
     });
-
-    // Rear wing dividers with 3.65m doorways into Pantry (W) & Soft Reading Lounge (E)
-    this._add(createBox("glass-rear-west-a", -13.7, -10.9, 0.16, 2.35, -9.95, -9.65, { isPartitionWall: true }));
-    this._add(createBox("glass-rear-west-b", -7.25, -3.35, 0.16, 2.35, -9.95, -9.65, { isPartitionWall: true }));
-    this._add(createBox("glass-rear-east-a", 3.35, 7.25, 0.16, 2.35, -9.95, -9.65, { isPartitionWall: true }));
-    this._add(createBox("glass-rear-east-b", 10.9, 13.7, 0.16, 2.35, -9.95, -9.65, { isPartitionWall: true }));
-    this._add(createBox("glass-ceo-front-left", -7.28, -2.05, 0.16, 2.45, -10.35, -10.05, { isPartitionWall: true }));
-    this._add(createBox("glass-ceo-front-right", 2.05, 7.28, 0.16, 2.45, -10.35, -10.05, { isPartitionWall: true }));
-    this._add(
-      createBox("ceo-doorway-lintel", -2.18, 2.18, 2.02, 2.5, -10.35, -10.05, {
-        blocksWalk: false,
-        blocksCamera: true,
-        isPartitionWall: false,
-      }),
-    );
-    this._add(createBox("glass-ceo-side-left", -7.35, -7.05, 0.16, 2.45, -15.8, -10.1, { isPartitionWall: true }));
-    this._add(createBox("glass-ceo-side-right", 7.05, 7.35, 0.16, 2.45, -15.8, -10.1, { isPartitionWall: true }));
-
-    // 3. Front waiting lounge (Cream sofa + Olive armchairs, open center promenade clear)
-    this._add(createBox("front-lounge", 5.5, 10.9, 0.16, 1.15, 6.45, 8.95, { blocksCamera: false }));
-
-    // 4. About Me showcase, Collaboration Oak Table, Two Central Workstation Islands & West Rooms Furniture
-    this._add(createBox("about-board", -7.55, -5.75, 0.16, 2.35, 5.45, 6.55));
-    this._add(createBox("collab-table", -4.1, -1.9, 0.16, 1.25, 5.35, 7.05, { blocksCamera: false }));
-    this._add(createBox("ws-island-1", -4.95, -2.25, 0.16, 1.45, -0.45, 3.25, { blocksCamera: false }));
-    this._add(createBox("ws-island-2", -4.95, -2.25, 0.16, 1.45, -6.45, -2.75, { blocksCamera: false }));
-    this._add(createBox("skills-board", -7.85, -6.75, 0.16, 2.35, -2.75, -0.45));
-
-    // Furniture inside West Perimeter Glass Rooms (W1..W4)
-    this._add(createBox("room-w1-desk", -12.0, -10.6, 0.16, 1.35, 6.2, 8.2, { blocksCamera: false }));
-    this._add(createBox("room-w1-cred", -13.55, -12.9, 0.16, 1.15, 6.0, 8.4, { blocksCamera: false }));
-    this._add(createBox("room-w2-table", -11.65, -10.35, 0.16, 1.25, 0.5, 3.3, { blocksCamera: false }));
-    this._add(createBox("room-w3-table", -11.8, -10.2, 0.16, 1.25, -4.0, -2.4, { blocksCamera: false }));
-    this._add(createBox("room-w3-cred", -13.55, -12.9, 0.16, 1.15, -4.15, -2.25, { blocksCamera: false }));
-    this._add(createBox("room-w4-desk", -12.0, -10.6, 0.16, 1.35, -8.6, -6.6, { blocksCamera: false }));
-    this._add(createBox("room-w4-cred", -13.55, -12.9, 0.16, 1.15, -8.75, -6.45, { blocksCamera: false }));
-
-    // 5. East Executive Project Presentation Boardroom
-    this._add(
-      createBox("boardroom-table", 6.42, 10.28, 0.16, 1.25, -4.85, 2.15, {
-        blocksCamera: false,
-      }),
-    );
-    this._add(
-      createBox("boardroom-credenza", 12.82, 13.7, 0.16, 0.95, -3.55, 0.85, {
-        blocksCamera: true,
-      }),
-    );
-
-    // 6. Services & Experience lounge & board
-    this._add(createBox("services-lounge", 7.35, 11.75, 0.16, 1.25, -9.25, -6.55, { blocksCamera: false }));
-    this._add(createBox("services-board", 11.75, 12.6, 0.16, 2.35, -9.2, -6.4));
-
-    // 7. Executive / CEO suite + Rear Pantry (W) & Rear Soft Lounge (E)
-    this._add(createBox("ceo-desk", -3.65, 0.45, 0.16, 1.35, -14.85, -12.75));
-    this._add(
-      createBox("ceo-visitor-chairs", -2.8, -0.42, 0.16, 1.05, -12.75, -11.95, {
-        blocksCamera: false,
-      }),
-    );
-    this._add(
-      createBox("ceo-bookshelf-left", -6.45, -3.55, 0.16, 2.45, -15.7, -14.95, {
-        blocksCamera: true,
-      }),
-    );
-    this._add(createBox("ceo-lounge", 2.25, 6.05, 0.16, 1.15, -14.65, -11.95, { blocksCamera: false }));
-    this._add(createBox("rear-pantry-counter", -13.65, -12.45, 0.16, 1.25, -15.0, -11.0, { blocksCamera: false }));
-    this._add(createBox("rear-pantry-table", -10.95, -8.95, 0.16, 1.25, -13.8, -11.8, { blocksCamera: false }));
-    this._add(createBox("rear-soft-lounge", 8.35, 12.45, 0.16, 1.15, -14.95, -12.1, { blocksCamera: false }));
-
-    // 8. Stationary NPCs (walk-only small circular approximations)
-    this._add(createBox("npc-waiting-lobby", 2.9, 3.5, 0.16, 1.85, 10.35, 10.95, { blocksCamera: false }));
-    this._add(createBox("npc-collab-west", -6.45, -5.85, 0.16, 1.85, -4.4, -3.8, { blocksCamera: false }));
   }
 
   setGateOpen(isOpen) {

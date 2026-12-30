@@ -371,7 +371,8 @@ export class ElevatorController {
           this.isMountingFloor = false;
           this.onFloorMounted?.(5, instance);
         })
-        .catch(() => {
+        .catch((err) => {
+          console.error("[ElevatorController] Failed mounting Floor 05 office:", err);
           if (this.disposed || reqId !== this.mountRequestId) {
             return;
           }
@@ -406,7 +407,8 @@ export class ElevatorController {
         this.isMountingFloor = false;
         this.onFloorMounted?.(floorNumber, instance);
       })
-      .catch(() => {
+      .catch((err) => {
+        console.error(`[ElevatorController] Failed mounting Floor ${floorNumber}:`, err);
         if (this.disposed || reqId !== this.mountRequestId) {
           return;
         }

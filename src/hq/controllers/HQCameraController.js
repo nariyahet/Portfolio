@@ -121,18 +121,18 @@ export class HQCameraController {
     }
 
     if (mode === "upper_landing") {
-      const dist = portrait ? 5.25 : 4.55;
-      const height = portrait ? 2.12 : 1.96;
-      const lookAtHeight = 1.62;
+      const dist = portrait ? 3.25 : 2.55;
+      const height = portrait ? 2.02 : 1.88;
+      const lookAtHeight = 1.48;
       const dy = height - lookAtHeight;
       const radius = Math.hypot(dist, dy);
       return {
         radius,
         phi: Math.acos(clamp(dy / radius, -0.95, 0.95)),
         lookAtHeight,
-        minDist: 2.1,
-        maxDist: 7.5,
-        minPhi: 0.48,
+        minDist: 1.35,
+        maxDist: 6.2,
+        minPhi: 0.44,
         maxPhi: Math.PI / 2 - 0.04,
       };
     }

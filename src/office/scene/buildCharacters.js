@@ -2,10 +2,10 @@ import * as THREE from "three";
 import { createHumanRigFactory } from "../../shared/characters/createRealisticHuman";
 
 const PATROL_WAYPOINTS = [
-  { x: 0.15, y: 0.16, z: 2.2 },
-  { x: 0.15, y: 0.16, z: -7.6 },
-  { x: 1.75, y: 0.16, z: -7.6 },
-  { x: 1.75, y: 0.16, z: 2.2 },
+  { x: 1.9, y: 0.16, z: 5.8 },
+  { x: 1.9, y: 0.16, z: -2.2 },
+  { x: -1.95, y: 0.16, z: -2.2 },
+  { x: -1.95, y: 0.16, z: 5.8 },
 ];
 
 export function buildCharacters(scene, ctx, quality) {
@@ -24,7 +24,7 @@ export function buildCharacters(scene, ctx, quality) {
   const visitor = buildCharacter({
     x: 0,
     y: 0.16,
-    z: 11.4,
+    z: 10.6,
     rotY: Math.PI,
     gender: "male",
     heightScale: 1.02,
@@ -51,11 +51,11 @@ export function buildCharacters(scene, ctx, quality) {
   // 4. DIVERSE OFFICE EMPLOYEES & VISITORS (No identical duplicates)
   // ========================
   const employees = [
-    // [0] Male Workstation Engineer at Island 1 West station ([-4.85, 2.55])
+    // [0] Male Workstation Engineer at Island 1 West station ([-1.12, +4.8])
     buildCharacter({
-      x: -4.85,
+      x: -1.12,
       y: 0.16,
-      z: 2.55,
+      z: 4.8,
       rotY: Math.PI / 2,
       gender: "male",
       heightScale: 0.99,
@@ -67,15 +67,15 @@ export function buildCharacters(scene, ctx, quality) {
       shirtMat: factory.makeMat(0x6c90ad, { roughness: 0.68, cloth: true }),
       pantsMat: factory.makeMat(0x2c3645, { roughness: 0.72, cloth: true }),
       seated: true,
-      seatedY: 0.585,
+      seatedY: 0.555,
       idlePhase: 0.8,
       role: "typing",
     }),
-    // [1] Female UI/UX Engineer at Island 1 East station ([-2.35, 0.25])
+    // [1] Female UI/UX Engineer at Island 1 East station ([+0.92, +4.2])
     buildCharacter({
-      x: -2.35,
+      x: 0.92,
       y: 0.16,
-      z: 0.25,
+      z: 4.2,
       rotY: -Math.PI / 2,
       gender: "female",
       heightScale: 0.95,
@@ -90,15 +90,15 @@ export function buildCharacters(scene, ctx, quality) {
       shirtMat: factory.makeMat(0xeef1f4, { roughness: 0.65, cloth: true }),
       pantsMat: factory.makeMat(0x404854, { roughness: 0.72, cloth: true }),
       seated: true,
-      seatedY: 0.585,
+      seatedY: 0.555,
       idlePhase: 2.6,
       role: "typing",
     }),
-    // [2] Male Associate in Rear Lounge Sofa ([9.0, -8.38]) — deep skin tone, cropped fade, knit shirt
+    // [2] Male Associate in Rear Window Soft Lounge Sofa ([0.45, -4.65])
     buildCharacter({
-      x: 9.0,
+      x: 0.45,
       y: 0.16,
-      z: -8.38,
+      z: -4.65,
       rotY: 0,
       gender: "male",
       heightScale: 1.01,
@@ -112,15 +112,15 @@ export function buildCharacters(scene, ctx, quality) {
       shirtMat: factory.makeMat(0x7d8792, { roughness: 0.66, cloth: true }),
       pantsMat: factory.makeMat(0x272c34, { roughness: 0.72, cloth: true }),
       seated: true,
-      seatedY: 0.605,
+      seatedY: 0.515,
       idlePhase: 3.8,
       role: "lounge",
     }),
-    // [3] Male Senior Backend Engineer at Island 2 West station ([-4.85, -4.6])
+    // [3] Male Senior Backend Engineer at Island 2 West station ([-1.12, +1.6])
     buildCharacter({
-      x: -4.85,
+      x: -1.12,
       y: 0.16,
-      z: -4.6,
+      z: 1.6,
       rotY: Math.PI / 2,
       gender: "male",
       heightScale: 1.0,
@@ -134,16 +134,16 @@ export function buildCharacters(scene, ctx, quality) {
       shirtMat: factory.makeMat(0x3b424c, { roughness: 0.6, cloth: true }),
       pantsMat: factory.makeMat(0x5c6672, { roughness: 0.7, cloth: true }),
       seated: true,
-      seatedY: 0.585,
+      seatedY: 0.555,
       idlePhase: 4.4,
       role: "typing",
     }),
-    // [4] Female Collaborator standing & conversing near Island 2 ([-6.15, -4.1])
+    // [4] Female Collaborator standing & conversing between Island 1 & 2 ([-1.4, 2.9])
     buildCharacter({
-      x: -6.15,
+      x: -1.4,
       y: 0.16,
-      z: -4.1,
-      rotY: -Math.PI * 0.65,
+      z: 2.9,
+      rotY: Math.PI * 0.75,
       gender: "female",
       heightScale: 0.96,
       jawWidth: 0.94,
@@ -158,14 +158,14 @@ export function buildCharacters(scene, ctx, quality) {
       seated: false,
       idlePhase: 1.9,
       role: "conversing",
-      lookAtPos: new THREE.Vector3(-4.85, 0.16, -4.6),
+      lookAtPos: new THREE.Vector3(-1.12, 0.16, 1.6),
     }),
-    // [5] Female Guest seated in Front Lobby Waiting Sofa ([7.65, 7.98]) — warm sandstone blazer + auburn shoulder waves
+    // [5] Female Guest seated in Bottom-Right Luxury Lounge Sofa ([5.12, 8.65])
     buildCharacter({
-      x: 7.65,
+      x: 5.12,
       y: 0.16,
-      z: 7.98,
-      rotY: Math.PI,
+      z: 8.65,
+      rotY: -Math.PI / 2,
       gender: "female",
       heightScale: 0.97,
       jawWidth: 0.93,
@@ -179,15 +179,15 @@ export function buildCharacters(scene, ctx, quality) {
       pantsMat: factory.makeMat(0x2c3645, { roughness: 0.72, cloth: true }),
       beltTone: "cognac",
       seated: true,
-      seatedY: 0.605,
+      seatedY: 0.515,
       idlePhase: 3.1,
       role: "lounge",
     }),
-    // [6] Male Standing Visitor in Atrium East Bay ([3.2, 10.65], clear of all tour walkways)
+    // [6] Male Standing Visitor in Atrium East Bay ([1.5, 8.9], clear of all walkways)
     buildCharacter({
-      x: 3.2,
+      x: 1.5,
       y: 0.16,
-      z: 10.65,
+      z: 8.9,
       rotY: -0.45,
       gender: "male",
       heightScale: 1.01,
@@ -224,12 +224,12 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 0.5,
       role: "patrol",
     }),
-    // [8] DISTINGUISHED MALE CEO inside Private Luxury Executive Cabin ([-1.6, -14.42]) — Reference Image 1 Style
+    // [8] DISTINGUISHED MALE CEO inside Top-Right Executive Penthouse Cabin E4 ([5.18, -3.15])
     buildCharacter({
-      x: -1.6,
-      y: 0.16,
-      z: -14.42,
-      rotY: 0,
+      x: 5.18,
+      y: 0.19,
+      z: -3.15,
+      rotY: -Math.PI / 2,
       gender: "male",
       heightScale: 1.04,
       jawWidth: 1.02,
@@ -245,7 +245,7 @@ export function buildCharacters(scene, ctx, quality) {
       pantsMat: factory.makeMat(0x2a2f38, { roughness: 0.68, cloth: true }),
       beltTone: "cognac",
       seated: true,
-      seatedY: 0.615,
+      seatedY: 0.555,
       idlePhase: 1.5,
       interactionType: "panel",
       role: "executive",

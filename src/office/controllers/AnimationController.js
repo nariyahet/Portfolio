@@ -23,72 +23,82 @@ function lerpAngle(current, target, alpha) {
 function getGuideDestination(zoneIndex) {
   switch (zoneIndex) {
     case 2:
-      return new THREE.Vector3(-5.1, 0.16, 7.95);
+      return new THREE.Vector3(-1.15, 0.16, 8.9);
     case 3:
-      return new THREE.Vector3(-5.9, 0.16, -0.8);
+      return new THREE.Vector3(-1.85, 0.16, 1.6);
     case 4:
-      return new THREE.Vector3(5.75, 0.16, -1.35);
+      return new THREE.Vector3(3.15, 0.16, 0.78);
     case 5:
-      return new THREE.Vector3(5.9, 0.16, -7.8);
+      return new THREE.Vector3(-1.15, 0.16, -3.15);
     case 6:
-      return new THREE.Vector3(0.95, 0.16, -11.35);
+      return new THREE.Vector3(3.12, 0.16, -3.15);
     default:
-      return new THREE.Vector3(5.9, 0.16, -7.8);
+      return new THREE.Vector3(0.0, 0.16, 8.2);
   }
 }
 
-// Connected open-floor portal graph routing cleanly along the travertine promenade & side aisles
+// Connected obstacle-free portal graph down the Dual Corridors (West x = -1.85, East x = +1.85)
 const PORTAL_NODES = [
-  { id: 0, x: 0.0, y: 0.16, z: 12.5 }, // 0: ATRIUM_PORTAL
-  { id: 1, x: 0.0, y: 0.16, z: 10.8 }, // 1: ATRIUM_COURTYARD
-  { id: 2, x: 0.85, y: 0.16, z: 8.2 }, // 2: PROMENADE_FRONT
-  { id: 3, x: -5.1, y: 0.16, z: 7.95 }, // 3: ABOUT_SHOWCASE
-  { id: 4, x: 4.35, y: 0.16, z: 6.9 }, // 4: LOBBY_EAST
-  { id: 5, x: 0.85, y: 0.16, z: 3.3 }, // 5: PROMENADE_MID_NORTH
-  { id: 6, x: 0.85, y: 0.16, z: -0.8 }, // 6: PROMENADE_CENTER
-  { id: 7, x: 0.85, y: 0.16, z: -8.1 }, // 7: HALL_SOUTH
-  { id: 8, x: -5.9, y: 0.16, z: -0.8 }, // 8: WEST_WORKSPACES_AISLE
-  { id: 9, x: -5.9, y: 0.16, z: -8.1 }, // 9: WEST_AISLE_REAR
-  { id: 10, x: 4.35, y: 0.16, z: -1.35 }, // 10: EAST_BOARDROOM_AISLE
-  { id: 11, x: 4.35, y: 0.16, z: -7.8 }, // 11: EAST_AISLE_REAR (Services)
-  { id: 12, x: 0.0, y: 0.16, z: -10.2 }, // 12: CEO_DOOR
+  { id: 0, x: 0.0, y: 0.16, z: 11.2 }, // 0: ATRIUM_PORTAL
+  { id: 1, x: 0.0, y: 0.16, z: 9.8 }, // 1: ATRIUM_COURTYARD
+  { id: 2, x: 0.0, y: 0.16, z: 8.2 }, // 2: PROMENADE_FRONT
+  { id: 3, x: -1.15, y: 0.16, z: 8.9 }, // 3: ABOUT_SHOWCASE
+  { id: 4, x: 1.85, y: 0.16, z: 8.2 }, // 4: EAST_CORRIDOR_FRONT
+  { id: 5, x: -1.85, y: 0.16, z: 7.73 }, // 5: WEST_CORRIDOR_FRONT (crossway clear of about-board & collab-table)
+  { id: 6, x: 1.85, y: 0.16, z: 5.2 }, // 6: EAST_CORRIDOR_WORK
+  { id: 7, x: -1.85, y: 0.16, z: 1.6 }, // 7: WEST_CORRIDOR_SKILLS
+  { id: 8, x: 1.85, y: 0.16, z: 0.78 }, // 8: EAST_CORRIDOR_BOARDROOM
+  { id: 9, x: 3.15, y: 0.16, z: 0.78 }, // 9: BOARDROOM_E3
+  { id: 10, x: -1.85, y: 0.16, z: -2.65 }, // 10: WEST_CORRIDOR_REAR
+  { id: 11, x: -1.15, y: 0.16, z: -3.15 }, // 11: REAR_SERVICES_LOUNGE
+  { id: 12, x: 1.85, y: 0.16, z: -2.9 }, // 12: EAST_CORRIDOR_CEO
+  { id: 13, x: 3.12, y: 0.16, z: -3.15 }, // 13: CEO_PENTHOUSE_E4
 ];
 
 const PORTAL_ADJ = [
   [1], // 0 -> 1
   [0, 2], // 1 -> 0, 2
-  [1, 3, 4, 5], // 2 -> 1, 3, 4, 5
-  [2, 8], // 3 -> 2, 8
-  [2, 10], // 4 -> 2, 10
-  [2, 6], // 5 -> 2, 6
-  [5, 7, 8], // 6 -> 5, 7, 8
-  [6, 9, 11, 12], // 7 -> 6, 9, 11, 12
-  [3, 6, 9], // 8 -> 3, 6, 9
-  [8, 7], // 9 -> 8, 7
-  [4, 11], // 10 -> 4, 11
-  [10, 7], // 11 -> 10, 7
-  [7], // 12 -> 7
+  [1, 3, 4], // 2 -> 1, 3, 4
+  [2, 5], // 3 -> 2, 5
+  [2, 6], // 4 -> 2, 6
+  [3, 7, 6], // 5 -> 3, 7, 6
+  [4, 5, 8], // 6 -> 4, 5, 8
+  [5, 10], // 7 -> 5, 10
+  [6, 9, 12], // 8 -> 6, 9, 12
+  [8], // 9 -> 8
+  [7, 11], // 10 -> 7, 11
+  [10, 12], // 11 -> 10, 12
+  [8, 11, 13], // 12 -> 8, 11, 13
+  [12], // 13 -> 12
 ];
 
 function getRegionPortalId(pos) {
   const x = pos.x;
   const z = pos.z;
-  if (z >= 12.4) return 0;
-  if (z >= 9.6) return 1;
-  if (z <= -10.1) return 12;
-  if (x <= -1.9) {
-    if (z >= 4.9) return 3;
-    if (z <= -6.8) return 9;
-    return 8;
+  if (z >= 10.6) return 0;
+  if (z >= 9.3) return 1;
+
+  if (x >= 2.9) {
+    if (z <= -1.75) return 13; // CEO Penthouse E4
+    if (z <= 3.3) return 9; // Boardroom E3
+    return 4;
   }
-  if (x >= 3.35) {
-    if (z >= 5.35) return 4;
-    if (z <= -6.2) return 11;
+
+  if (z <= -2.4) {
+    if (x >= 0.8) return 12;
+    return 11;
+  }
+
+  if (x < 0) {
+    if (z >= 7.2) return 3;
+    if (z >= 3.3) return 5;
+    if (z >= -0.6) return 7;
     return 10;
   }
-  if (z >= 5.35) return 2;
-  if (z <= -3.5) return 7;
-  return 6;
+
+  if (z >= 7.2) return 2;
+  if (z >= 3.3) return 6;
+  return 8;
 }
 
 function findPortalChain(startId, endId) {

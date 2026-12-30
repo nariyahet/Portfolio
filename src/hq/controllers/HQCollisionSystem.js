@@ -6,6 +6,13 @@
 export class HQCollisionSystem {
   constructor(bounds) {
     this.bounds = bounds;
+    this.floor5Bounds = {
+      minX: -6.3,
+      maxX: 6.3,
+      minZ: -6.6,
+      maxZ: 15.4,
+      radius: 0.25,
+    };
     this.staticBoxes = [];
     this.doorBoxes = [];
     this.floor5DoorBoxes = [];
@@ -85,13 +92,18 @@ export class HQCollisionSystem {
   }
 
   resolve(targetX, targetZ, radius = this.bounds.radius) {
+    const activeBounds = this.activeFloor === 5 ? this.floor5Bounds : this.bounds;
+    const effectiveRadius =
+      this.activeFloor === 5 && radius === this.bounds.radius
+        ? this.floor5Bounds.radius
+        : radius;
     let x = Math.max(
-      this.bounds.minX + radius,
-      Math.min(this.bounds.maxX - radius, targetX),
+      activeBounds.minX + effectiveRadius,
+      Math.min(activeBounds.maxX - effectiveRadius, targetX),
     );
     let z = Math.max(
-      this.bounds.minZ + radius,
-      Math.min(this.bounds.maxZ - radius, targetZ),
+      activeBounds.minZ + effectiveRadius,
+      Math.min(activeBounds.maxZ - effectiveRadius, targetZ),
     );
 
     const activeBoxes = [];
@@ -127,10 +139,10 @@ export class HQCollisionSystem {
         const dz = z - closestZ;
         const distSq = dx * dx + dz * dz;
 
-        if (distSq < radius * radius) {
+        if (distSq < effectiveRadius * effectiveRadius) {
           if (distSq > 0.00001) {
             const dist = Math.sqrt(distSq);
-            const push = radius - dist;
+            const push = effectiveRadius - dist;
             x += (dx / dist) * push;
             z += (dz / dist) * push;
           } else {
@@ -140,10 +152,10 @@ export class HQCollisionSystem {
             const topPen = z - box.minZ;
             const botPen = box.maxZ - z;
             const minPen = Math.min(leftPen, rightPen, topPen, botPen);
-            if (minPen === leftPen) x = box.minX - radius;
-            else if (minPen === rightPen) x = box.maxX + radius;
-            else if (minPen === topPen) z = box.minZ - radius;
-            else z = box.maxZ + radius;
+            if (minPen === leftPen) x = box.minX - effectiveRadius;
+            else if (minPen === rightPen) x = box.maxX + effectiveRadius;
+            else if (minPen === topPen) z = box.minZ - effectiveRadius;
+            else z = box.maxZ + effectiveRadius;
           }
         }
       }

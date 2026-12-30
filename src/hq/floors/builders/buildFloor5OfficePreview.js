@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { buildInteriorOffice } from "../../../office/scene/buildInterior";
 import { buildCharacters } from "../../../office/scene/buildCharacters";
+import { createLuxuryFurnitureFactory } from "../../../shared/furniture/createLuxuryFurniture";
+import { createWarmOfficeMaterials } from "../../../office/scene/createWarmOfficeMaterials";
+import { OFFICE_INTERIOR_BOXES } from "../../../office/config/officeLayoutColliders";
 
 const OFFICE_OFFSET_Z = 9.78;
 
@@ -84,8 +87,12 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
   officeGroup.rotation.y = Math.PI;
   root.add(officeGroup);
 
+  const furniture = createLuxuryFurnitureFactory(quality, trackRes);
+  const warmMats = createWarmOfficeMaterials(trackRes, furniture);
   const scopedCtx = {
     ...ctx,
+    furniture,
+    warmMats,
     track: trackRes,
   };
 
@@ -138,7 +145,7 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
     });
   }
 
-  // Architectural interior enclosure walls & full-coverage coffered ceiling slab
+  // Architectural 2x-expanded warm daylight interior shell, windows & full-coverage coffered ceiling
   const addShellBox = (w, h, d, x, y, z, mat) => {
     const mesh = new THREE.Mesh(trackRes(new THREE.BoxGeometry(w, h, d)), mat);
     mesh.position.set(x, y, z);
@@ -147,89 +154,88 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
     return mesh;
   };
 
-  const wallMat = ctx.mats.exteriorWall;
-  const trimMat = ctx.mats.titanium;
-  // Warm Ivory side perimeter walls (x = ±13.85), rear wall (z = -15.85), and cream acoustic ceiling (y = 3.96)
-  addShellBox(0.28, 4.1, 26.2, -13.85, 2.05, -2.95, wallMat);
-  addShellBox(0.28, 4.1, 26.2, 13.85, 2.05, -2.95, wallMat);
-  addShellBox(28.0, 4.1, 0.28, 0, 2.05, -15.85, wallMat);
-  addShellBox(28.0, 0.16, 26.2, 0, 3.96, -2.95, ctx.mats.iceSilverMatte);
-  addShellBox(0.08, 0.1, 25.8, -13.68, 2.85, -2.95, trimMat);
-  addShellBox(0.08, 0.1, 25.8, 13.68, 2.85, -2.95, trimMat);
+  const wallMat = warmMats.ivoryWall;
+  const trimMat = warmMats.bronzeFrame;
+  const twoWayGlass = warmMats.glass;
+  twoWayGlass.side = THREE.DoubleSide;
+  twoWayGlass.depthWrite = false;
+  twoWayGlass.needsUpdate = true;
 
-  // Register walkable & camera collision bounds across all 7 Floor 05 Office zones
-  collisionSystem?.clearLayer("floor5Office");
-  if (collisionSystem) {
-    // Office outer perimeter walls & wings closing at North (z_off = 9.9 -> world z = -0.12)
-    addMappedBox(collisionSystem, -14.2, -13.65, -16.1, 9.9, "f5-off-wall-w");
-    addMappedBox(collisionSystem, 13.65, 14.2, -16.1, 9.9, "f5-off-wall-e");
-    addMappedBox(collisionSystem, -14.2, 14.2, -16.2, -15.65, "f5-off-wall-rear");
-    addMappedBox(collisionSystem, -13.8, -6.35, 9.6, 10.1, "f5-off-north-seal-l");
-    addMappedBox(collisionSystem, 6.35, 13.8, 9.6, 10.1, "f5-off-north-seal-r");
+  // Close perimeter masonry piers where 12.6m Lobby meets 12.0m Office entrance (x = ±6.15, z = 9.85)
+  addShellBox(0.55, 4.1, 0.3, -6.15, 2.05, 9.85, wallMat);
+  addShellBox(0.55, 4.1, 0.3, 6.15, 2.05, 9.85, wallMat);
 
-    // Interior glass partitions & West Private Offices / Meeting Rooms
-    addMappedBox(collisionSystem, -13.6, -8.4, 9.45, 9.75, "f5-off-glass-front-l");
-    addMappedBox(collisionSystem, 3.85, 13.15, 9.45, 9.75, "f5-off-glass-front-r");
-    addMappedBox(collisionSystem, 3.28, 3.52, -6.95, 5.35, "f5-off-glass-corr-e");
-    addMappedBox(collisionSystem, -13.6, -8.4, 4.9, 5.1, "f5-off-west-div-1");
-    addMappedBox(collisionSystem, -13.6, -8.4, -0.9, -0.7, "f5-off-west-div-2");
-    addMappedBox(collisionSystem, -13.6, -8.4, -5.3, -5.1, "f5-off-west-div-3");
-    addMappedBox(collisionSystem, -13.6, -8.4, -9.7, -9.5, "f5-off-west-div-4");
-    [
-      [8.2, 9.45],
-      [5.0, 6.2],
-      [2.9, 4.65],
-      [-0.85, 0.9],
-      [-2.3, -1.15],
-      [-5.25, -4.1],
-      [-6.7, -5.55],
-      [-9.65, -8.5],
-    ].forEach(([z0, z1], idx) => {
-      addMappedBox(collisionSystem, -8.52, -8.28, z0, z1, `f5-off-west-front-${idx}`);
-    });
-    addMappedBox(collisionSystem, -13.7, -10.9, -9.95, -9.65, "f5-off-glass-rear-wa");
-    addMappedBox(collisionSystem, -7.25, -3.35, -9.95, -9.65, "f5-off-glass-rear-wb");
-    addMappedBox(collisionSystem, 3.35, 7.25, -9.95, -9.65, "f5-off-glass-rear-ea");
-    addMappedBox(collisionSystem, 10.9, 13.7, -9.95, -9.65, "f5-off-glass-rear-eb");
-    addMappedBox(collisionSystem, -7.28, -2.05, -10.35, -10.05, "f5-off-ceo-front-l");
-    addMappedBox(collisionSystem, 2.05, 7.28, -10.35, -10.05, "f5-off-ceo-front-r");
-    addMappedBox(collisionSystem, -7.35, -7.05, -15.8, -10.1, "f5-off-ceo-side-l");
-    addMappedBox(collisionSystem, 7.05, 7.35, -15.8, -10.1, "f5-off-ceo-side-r");
+  // Full-height sunlit curtain windows flanking the 12.00m x 15.48m Floor 05 usable office (x = ±6.08)
+  addShellBox(0.32, 0.42, 15.65, -6.08, 0.21, 2.1, warmMats.stoneSill);
+  addShellBox(0.32, 0.42, 15.65, 6.08, 0.21, 2.1, warmMats.stoneSill);
+  addShellBox(0.36, 0.24, 15.75, -6.08, 3.92, 2.1, wallMat);
+  addShellBox(0.36, 0.24, 15.75, 6.08, 3.92, 2.1, wallMat);
+  addShellBox(0.08, 3.36, 15.5, -6.08, 2.16, 2.1, twoWayGlass);
+  addShellBox(0.08, 3.36, 15.5, 6.08, 2.16, 2.1, twoWayGlass);
 
-    // Furniture, oak islands, glass rooms, boardroom & CEO suite colliders
-    addMappedBox(collisionSystem, 5.5, 10.9, 6.45, 8.95, "f5-off-front-lounge");
-    addMappedBox(collisionSystem, -7.55, -5.75, 5.45, 6.55, "f5-off-about-board");
-    addMappedBox(collisionSystem, -4.1, -1.9, 5.35, 7.05, "f5-off-collab-table");
-    addMappedBox(collisionSystem, -4.95, -2.25, -0.45, 3.25, "f5-off-ws-island-1");
-    addMappedBox(collisionSystem, -4.95, -2.25, -6.45, -2.75, "f5-off-ws-island-2");
-    addMappedBox(collisionSystem, -7.85, -6.75, -2.75, -0.45, "f5-off-skills-board");
-    addMappedBox(collisionSystem, -12.0, -10.6, 6.2, 8.2, "f5-off-w1-desk");
-    addMappedBox(collisionSystem, -11.65, -10.35, 0.5, 3.3, "f5-off-w2-table");
-    addMappedBox(collisionSystem, -11.8, -10.2, -4.0, -2.4, "f5-off-w3-table");
-    addMappedBox(collisionSystem, -12.0, -10.6, -8.6, -6.6, "f5-off-w4-desk");
-    addMappedBox(collisionSystem, 6.42, 10.28, -4.85, 2.15, "f5-off-boardroom-table");
-    addMappedBox(collisionSystem, 12.82, 13.7, -3.55, 0.85, "f5-off-boardroom-credenza");
-    addMappedBox(collisionSystem, 7.35, 11.75, -9.25, -6.55, "f5-off-services-lounge");
-    addMappedBox(collisionSystem, 11.75, 12.6, -9.2, -6.4, "f5-off-services-board");
-    addMappedBox(collisionSystem, -3.65, 0.45, -14.85, -12.75, "f5-off-ceo-desk");
-    addMappedBox(collisionSystem, -2.8, -0.42, -12.75, -11.95, "f5-off-ceo-chairs");
-    addMappedBox(collisionSystem, -6.45, -3.55, -15.7, -14.95, "f5-off-ceo-books");
-    addMappedBox(collisionSystem, 2.25, 6.05, -14.65, -11.95, "f5-off-ceo-lounge");
-    addMappedBox(collisionSystem, -13.65, -12.45, -15.0, -11.0, "f5-off-pantry-counter");
-    addMappedBox(collisionSystem, -10.95, -8.95, -13.8, -11.8, "f5-off-pantry-table");
-    addMappedBox(collisionSystem, 8.35, 12.45, -14.95, -12.1, "f5-off-rear-lounge");
+  // Rear North triple-bay daylight curtain wall (z = -5.68)
+  addShellBox(12.3, 0.44, 0.34, 0, 0.22, -5.68, warmMats.stoneSill);
+  addShellBox(12.4, 0.26, 0.38, 0, 3.9, -5.68, wallMat);
+  [-5.75, -3.1, 2.9, 5.75].forEach((px) => {
+    addShellBox(0.65, 3.4, 0.34, px, 2.16, -5.68, wallMat);
+  });
+  addShellBox(2.3, 3.36, 0.08, -4.42, 2.16, -5.68, twoWayGlass);
+  addShellBox(5.6, 3.36, 0.08, -0.1, 2.16, -5.68, twoWayGlass);
+  addShellBox(2.4, 3.36, 0.08, 4.35, 2.16, -5.68, twoWayGlass);
 
-    // 3D Camera Occluders preventing camera clipping through office walls or ceiling
-    addMappedCameraBox(collisionSystem, -14.2, -13.65, 0, 4.15, -16.1, 9.9, "f5-cam-wall-w");
-    addMappedCameraBox(collisionSystem, 13.65, 14.2, 0, 4.15, -16.1, 9.9, "f5-cam-wall-e");
-    addMappedCameraBox(collisionSystem, -14.2, 14.2, 0, 4.15, -16.2, -15.65, "f5-cam-wall-rear");
-    addMappedCameraBox(collisionSystem, -14.2, 14.2, 3.84, 4.3, -16.2, 10.0, "f5-cam-ceiling");
-    addMappedCameraBox(collisionSystem, -13.6, -8.4, 0, 2.35, 9.45, 9.75, "f5-cam-glass-fl");
-    addMappedCameraBox(collisionSystem, 3.85, 13.15, 0, 2.35, 9.45, 9.75, "f5-cam-glass-fr");
-    addMappedCameraBox(collisionSystem, 3.28, 3.52, 0, 2.35, -6.95, 5.35, "f5-cam-corr-e");
+  // Vertical bronze mullions + acoustic ceiling slab + honey oak trusses
+  const mullGeo = trackRes(new THREE.BoxGeometry(0.11, 3.46, 0.11));
+  const mullPts = [];
+  for (let z = -5.2; z <= 9.6; z += 2.9) {
+    mullPts.push([-6.08, 2.16, z], [6.08, 2.16, z]);
+  }
+  [-4.4, -1.6, 0.0, 1.4, 4.4].forEach((rx) => {
+    mullPts.push([rx, 2.16, -5.68]);
+  });
+  const mullions = new THREE.InstancedMesh(mullGeo, trimMat, mullPts.length);
+  const dummy = new THREE.Object3D();
+  mullPts.forEach(([mx, my, mz], idx) => {
+    dummy.position.set(mx, my, mz);
+    dummy.updateMatrix();
+    mullions.setMatrixAt(idx, dummy.matrix);
+  });
+  mullions.instanceMatrix.needsUpdate = true;
+  officeGroup.add(mullions);
+
+  addShellBox(12.25, 0.16, 15.7, 0, 4.06, 2.1, warmMats.creamCeiling);
+  for (let z = -3.0; z <= 7.0; z += 3.3) {
+    addShellBox(11.9, 0.12, 0.16, 0, 3.91, z, warmMats.honeyOak);
   }
 
-  // Bright warm-daylight architectural illumination across all zones
+  // Register walkable & camera collision bounds across exact 12.00m x 15.48m (185.76 m²) Floor 05 suite
+  collisionSystem?.clearLayer("floor5Office");
+  if (collisionSystem) {
+    addMappedBox(collisionSystem, -6.35, -5.95, 9.6, 10.0, "f5-off-north-seal-l");
+    addMappedBox(collisionSystem, 5.95, 6.35, 9.6, 10.0, "f5-off-north-seal-r");
+
+    OFFICE_INTERIOR_BOXES.forEach((box) => {
+      if (box.blocksWalk !== false) {
+        addMappedBox(collisionSystem, box.minX, box.maxX, box.minZ, box.maxZ, `f5-off-${box.id}`);
+      }
+      if (box.blocksCamera !== false) {
+        const camMaxZ = Math.min(box.maxZ, 9.93);
+        if (camMaxZ > box.minZ) {
+          addMappedCameraBox(
+            collisionSystem,
+            box.minX,
+            box.maxX,
+            box.minY,
+            box.maxY,
+            box.minZ,
+            camMaxZ,
+            `f5-cam-${box.id}`,
+          );
+        }
+      }
+    });
+  }
+
+  // Bright warm-daylight architectural illumination across 185.76 m² Floor 05 suite
   const interiorLights = [];
   const addInteriorLight = (x, y, z, intensity, distance, color = 0xfff3df) => {
     const light = new THREE.PointLight(color, intensity, distance, 1.35);
@@ -239,12 +245,12 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
   };
 
   const isLow = quality?.tier === "low";
-  addInteriorLight(0.6, 3.3, 6.4, isLow ? 26 : 32, 22, 0xfff6e8);
+  addInteriorLight(0, 3.4, 7.6, isLow ? 22 : 28, 18, 0xfff6e8);
   if (!isLow) {
-    addInteriorLight(-1.5, 3.3, 0.2, 26, 21, 0xfff4e2);
-    addInteriorLight(-8.2, 3.2, 2.0, 18, 17, 0xfff5e4);
-    addInteriorLight(7.6, 3.2, 4.8, 18, 17, 0xfff4e0);
-    addInteriorLight(0, 3.15, -12.5, 16, 15, 0xffeed6);
+    addInteriorLight(0, 3.4, 1.6, 28, 19, 0xfff4e2);
+    addInteriorLight(-0.1, 3.4, -3.5, 22, 16, 0xfff5e4);
+    addInteriorLight(-4.4, 3.3, 0.2, 14, 13, 0xfff5e4);
+    addInteriorLight(4.4, 3.3, 1.2, 16, 14, 0xfff4e0);
   }
 
   // Animate seated/standing office staff subtly when on Floor 05
@@ -260,11 +266,11 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
     floorNumber: 5,
     group: root,
     stations: [
-      { id: "f5-about", title: "About Me", interactPos: { x: 5.1, z: 1.83 } },
-      { id: "f5-skills", title: "Skills", interactPos: { x: 5.9, z: 10.58 } },
-      { id: "f5-projects", title: "Projects", interactPos: { x: -5.35, z: 11.13 } },
-      { id: "f5-services", title: "Services & Experience", interactPos: { x: -5.9, z: 17.58 } },
-      { id: "f5-contact", title: "Executive Contact", interactPos: { x: 0, z: 21.73 } },
+      { id: "f5-about", title: "About Me", interactPos: { x: 1.15, z: 0.88 } },
+      { id: "f5-skills", title: "Skills", interactPos: { x: 1.85, z: 8.18 } },
+      { id: "f5-projects", title: "Projects", interactPos: { x: -3.15, z: 9.0 } },
+      { id: "f5-services", title: "Services & Experience", interactPos: { x: 1.15, z: 12.93 } },
+      { id: "f5-contact", title: "Executive Contact", interactPos: { x: -3.12, z: 12.93 } },
     ],
     boardroom: interior?.boardroom || null,
     interactiveMeshes,
