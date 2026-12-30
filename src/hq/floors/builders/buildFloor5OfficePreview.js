@@ -4,7 +4,10 @@ import { buildCharacters } from "../../../office/scene/buildCharacters";
 import { animateOfficeStaff } from "../../../office/scene/animateOfficeStaff";
 import { createLuxuryFurnitureFactory } from "../../../shared/furniture/createLuxuryFurniture";
 import { createWarmOfficeMaterials } from "../../../office/scene/createWarmOfficeMaterials";
-import { OFFICE_INTERIOR_BOXES } from "../../../office/config/officeLayoutColliders";
+import {
+  OFFICE_AUTO_DOOR_BOXES,
+  OFFICE_INTERIOR_BOXES,
+} from "../../../office/config/officeLayoutColliders";
 
 const OFFICE_OFFSET_Z = 9.78;
 
@@ -221,6 +224,19 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
         }
       }
     });
+    OFFICE_AUTO_DOOR_BOXES.forEach((box) => {
+      const x1 = toWorldX(box.minX);
+      const x2 = toWorldX(box.maxX);
+      const z1 = toWorldZ(box.minZ);
+      const z2 = toWorldZ(box.maxZ);
+      collisionSystem.addFloor5AutoDoorBox(
+        box.id,
+        Math.min(x1, x2),
+        Math.max(x1, x2),
+        Math.min(z1, z2),
+        Math.max(z1, z2),
+      );
+    });
   }
 
   // Max 6 warm-daylight architectural fill lights (optimized for UHD 630)
@@ -243,14 +259,21 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
   }
 
   const localVisitorPos = new THREE.Vector3();
+  const doorActors = [];
   const onUpdate = (elapsed, dt, worldVisitorPos, reducedMotion) => {
     if (!characters) return;
     let ceoGreeting = false;
+    doorActors.length = 0;
     if (worldVisitorPos) {
       localVisitorPos.set(-worldVisitorPos.x, 0.16, OFFICE_OFFSET_Z - worldVisitorPos.z);
+      doorActors.push(localVisitorPos);
       ceoGreeting =
         worldVisitorPos.x <= -5.0 &&
         worldVisitorPos.z > 15.38;
+    }
+    if (interior?.updateDoors) {
+      const states = interior.updateDoors(dt, doorActors, Boolean(reducedMotion));
+      collisionSystem?.setFloor5AutoDoorsState?.(states);
     }
     animateOfficeStaff({
       employees: characters.employees || [],

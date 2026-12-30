@@ -16,6 +16,7 @@ export class HQCollisionSystem {
     this.staticBoxes = [];
     this.doorBoxes = [];
     this.floor5DoorBoxes = [];
+    this.floor5AutoDoorBoxes = [];
     this.elevatorDoorBoxes = [];
     this.cameraBoxes = [];
     this.doorCameraBoxes = [];
@@ -38,6 +39,9 @@ export class HQCollisionSystem {
   clearLayer(layerName) {
     this.staticBoxes = this.staticBoxes.filter((box) => box.layer !== layerName);
     this.cameraBoxes = this.cameraBoxes.filter((box) => box.layer !== layerName);
+    if (layerName === "floor5Office") {
+      this.floor5AutoDoorBoxes = [];
+    }
   }
 
   addDoorBox(minX, maxX, minZ, maxZ) {
@@ -50,6 +54,18 @@ export class HQCollisionSystem {
 
   addFloor5DoorBox(minX, maxX, minZ, maxZ) {
     this.floor5DoorBoxes.push({ minX, maxX, minZ, maxZ });
+  }
+
+  addFloor5AutoDoorBox(id, minX, maxX, minZ, maxZ) {
+    this.floor5AutoDoorBoxes.push({ id, minX, maxX, minZ, maxZ, enabled: true });
+  }
+
+  setFloor5AutoDoorsState(doorStates = []) {
+    for (let i = 0; i < this.floor5AutoDoorBoxes.length; i += 1) {
+      const box = this.floor5AutoDoorBoxes[i];
+      const match = doorStates.find((d) => d.id === box.id);
+      if (match) box.enabled = !match.passable;
+    }
   }
 
   addFloor5DoorCameraBox(minX, maxX, minY, maxY, minZ, maxZ) {
@@ -119,6 +135,12 @@ export class HQCollisionSystem {
     }
     if (!this.floor5DoorsPassable && this.activeFloor === 5) {
       activeBoxes.push(...this.floor5DoorBoxes);
+    }
+    if (this.activeFloor === 5 && this.floor5AutoDoorBoxes.length > 0) {
+      for (let i = 0; i < this.floor5AutoDoorBoxes.length; i += 1) {
+        const doorBox = this.floor5AutoDoorBoxes[i];
+        if (doorBox.enabled) activeBoxes.push(doorBox);
+      }
     }
     if (!this.elevatorDoorsPassable) {
       for (let i = 0; i < this.elevatorDoorBoxes.length; i++) {

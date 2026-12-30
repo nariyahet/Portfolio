@@ -134,48 +134,110 @@ export function buildInteriorOffice(scene, ctx, quality) {
     parent: scene,
   });
 
-  // CEO Desk Blotter, Aligned Wireless Keyboard & Mouse facing the CEO (+X East side)
-  addBox(0.32, 0.01, 0.72, 8.82, 0.965, -10.5, ceoDeepBrownMat);
-  addBox(0.13, 0.018, 0.38, 8.86, 0.975, -10.45, wMats.charcoalMesh);
-  addBox(0.09, 0.02, 0.06, 8.86, 0.975, -10.74, ceoChampagneGoldMat);
-  addBox(0.15, 0.02, 0.24, 8.56, 0.97, -11.08, ceoCognacLeatherMat);
-  addBox(0.06, 0.08, 0.06, 8.34, 0.99, -9.96, ceoChampagneGoldMat);
+  // Premium Brushed-Aluminum Apple iMac All-in-One Desktop Materials
+  const imacSilverMat = furniture.makeMetalMat(0xdce1e8, 0.22, 0.86);
+  const imacRearMat = furniture.makeMetalMat(0xc9cfd8, 0.26, 0.82);
+  const imacDarkBezelMat = furniture.makeMetalMat(0x16181d, 0.26, 0.34);
+  const imacKeyMat = track(
+    new THREE.MeshStandardMaterial({ color: 0xf4f5f7, roughness: 0.32, metalness: 0.08 }),
+  );
 
-  // CEO Ultrawide Business Analytics Monitor (with crisp dark dashboard screen)
-  const monGroup = new THREE.Group();
-  monGroup.position.set(8.38, 0.96, -9.72);
-  monGroup.rotation.y = Math.PI / 2 - 0.34;
-  const monFoot = new THREE.Mesh(track(new THREE.BoxGeometry(0.18, 0.016, 0.12)), ceoChampagneGoldMat);
-  monFoot.position.set(0, 0.008, 0);
-  const monNeck = new THREE.Mesh(track(new THREE.BoxGeometry(0.04, 0.22, 0.04)), wMats.bronzeFrame);
-  monNeck.position.set(0, 0.12, -0.015);
-  const execMonitor = new THREE.Mesh(track(new THREE.BoxGeometry(0.66, 0.36, 0.03)), wMats.monitorBody);
-  execMonitor.position.set(0, 0.26, 0.01);
-  const monScreen = new THREE.Mesh(track(new THREE.PlaneGeometry(0.6, 0.3)), screenBank.ceoMat);
-  monScreen.position.set(0, 0.26, 0.027);
-  monGroup.add(monFoot, monNeck, execMonitor, monScreen);
-  scene.add(monGroup);
+  // Subtle Dark Leather Desk Mat + Centered Wireless Magic Keyboard & Magic Mouse facing CEO (+X)
+  addBox(0.32, 0.008, 0.74, 8.78, 0.964, -10.5, ceoDeepBrownMat);
 
-  // CEO Executive Laptop displaying live KPIs
-  const laptopGroup = new THREE.Group();
-  laptopGroup.position.set(8.46, 0.96, -11.25);
-  laptopGroup.rotation.y = Math.PI / 2 + 0.4;
-  const laptopBase = new THREE.Mesh(track(new THREE.BoxGeometry(0.32, 0.014, 0.22)), ceoChampagneGoldMat);
-  laptopBase.position.set(0, 0.007, 0);
-  const laptopHinge = new THREE.Group();
-  laptopHinge.position.set(0, 0.014, -0.1);
-  laptopHinge.rotation.x = -0.26;
-  const laptopLidShell = new THREE.Mesh(track(new THREE.BoxGeometry(0.32, 0.2, 0.012)), wMats.bronzeFrame);
-  laptopLidShell.position.set(0, 0.1, 0);
-  const laptopDisplay = new THREE.Mesh(track(new THREE.PlaneGeometry(0.28, 0.17)), screenBank.devScreenMats[5]);
-  laptopDisplay.position.set(0, 0.1, 0.007);
-  laptopHinge.add(laptopLidShell, laptopDisplay);
-  laptopGroup.add(laptopBase, laptopHinge);
-  scene.add(laptopGroup);
+  const magicKeyboardGroup = new THREE.Group();
+  magicKeyboardGroup.position.set(8.79, 0.968, -10.42);
+  magicKeyboardGroup.rotation.y = Math.PI / 2;
+  const kbdDeck = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.36, 0.01, 0.125)),
+    imacSilverMat,
+  );
+  kbdDeck.position.set(0, 0.005, 0);
+  kbdDeck.rotation.x = 0.04;
+  const kbdKeybed = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.34, 0.006, 0.108)),
+    imacKeyMat,
+  );
+  kbdKeybed.position.set(0, 0.01, 0);
+  kbdKeybed.rotation.x = 0.04;
+  magicKeyboardGroup.add(kbdDeck, kbdKeybed);
+  scene.add(magicKeyboardGroup);
 
-  // CEO Ergonomic Executive Chair (aligned at x = 9.25)
+  const magicMouseMesh = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.06, 0.015, 0.105)),
+    imacKeyMat,
+  );
+  magicMouseMesh.position.set(8.79, 0.975, -10.7);
+  const magicMouseBase = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.058, 0.005, 0.102)),
+    imacSilverMat,
+  );
+  magicMouseBase.position.set(8.79, 0.97, -10.7);
+  scene.add(magicMouseBase, magicMouseMesh);
+
+  // Sleek Single Centered Apple iMac All-in-One Display facing CEO (+X East side)
+  const imacGroup = new THREE.Group();
+  imacGroup.position.set(8.38, 0.96, -10.5);
+  imacGroup.rotation.y = Math.PI / 2;
+
+  const imacFoot = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.22, 0.009, 0.15)),
+    imacSilverMat,
+  );
+  imacFoot.position.set(0, 0.0045, 0.005);
+
+  const imacStand = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.115, 0.23, 0.014)),
+    imacSilverMat,
+  );
+  imacStand.position.set(0, 0.112, -0.045);
+  imacStand.rotation.x = 0.14;
+
+  const imacDisplayBack = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.84, 0.5, 0.011)),
+    imacRearMat,
+  );
+  imacDisplayBack.position.set(0, 0.37, 0.006);
+
+  const imacLogoBadge = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(0.026, 0.026, 0.004, 16)),
+    ceoChampagneGoldMat,
+  );
+  imacLogoBadge.rotation.x = Math.PI / 2;
+  imacLogoBadge.position.set(0, 0.38, -0.001);
+
+  const imacBezel = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.828, 0.415, 0.01)),
+    imacDarkBezelMat,
+  );
+  imacBezel.position.set(0, 0.408, 0.011);
+
+  const imacChin = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.832, 0.068, 0.011)),
+    imacSilverMat,
+  );
+  imacChin.position.set(0, 0.16, 0.011);
+
+  const imacScreen = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(0.796, 0.388)),
+    screenBank.ceoMat,
+  );
+  imacScreen.position.set(0, 0.408, 0.017);
+
+  imacGroup.add(
+    imacFoot,
+    imacStand,
+    imacDisplayBack,
+    imacLogoBadge,
+    imacBezel,
+    imacChin,
+    imacScreen,
+  );
+  scene.add(imacGroup);
+
+  // CEO Ergonomic Executive Chair (centered at x = 9.18 directly behind desk)
   const { primaryMesh: ceoChairSeat } = furniture.buildExecutiveChair({
-    x: 9.25,
+    x: 9.18,
     y: 0.19,
     z: -10.5,
     rotY: -Math.PI / 2,
@@ -267,9 +329,10 @@ export function buildInteriorOffice(scene, ctx, quality) {
   [
     execDesk,
     execDeskApron,
-    execMonitor,
-    laptopBase,
-    laptopLidShell,
+    imacDisplayBack,
+    imacBezel,
+    imacStand,
+    kbdDeck,
     ceoChairSeat,
     execSofa,
     execTable,
@@ -335,5 +398,7 @@ export function buildInteriorOffice(scene, ctx, quality) {
     projectKiosks: [],
     kioskCoords: [],
     boardroom,
+    updateDoors: corp.updateDoors,
+    getDoorStates: corp.getDoorStates,
   };
 }

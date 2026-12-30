@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { createRoundedSlabGeometry } from "../../shared/furniture/createLuxuryFurniture";
+import { OFFICE_AUTO_DOOR_SPECS } from "../config/officeLayoutColliders";
 import { createScreenTextureBank } from "./createScreenTextures";
 
 /**
@@ -88,10 +89,10 @@ export function buildCorporateOfficeZones({
     addBox(w + 0.04, 0.06, d + 0.04, x, 0.16 + h, z, bronzeFrameMat, false, false);
   };
 
-  const addOpenGlassDoorLeaf = (hingeX, hingeZ, swingAngleRad, width = 0.94, height = 2.34) => {
+  const createAutoGlassDoorLeaf = (hingeX, hingeZ, closedRotY, openRotY, width = 0.88, height = 2.34) => {
     const doorPivot = new THREE.Group();
     doorPivot.position.set(hingeX, 0.16, hingeZ);
-    doorPivot.rotation.y = swingAngleRad;
+    doorPivot.rotation.y = closedRotY;
 
     const glass = new THREE.Mesh(track(new THREE.BoxGeometry(0.03, height, width)), glassMat);
     glass.position.set(0, height / 2, width / 2);
@@ -119,7 +120,19 @@ export function buildCorporateOfficeZones({
 
     doorPivot.add(glass, stileHinge, stileLock, railTop, railBot);
     group.add(doorPivot);
+    return { pivot: doorPivot, closedRotY, openRotY };
   };
+
+  // Smart Automatic Private Office Doors (L1, L2, L3, L4, R1, R2, R3) — start CLOSED
+  const autoDoorControllers = OFFICE_AUTO_DOOR_SPECS.map((spec) => ({
+    ...spec,
+    isOpen: false,
+    openAmount: 0,
+    passable: false,
+    leafRigs: spec.leaves.map((leaf) =>
+      createAutoGlassDoorLeaf(leaf.hingeX, leaf.hingeZ, leaf.closedRotY, leaf.openRotY, leaf.width),
+    ),
+  }));
 
   const credBodyGeo = track(createRoundedSlabGeometry(2.1, 0.44, 0.64, 0.04, 0.012, 3, 1));
   const credTopGeo = track(createRoundedSlabGeometry(2.14, 0.48, 0.045, 0.04, 0.012, 3, 1));
@@ -294,11 +307,7 @@ export function buildCorporateOfficeZones({
     addBox(0.12, 0.08, dw, dx, 2.58, dz, bronzeFrameMat, false, false);
   });
 
-  addOpenGlassDoorLeaf(-5.3, 7.65, -Math.PI * 0.58, 0.98);
-  addOpenGlassDoorLeaf(-5.3, 1.25, -Math.PI * 0.58, 0.88);
-  addOpenGlassDoorLeaf(-5.3, -0.55, Math.PI * 0.42, -0.88);
-  addOpenGlassDoorLeaf(-5.3, -5.55, -Math.PI * 0.58, 0.98);
-  addOpenGlassDoorLeaf(-5.3, -12.05, -Math.PI * 0.58, 0.98);
+  // Automatic double-leaf glass doors for L1, L2, L3, L4 instantiated in autoDoorControllers above (closed by default)
 
   // Build L1, L3, L4 Spacious Private Offices with occupied-ready PC setups
   buildPrivateOfficeFurniture({
@@ -449,11 +458,7 @@ export function buildCorporateOfficeZones({
     addGlassPartition(0.09, z1 - z0, 5.0, (z0 + z1) * 0.5, 2.45);
   });
 
-  addOpenGlassDoorLeaf(5.0, 7.65, Math.PI * 0.58, -0.98);
-  addOpenGlassDoorLeaf(5.0, 3.1, Math.PI * 0.58, -1.04);
-  addOpenGlassDoorLeaf(5.0, 0.9, -Math.PI * 0.42, 1.04);
-  addOpenGlassDoorLeaf(5.0, -7.4, Math.PI * 0.58, -0.96);
-  addOpenGlassDoorLeaf(5.0, -9.4, -Math.PI * 0.42, 0.96);
+  // Automatic double-leaf glass doors for R1, R2, R3 instantiated in autoDoorControllers above (closed by default)
 
   buildPrivateOfficeFurniture({
     deskX: 8.1,
@@ -580,9 +585,11 @@ export function buildCorporateOfficeZones({
   const monScreenGeo = track(new THREE.PlaneGeometry(0.54, 0.3));
   const kbdGeo = track(new THREE.BoxGeometry(0.13, 0.018, 0.36));
   const mouseGeo = track(new THREE.BoxGeometry(0.09, 0.018, 0.058));
-  const chSeatGeo = track(createRoundedSlabGeometry(0.44, 0.44, 0.072, 0.1, 0.018, 3, 2));
-  const chBackGeo = track(createRoundedSlabGeometry(0.068, 0.4, 0.46, 0.025, 0.014, 3, 2));
-  const chBaseGeo = track(new THREE.CylinderGeometry(0.04, 0.21, 0.3, 10));
+  const chSeatGeo = track(createRoundedSlabGeometry(0.44, 0.44, 0.068, 0.1, 0.018, 3, 2));
+  const chBackGeo = track(createRoundedSlabGeometry(0.064, 0.4, 0.44, 0.025, 0.014, 3, 2));
+  const chSpineGeo = track(createRoundedSlabGeometry(0.044, 0.085, 0.34, 0.016, 0.008, 2, 1));
+  const chColumnGeo = track(new THREE.CylinderGeometry(0.026, 0.032, 0.28, 10));
+  const chFootBarGeo = track(createRoundedSlabGeometry(0.46, 0.046, 0.034, 0.014, 0.008, 2, 1));
 
   const islandDesks = new THREE.InstancedMesh(clusterTopGeo, honeyOakMat, 2);
   const islandDividers = new THREE.InstancedMesh(clusterDividerGeo, bronzeFrameMat, 2);
@@ -608,8 +615,8 @@ export function buildCorporateOfficeZones({
     });
 
     [-1.68, -0.56, 0.56, 1.68].forEach((dz) => {
-      wsSeatSpots.push({ side: -1, x: ix, z: iz + dz }); // West x = -1.15
-      wsSeatSpots.push({ side: 1, x: ix, z: iz + dz }); // East x = +0.95
+      wsSeatSpots.push({ side: -1, x: ix, z: iz + dz }); // West x = -1.22
+      wsSeatSpots.push({ side: 1, x: ix, z: iz + dz }); // East x = +1.02
     });
   });
 
@@ -620,7 +627,9 @@ export function buildCorporateOfficeZones({
   const mice = new THREE.InstancedMesh(mouseGeo, champagneMat, wsCount);
   const chSeats = new THREE.InstancedMesh(chSeatGeo, matteCharcoalMat, wsCount);
   const chBacks = new THREE.InstancedMesh(chBackGeo, matteCharcoalMat, wsCount);
-  const chBases = new THREE.InstancedMesh(chBaseGeo, champagneMat, wsCount);
+  const chSpines = new THREE.InstancedMesh(chSpineGeo, bronzeFrameMat, wsCount);
+  const chColumns = new THREE.InstancedMesh(chColumnGeo, champagneMat, wsCount);
+  const chFootBars = new THREE.InstancedMesh(chFootBarGeo, bronzeFrameMat, wsCount * 2);
 
   // Split 16 textured developer screens across 8 InstancedMesh batches (2 instances per UI theme)
   const monScreenGroups = screens.devScreenMats.map(
@@ -634,8 +643,9 @@ export function buildCorporateOfficeZones({
     const screenRotY = side < 0 ? -Math.PI / 2 : Math.PI / 2;
     const kbdX = x + side * 0.67;
     const mouseZ = z + (side < 0 ? 0.25 : -0.25);
-    const chairX = x + side * 1.05;
-    const backX = chairX + side * 0.19;
+    const chairX = x + side * 1.12;
+    const backX = chairX + side * 0.2;
+    const spineX = chairX + side * 0.205;
 
     dummy.position.set(monX, 0.96, z);
     dummy.rotation.set(0, 0, 0);
@@ -665,17 +675,29 @@ export function buildCorporateOfficeZones({
     dummy.updateMatrix();
     mice.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(chairX, 0.52, z);
+    dummy.position.set(chairX, 0.5, z);
     dummy.updateMatrix();
     chSeats.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(backX, 0.78, z);
+    dummy.position.set(backX, 0.76, z);
     dummy.updateMatrix();
     chBacks.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(chairX, 0.32, z);
+    dummy.position.set(spineX, 0.605, z);
     dummy.updateMatrix();
-    chBases.setMatrixAt(i, dummy.matrix);
+    chSpines.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(chairX, 0.335, z);
+    dummy.updateMatrix();
+    chColumns.setMatrixAt(i, dummy.matrix);
+
+    [Math.PI * 0.25, -Math.PI * 0.25].forEach((rotAngle, bIdx) => {
+      dummy.position.set(chairX, 0.178, z);
+      dummy.rotation.set(0, rotAngle, 0);
+      dummy.updateMatrix();
+      chFootBars.setMatrixAt(i * 2 + bIdx, dummy.matrix);
+    });
+    dummy.rotation.set(0, 0, 0);
   });
 
   [
@@ -688,7 +710,9 @@ export function buildCorporateOfficeZones({
     mice,
     chSeats,
     chBacks,
-    chBases,
+    chSpines,
+    chColumns,
+    chFootBars,
     ...monScreenGroups,
   ].forEach((inst) => {
     inst.instanceMatrix.needsUpdate = true;
@@ -754,9 +778,67 @@ export function buildCorporateOfficeZones({
     parent: group,
   });
 
+  const OPEN_RADIUS = 2.25;
+  const CLOSE_RADIUS = 2.75;
+
+  const updateDoors = (dt = 0.016, actors = [], reducedMotion = false) => {
+    const safeDt = Math.min(Math.max(dt || 0.016, 0.001), 0.08);
+    for (let i = 0; i < autoDoorControllers.length; i += 1) {
+      const door = autoDoorControllers[i];
+      let minDist = Infinity;
+      let thresholdOccupied = false;
+
+      for (let a = 0; a < actors.length; a += 1) {
+        const actor = actors[a];
+        if (!actor) continue;
+        const dx = actor.x - door.wallX;
+        const dz = actor.z - door.centerZ;
+        const dist = Math.hypot(dx, dz);
+        if (dist < minDist) minDist = dist;
+
+        if (
+          Math.abs(dx) <= 0.72 &&
+          actor.z >= door.minZ - 0.32 &&
+          actor.z <= door.maxZ + 0.32
+        ) {
+          thresholdOccupied = true;
+        }
+      }
+
+      const wantsOpen =
+        thresholdOccupied ||
+        (door.isOpen ? minDist <= CLOSE_RADIUS : minDist <= OPEN_RADIUS);
+      door.isOpen = wantsOpen;
+
+      const target = wantsOpen ? 1 : 0;
+      if (reducedMotion) {
+        door.openAmount = target;
+      } else {
+        const rate = wantsOpen ? 9.5 : 5.5;
+        door.openAmount += (target - door.openAmount) * Math.min(1, safeDt * rate);
+        if (Math.abs(target - door.openAmount) < 0.002) {
+          door.openAmount = target;
+        }
+      }
+
+      for (let l = 0; l < door.leafRigs.length; l += 1) {
+        const leaf = door.leafRigs[l];
+        leaf.pivot.rotation.y =
+          leaf.closedRotY + (leaf.openRotY - leaf.closedRotY) * door.openAmount;
+      }
+
+      door.passable = thresholdOccupied || door.openAmount > 0.42;
+    }
+    return autoDoorControllers;
+  };
+
+  const getDoorStates = () => autoDoorControllers;
+
   return {
     group,
     receptionTargets: [recTop, recApron, waitSofa, waitChair].filter(Boolean),
     loungeTargets: [rearLoungeSofa, rearLoungeChairL, rearLoungeChairR, rearLoungeTable].filter(Boolean),
+    updateDoors,
+    getDoorStates,
   };
 }

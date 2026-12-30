@@ -69,8 +69,8 @@ export function buildCharacters(scene, ctx, quality) {
   const wsCoords = [];
   [-0.5, -7.9].forEach((iz) => {
     [-1.68, -0.56, 0.56, 1.68].forEach((dz) => {
-      wsCoords.push({ x: -1.15, z: iz + dz, rotY: Math.PI / 2 });
-      wsCoords.push({ x: 0.95, z: iz + dz, rotY: -Math.PI / 2 });
+      wsCoords.push({ x: -1.22, z: iz + dz, rotY: Math.PI / 2 });
+      wsCoords.push({ x: 1.02, z: iz + dz, rotY: -Math.PI / 2 });
     });
   });
 
@@ -207,10 +207,10 @@ export function buildCharacters(scene, ctx, quality) {
   );
 
   // ========================
-  // 4. DISTINGUISHED MALE CEO INSIDE GRAND CEO OFFICE R3 ([+9.25, -10.50])
+  // 4. DISTINGUISHED MALE CEO INSIDE GRAND CEO OFFICE R3 ([+9.18, -10.50])
   // ========================
   const ceoChar = buildCharacter({
-    x: 9.25,
+    x: 9.18,
     y: 0.19,
     z: -10.5,
     rotY: -Math.PI / 2,

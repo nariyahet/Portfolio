@@ -101,3 +101,117 @@ export const OFFICE_INTERIOR_BOXES = [
   { id: "npc-waiting-lobby", minX: -2.45, maxX: -1.95, minY: 0.16, maxY: 1.85, minZ: 8.9, maxZ: 9.4, blocksCamera: false },
   { id: "npc-collab-west", minX: -2.35, maxX: -1.85, minY: 0.16, maxY: 1.85, minZ: -4.25, maxZ: -3.75, blocksCamera: false },
 ];
+
+/**
+ * Smart automatic double-leaf glass doors for every private office, meeting room,
+ * conference room, and CEO suite on Floor 05 (L1, L2, L3, L4, R1, R2, R3).
+ * Starts closed (`openAmount = 0`) and opens automatically on visitor/staff proximity.
+ */
+export const OFFICE_AUTO_DOOR_SPECS = [
+  {
+    id: "auto-door-l1",
+    label: "Private Office L1",
+    wing: "left",
+    wallX: -5.3,
+    minZ: 6.05,
+    maxZ: 7.65,
+    centerZ: 6.85,
+    leaves: [
+      { hingeX: -5.3, hingeZ: 7.65, width: 0.78, closedRotY: Math.PI, openRotY: Math.PI + 1.62 },
+      { hingeX: -5.3, hingeZ: 6.05, width: 0.78, closedRotY: 0, openRotY: -1.62 },
+    ],
+  },
+  {
+    id: "auto-door-l2",
+    label: "Meeting Room L2",
+    wing: "left",
+    wallX: -5.3,
+    minZ: -0.55,
+    maxZ: 1.25,
+    centerZ: 0.35,
+    leaves: [
+      { hingeX: -5.3, hingeZ: 1.25, width: 0.88, closedRotY: Math.PI, openRotY: Math.PI + 1.62 },
+      { hingeX: -5.3, hingeZ: -0.55, width: 0.88, closedRotY: 0, openRotY: -1.62 },
+    ],
+  },
+  {
+    id: "auto-door-l3",
+    label: "Private Office L3",
+    wing: "left",
+    wallX: -5.3,
+    minZ: -7.15,
+    maxZ: -5.55,
+    centerZ: -6.35,
+    leaves: [
+      { hingeX: -5.3, hingeZ: -5.55, width: 0.78, closedRotY: Math.PI, openRotY: Math.PI + 1.62 },
+      { hingeX: -5.3, hingeZ: -7.15, width: 0.78, closedRotY: 0, openRotY: -1.62 },
+    ],
+  },
+  {
+    id: "auto-door-l4",
+    label: "Private Office L4",
+    wing: "left",
+    wallX: -5.3,
+    minZ: -13.65,
+    maxZ: -12.05,
+    centerZ: -12.85,
+    leaves: [
+      { hingeX: -5.3, hingeZ: -12.05, width: 0.78, closedRotY: Math.PI, openRotY: Math.PI + 1.62 },
+      { hingeX: -5.3, hingeZ: -13.65, width: 0.78, closedRotY: 0, openRotY: -1.62 },
+    ],
+  },
+  {
+    id: "auto-door-r1",
+    label: "Private Office R1",
+    wing: "right",
+    wallX: 5.0,
+    minZ: 6.05,
+    maxZ: 7.65,
+    centerZ: 6.85,
+    leaves: [
+      { hingeX: 5.0, hingeZ: 7.65, width: 0.78, closedRotY: Math.PI, openRotY: Math.PI - 1.62 },
+      { hingeX: 5.0, hingeZ: 6.05, width: 0.78, closedRotY: 0, openRotY: 1.62 },
+    ],
+  },
+  {
+    id: "auto-door-r2",
+    label: "Executive Conference Room R2",
+    wing: "right",
+    wallX: 5.0,
+    minZ: 0.9,
+    maxZ: 3.1,
+    centerZ: 2.0,
+    leaves: [
+      { hingeX: 5.0, hingeZ: 3.1, width: 1.08, closedRotY: Math.PI, openRotY: Math.PI - 1.62 },
+      { hingeX: 5.0, hingeZ: 0.9, width: 1.08, closedRotY: 0, openRotY: 1.62 },
+    ],
+  },
+  {
+    id: "auto-door-r3",
+    label: "CEO Executive Suite R3",
+    wing: "right",
+    wallX: 5.0,
+    minZ: -9.4,
+    maxZ: -7.4,
+    centerZ: -8.4,
+    leaves: [
+      { hingeX: 5.0, hingeZ: -7.4, width: 0.98, closedRotY: Math.PI, openRotY: Math.PI - 1.62 },
+      { hingeX: 5.0, hingeZ: -9.4, width: 0.98, closedRotY: 0, openRotY: 1.62 },
+    ],
+  },
+];
+
+export const OFFICE_AUTO_DOOR_BOXES = OFFICE_AUTO_DOOR_SPECS.map((d) => ({
+  id: d.id,
+  minX: d.wallX - 0.06,
+  maxX: d.wallX + 0.06,
+  minY: 0.16,
+  maxY: 2.55,
+  minZ: d.minZ,
+  maxZ: d.maxZ,
+  blocksWalk: true,
+  blocksCamera: false,
+  isPartitionWall: false,
+  isAutoDoor: true,
+  enabled: true,
+}));

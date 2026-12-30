@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
   EXPANDED_OFFICE_LOCAL_BOUNDS,
+  OFFICE_AUTO_DOOR_BOXES,
   OFFICE_INTERIOR_BOXES,
 } from "../config/officeLayoutColliders";
 
@@ -57,11 +58,22 @@ export class OfficeCollisionSystem {
     OFFICE_INTERIOR_BOXES.forEach((box) => {
       this._add(createBox(box.id, box.minX, box.maxX, box.minY, box.maxY, box.minZ, box.maxZ, box));
     });
+    OFFICE_AUTO_DOOR_BOXES.forEach((box) => {
+      this._add(createBox(box.id, box.minX, box.maxX, box.minY, box.maxY, box.minZ, box.maxZ, box));
+    });
   }
 
   setGateOpen(isOpen) {
     const gate = this.colliderMap.get("front-gate-door");
     if (gate) gate.enabled = !isOpen;
+  }
+
+  setAutoDoorsState(doorStates = []) {
+    for (let i = 0; i < doorStates.length; i += 1) {
+      const door = doorStates[i];
+      const box = this.colliderMap.get(door.id);
+      if (box) box.enabled = !door.passable;
+    }
   }
 
   /**

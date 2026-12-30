@@ -496,6 +496,23 @@ export class OfficeEngine {
     const nearReception =
       vPos.z < 9.4 && distToReception < 3.2 && Math.abs(vPos.x) <= 3.35;
 
+    // Update smart automatic private office doors (open smoothly on visitor/receptionist approach)
+    if (this.interior?.updateDoors) {
+      const doorActors = [vPos];
+      if (
+        this.characters?.receptionist?.root &&
+        this.animationController?.receptionState !== "seated"
+      ) {
+        doorActors.push(this.characters.receptionist.root.position);
+      }
+      const states = this.interior.updateDoors(
+        deltaSeconds,
+        doorActors,
+        Boolean(this.quality?.prefersReducedMotion),
+      );
+      this.collisionSystem.setAutoDoorsState(states);
+    }
+
     // Update articulated characters first so camera tracks exact same-frame position
     this.animationController.update({
       deltaSeconds,

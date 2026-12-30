@@ -587,7 +587,7 @@ export function buildUnifiedOfficeLobby(
 
     // Ergonomic High-Back Executive Chair behind Desk
     furniture.buildExecutiveChair({
-      x: deskX + sideSign * 0.96,
+      x: deskX + sideSign * 0.72,
       y: 0.11,
       z: deskZ,
       rotY: deskRotY,

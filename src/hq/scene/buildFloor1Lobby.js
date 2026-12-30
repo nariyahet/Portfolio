@@ -914,12 +914,12 @@ export function buildFloor1Lobby(scene, ctx, quality, collisionSystem) {
 
   deskMeshes.push(deskMatPad, laptopBase, laptopScreen, monStand, monBase, monPanel);
 
-  // Contoured Ivory & Champagne Gold Ergonomic Receptionist Chair
+  // Contoured Ivory & Champagne Gold Ergonomic Receptionist Chair (grounded at y = 0.10 directly behind Receptionist)
   const lobbyFurniture = createLuxuryFurnitureFactory(quality, track);
   lobbyFurniture.buildExecutiveChair({
     x: 0,
-    y: 0.08,
-    z: -5.52,
+    y: 0.1,
+    z: -5.2,
     rotY: 0,
     outerMat: ivoryStoneMat,
     cushionMat: sandBeigeMat,
