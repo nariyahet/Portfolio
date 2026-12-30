@@ -83,7 +83,7 @@ export const ELEVATOR_FLOORS = [
 
 export const ELEVATOR_CONFIG = {
   portalZ: -6.55,
-  cabinCenter: { x: 0, z: -7.95 },
+  cabinCenter: { x: -0.34, z: -7.72 },
   outsideBoardPos: { x: 0, z: -5.1 },
   cabinBounds: {
     minX: -1.42,
@@ -92,15 +92,15 @@ export const ELEVATOR_CONFIG = {
     maxZ: -6.72,
   },
   cabinCamera: {
-    pos: [-1.18, 2.02, -8.72],
-    lookAt: [0.28, 1.32, -6.82],
+    pos: [-1.24, 1.88, -8.84],
+    lookAt: [0.36, 1.44, -7.28],
   },
   floor1Pose: {
     origin: { x: -2.3, y: 0, z: -2.0 },
     rotY: Math.PI / 2,
     portalX: -8.85,
     portalZ: -2.0,
-    cabinCenter: { x: -10.25, z: -2.0 },
+    cabinCenter: { x: -10.02, z: -1.66 },
     outsideBoardPos: { x: -6.15, z: -2.0 },
     facingRotY: Math.PI / 2,
     cabinBounds: {
@@ -110,8 +110,8 @@ export const ELEVATOR_CONFIG = {
       maxZ: -0.58,
     },
     cabinCamera: {
-      pos: [-11.02, 2.02, -0.82],
-      lookAt: [-9.12, 1.32, -2.28],
+      pos: [-11.14, 1.88, -0.76],
+      lookAt: [-9.58, 1.44, -2.36],
     },
   },
   doorOpenDuration: 0.65,

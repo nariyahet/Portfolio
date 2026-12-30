@@ -162,6 +162,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     cabinLedBar1,
     cabinLedBar2,
     cabinBtnMeshes,
+    updatePanelHighlight,
   } = buildLuxuryElevatorCabin({
     cabinGroup,
     mats,
@@ -836,6 +837,11 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     collisionSystem.addCameraBox(-4.56, -3.44, 0, 1.25, -5.06, -1.64, "cam-f5-rec-desk", "upperLanding");
   }
 
+  const syncFloorDisplay = (floorNumber, direction = "", statusText = "", targetFloor = null, isMoving = false) => {
+    updateFloorDisplay(floorNumber, direction, statusText);
+    updatePanelHighlight?.(floorNumber, targetFloor, isMoving);
+  };
+
   return {
     cabinGroup,
     upperPortalWingsGroup,
@@ -848,7 +854,8 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     cabinLedBar1,
     cabinLedBar2,
     cabinBtnMeshes,
-    updateFloorDisplay,
+    updateFloorDisplay: syncFloorDisplay,
+    updatePanelHighlight,
     updateLandingPlacard,
     updateFloor5Landing,
     interactiveMeshes,

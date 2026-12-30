@@ -143,6 +143,35 @@ function createBeigeMarbleFloorTexture(track) {
   return tex;
 }
 
+function createCopButtonTexture(track, floorNum) {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const c = canvas.getContext("2d");
+  if (!c) return null;
+
+  c.fillStyle = "#1c1916";
+  c.fillRect(0, 0, 64, 64);
+
+  c.strokeStyle = "#d9c29c";
+  c.lineWidth = 4;
+  c.beginPath();
+  c.arc(32, 32, 27, 0, Math.PI * 2);
+  c.stroke();
+
+  c.fillStyle = "#f4e6cf";
+  c.font = "bold 26px Arial, sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(String(floorNum).padStart(2, "0"), 32, 33);
+
+  const tex = track(new THREE.CanvasTexture(canvas));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function createCopFaceplateTexture(track) {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
@@ -562,7 +591,8 @@ export function buildLuxuryElevatorCabin({
   interactiveMeshes.push(copHousing, copFace, copMiniDisplay);
 
   // Tactile Cylindrical Floor Selection Buttons (Floors 01–10 mapped cleanly on COP faceplate)
-  const btnCapGeo = track(new THREE.CylinderGeometry(0.026, 0.026, 0.018, 12));
+  const btnCapGeo = track(new THREE.CylinderGeometry(0.03, 0.03, 0.016, 14));
+  const btnSideMat = btnCapMat;
   const cabinBtnMeshes = [];
   for (let b = 0; b < 10; b += 1) {
     const col = b % 2;
@@ -570,14 +600,44 @@ export function buildLuxuryElevatorCabin({
     const bx = col === 0 ? -0.072 : 0.072;
     const by = -0.235 + row * 0.105;
 
-    const btnMesh = new THREE.Mesh(btnCapGeo, btnCapMat);
+    const btnTex = createCopButtonTexture(track, b + 1);
+    const faceMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: btnTex,
+        emissive: new THREE.Color(0xc9a362),
+        emissiveIntensity: b === 0 ? 0.5 : 0.06,
+        roughness: 0.3,
+        metalness: 0.25,
+      }),
+    );
+
+    const btnMesh = new THREE.Mesh(btnCapGeo, [btnSideMat, faceMat, btnSideMat]);
     btnMesh.rotation.x = Math.PI / 2;
     btnMesh.position.set(bx, by, 0.024);
-    btnMesh.userData = { interactionType: "elevator_panel", floorNumber: b + 1 };
+    btnMesh.userData = { interactionType: "elevator_panel", floorNumber: b + 1, faceMat };
     copGroup.add(btnMesh);
     cabinBtnMeshes.push(btnMesh);
     interactiveMeshes.push(btnMesh);
   }
+
+  const updatePanelHighlight = (currentFloor, targetFloor = null, isMoving = false) => {
+    cabinBtnMeshes.forEach((btnMesh) => {
+      const f = btnMesh.userData.floorNumber;
+      const mat = btnMesh.userData.faceMat;
+      if (!mat) return;
+      if (isMoving && f === targetFloor) {
+        mat.emissive.setHex(0xffe099);
+        mat.emissiveIntensity = 1.05;
+      } else if (f === currentFloor) {
+        mat.emissive.setHex(0xd4a964);
+        mat.emissiveIntensity = 0.62;
+      } else {
+        mat.emissive.setHex(0xc9a362);
+        mat.emissiveIntensity = 0.08;
+      }
+    });
+  };
 
   return {
     upperPortalWingsGroup,
@@ -587,5 +647,6 @@ export function buildLuxuryElevatorCabin({
     cabinLedBar1,
     cabinLedBar2,
     cabinBtnMeshes,
+    updatePanelHighlight,
   };
 }

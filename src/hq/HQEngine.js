@@ -336,11 +336,10 @@ export class HQEngine {
         if (payload.interactionType === "elevator_call") {
           this.boardElevator();
         } else if (payload.interactionType === "elevator_panel") {
-          if (
-            this.elevatorController?.fsm.state === "SELECTING" &&
-            payload.floorNumber
-          ) {
-            this.selectElevatorFloor(payload.floorNumber);
+          if (payload.floorNumber) {
+            if (!this.selectElevatorFloor(payload.floorNumber)) {
+              this.boardElevator();
+            }
           } else {
             this.boardElevator();
           }
@@ -694,12 +693,15 @@ export class HQEngine {
     const nearElevatorPortal = Boolean(
       this.elevatorController?.isVisitorNearOutsidePortal(),
     );
+    const insideElevatorCabin = Boolean(
+      this.elevatorController?.isVisitorInsideCabin(),
+    );
 
     if (
       this.queuedBoardOnArrival &&
       elevFsmState === "IDLE"
     ) {
-      if (nearElevatorPortal) {
+      if (nearElevatorPortal || insideElevatorCabin) {
         this.queuedBoardOnArrival = false;
         this.elevatorController?.requestBoardElevator();
       } else if (!this.movementController.autoWalkTarget) {
@@ -762,6 +764,12 @@ export class HQEngine {
       };
     } else if (this.elevatorController?.fsm.isBusy()) {
       this.activeHint = null;
+    } else if (insideElevatorCabin) {
+      this.activeHint = {
+        id: "elevator-cabin-idle",
+        title: `Inside Elevator · Floor ${curFloorNum}`,
+        actionText: "Press E to Select Floor 01–10 · or Walk forward (W) into Lobby",
+      };
     } else if (nearElevatorPortal && !isExteriorView) {
       this.activeHint = {
         id: "elevator-portal",
@@ -1415,7 +1423,10 @@ export class HQEngine {
       return;
     }
 
-    if (this.elevatorController?.isVisitorNearOutsidePortal()) {
+    if (
+      this.elevatorController?.isVisitorNearOutsidePortal() ||
+      this.elevatorController?.isVisitorInsideCabin()
+    ) {
       this.boardElevator();
       return;
     }

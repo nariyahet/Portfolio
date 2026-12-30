@@ -366,10 +366,11 @@ export class HQCameraController {
     if (
       visitorMoved &&
       activeFloor === 5 &&
-      this.viewMode === "elevator" &&
+      (this.viewMode === "elevator" || this.customPresetActive) &&
       vp.z > -6.35
     ) {
-      // Smoothly transition from Floor 05 open-elevator view into landing follow as visitor walks out
+      // Smoothly transition from Floor 05 open-elevator arrival view into landing follow as visitor walks out
+      this.customPresetActive = false;
       this.setViewMode("upper_landing", { preserveAngle: false });
     } else if (
       visitorMoved &&
@@ -402,9 +403,9 @@ export class HQCameraController {
 
       if (this.viewMode === "elevator") {
         const b = getElevatorPose(this.collisionSystem?.activeFloor || 1).cabinBounds;
-        this.camera.position.x = clamp(this.camera.position.x, b.minX + 0.04, b.maxX - 0.04);
-        this.camera.position.z = clamp(this.camera.position.z, b.minZ + 0.04, b.maxZ - 0.04);
-        this.camera.position.y = clamp(this.camera.position.y, 0.9, 2.65);
+        this.camera.position.x = clamp(this.camera.position.x, b.minX + 0.06, b.maxX - 0.06);
+        this.camera.position.z = clamp(this.camera.position.z, b.minZ + 0.06, b.maxZ - 0.06);
+        this.camera.position.y = clamp(this.camera.position.y, 1.05, 2.62);
       } else {
         this.camera.position.y = clamp(this.camera.position.y, 1.4, 52);
       }

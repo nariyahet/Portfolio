@@ -52,6 +52,8 @@ export class ElevatorController {
     this.mountRequestId = 0;
     this.disposed = false;
     this.baseLightIntensity = assembly.cabinLight.intensity;
+    this.justArrivedInCabin = false;
+    this.wasInsideCabinIdle = false;
   }
 
   getFloorViewMode(floorNumber) {
@@ -129,10 +131,14 @@ export class ElevatorController {
     }
 
     if (this.isVisitorInsideCabin()) {
+      this.justArrivedInCabin = false;
+      this.wasInsideCabinIdle = true;
       this.fsm.state = ELEVATOR_STATES.SELECTING;
       this.floorSelectOpen = true;
+      this.doors.setTargetOpen(true);
       this.cameraController.setViewMode("elevator");
-      this.statusNote = `Inside Cabin · Floor ${this.currentFloor}`;
+      this.statusNote = `Inside Elevator · Floor ${this.currentFloor}`;
+      this.assembly.updateFloorDisplay(this.currentFloor, "", "Select Floor 1–10", null, false);
       this.onStateChange?.();
       if (this.queuedDestination && this.queuedDestination !== this.currentFloor) {
         const dest = this.queuedDestination;
@@ -210,7 +216,13 @@ export class ElevatorController {
 
     const dir = target > this.currentFloor ? "up" : "down";
     this.statusNote = `Closing doors · Destination Floor ${target}`;
-    this.assembly.updateFloorDisplay(this.currentFloor, dir, `Target: FL 0${target}`.replace("010", "10"));
+    this.assembly.updateFloorDisplay(
+      this.currentFloor,
+      dir,
+      `Target: FL ${String(target).padStart(2, "0")}`,
+      target,
+      true,
+    );
     this.onStateChange?.();
     return true;
   }
@@ -434,6 +446,24 @@ export class ElevatorController {
       case ELEVATOR_STATES.IDLE: {
         this.assembly.cabinLight.intensity = this.baseLightIntensity;
         this.assembly.cabinGroup.position.y = 0;
+
+        const insideCabinNow = this.isVisitorInsideCabin();
+        if (!insideCabinNow) {
+          this.justArrivedInCabin = false;
+        }
+
+        // Entering the open elevator cabin manually via WASD immediately activates Floor 1-10 selection
+        if (
+          insideCabinNow &&
+          !this.justArrivedInCabin &&
+          !this.wasInsideCabinIdle &&
+          this.doors.openAmount > 0.55
+        ) {
+          this.wasInsideCabinIdle = true;
+          this.requestBoardElevator();
+          break;
+        }
+        this.wasInsideCabinIdle = insideCabinNow;
         break;
       }
 
@@ -457,8 +487,10 @@ export class ElevatorController {
             this.statusNote = "Entering elevator cabin...";
             this.onStateChange?.();
           } else if (this.currentFloor === 5) {
-            // Keep Floor 05 visitor stationary inside the open elevator until user initiates movement
+            // Keep Floor 05 visitor stationary inside the open elevator until they walk out or press E
             this.floorSelectOpen = false;
+            this.justArrivedInCabin = true;
+            this.wasInsideCabinIdle = true;
             this.movementController.clearAutoWalk?.();
             this.visitor.root.rotation.y = pose.facingRotY;
             this.doors.setTargetOpen(true);
@@ -467,6 +499,8 @@ export class ElevatorController {
               5,
               "",
               ELEVATOR_FLOORS[4]?.statusLabel || "",
+              null,
+              false,
             );
             this.statusNote = "";
             this.onStateChange?.();
@@ -494,9 +528,11 @@ export class ElevatorController {
         );
         if (distToCabin < 0.35 || this.fsm.stateElapsed > 2.4) {
           this.visitor.root.rotation.y = pose.facingRotY; // Face doors & control console
+          this.justArrivedInCabin = false;
+          this.wasInsideCabinIdle = true;
           this.fsm.transition(ELEVATOR_STATES.SELECTING);
           this.floorSelectOpen = true;
-          this.assembly.updateFloorDisplay(this.currentFloor, "", "Select Floor 1–10");
+          this.assembly.updateFloorDisplay(this.currentFloor, "", "Select Floor 1–10", null, false);
           this.statusNote = `Inside Elevator · Floor ${this.currentFloor}`;
           this.onStateChange?.();
 
@@ -557,6 +593,8 @@ export class ElevatorController {
             nextDisplay,
             dir,
             `En Route · Floor ${this.targetFloor}`,
+            this.targetFloor,
+            true,
           );
           this.statusNote = statusMsg;
           this.onStateChange?.();
@@ -565,6 +603,8 @@ export class ElevatorController {
             this.displayFloor,
             dir,
             `En Route · Floor ${this.targetFloor}`,
+            this.targetFloor,
+            true,
           );
         }
 
@@ -581,7 +621,7 @@ export class ElevatorController {
           this.assembly.cabinGroup.position.y = 0;
           this.assembly.cabinLight.intensity = this.baseLightIntensity;
           this.fsm.transition(ELEVATOR_STATES.ARRIVING);
-          this.assembly.updateFloorDisplay(this.currentFloor, "", "Arrived");
+          this.assembly.updateFloorDisplay(this.currentFloor, "", "Arrived", null, false);
           this.statusNote = `Arrived at Floor ${this.currentFloor}`;
           this.onStateChange?.();
         }
@@ -597,10 +637,10 @@ export class ElevatorController {
           this.fsm.transition(ELEVATOR_STATES.OPENING, "exit");
           this.doors.setTargetOpen(true);
           if (this.currentFloor === 5) {
-            // Unobstructed cabin-interior view looking through opening doors into Floor 05 Lobby
+            // Framed cabin-interior view looking past visitor through opening doors into Floor 05 Lobby
             this.cameraController.blendToPreset(
-              { x: -0.42, y: 1.9, z: -8.78 },
-              { x: 0.08, y: 1.48, z: -2.0 },
+              { x: -1.16, y: 1.9, z: -8.82 },
+              { x: 0.22, y: 1.48, z: -3.6 },
             );
           } else {
             this.cameraController.setViewMode(this.getFloorViewMode(this.currentFloor), {
@@ -624,7 +664,15 @@ export class ElevatorController {
           this.floorSelectOpen = false;
           this.doors.setTargetOpen(false);
           this.fsm.transition(ELEVATOR_STATES.IDLE);
-          this.assembly.updateFloorDisplay(this.currentFloor, "", ELEVATOR_FLOORS[this.currentFloor - 1]?.statusLabel || "");
+          this.justArrivedInCabin = false;
+          this.wasInsideCabinIdle = false;
+          this.assembly.updateFloorDisplay(
+            this.currentFloor,
+            "",
+            ELEVATOR_FLOORS[this.currentFloor - 1]?.statusLabel || "",
+            null,
+            false,
+          );
           this.statusNote = "";
           this.onStateChange?.();
         }
