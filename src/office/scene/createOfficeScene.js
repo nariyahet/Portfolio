@@ -6,22 +6,22 @@ import { buildCharacters } from "./buildCharacters";
 
 export function createOfficeScene(quality) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1f2329);
-  scene.fog = new THREE.FogExp2(0x1f2329, 0.0055);
+  scene.background = new THREE.Color(0xece4d8);
+  scene.fog = new THREE.FogExp2(0xede5d8, 0.0024);
 
   const matCtx = createOfficeMaterials(quality);
   const { track } = matCtx;
 
-  // Balanced studio architectural lighting under complete indoor roof & ceiling
-  const hemiLight = new THREE.HemisphereLight(0xf1f5f9, 0x30343b, 1.56);
+  // Bright natural daylight + warm architectural studio fill across all office zones
+  const hemiLight = new THREE.HemisphereLight(0xfff9f0, 0x8b7b6b, 1.72);
   hemiLight.position.set(0, 32, 0);
   scene.add(hemiLight);
 
-  const ambientLight = new THREE.AmbientLight(0xdce1e5, 0.58);
+  const ambientLight = new THREE.AmbientLight(0xf6ede0, 0.64);
   scene.add(ambientLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfaf8f5, 1.25);
-  sunLight.position.set(22, 32, 22);
+  const sunLight = new THREE.DirectionalLight(0xfff4e0, 1.38);
+  sunLight.position.set(-22, 30, 18);
   if (quality.shadows) {
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
@@ -35,21 +35,21 @@ export function createOfficeScene(quality) {
   }
   scene.add(sunLight);
 
-  // Subtle rim/fill light so Titanium trims & sculpted human characters keep clean 3D volume
-  const fillLight = new THREE.DirectionalLight(0xdce1e5, 0.48);
-  fillLight.position.set(-20, 18, -16);
+  // Soft warm rim/fill light so Light Oak, Travertine, and Human Characters keep crisp volume
+  const fillLight = new THREE.DirectionalLight(0xfff1dc, 0.56);
+  fillLight.position.set(20, 18, -16);
   scene.add(fillLight);
 
-  // Lightweight interior ceiling bounce lights across Atrium, Reception & Wings (no shadow cost)
+  // Lightweight warm architectural ceiling lights across Atrium, Open Workspaces & East/West Wings
   const ceilingFillLights = [];
   [
-    [0, 3.45, 11.2, 16, 15],
-    [0, 3.45, 3.8, 18, 18],
-    [-8.0, 3.45, -1.8, 14, 16],
-    [8.0, 3.45, -1.8, 14, 16],
+    [0, 3.45, 11.2, 16, 16],
+    [-2.0, 3.45, 3.2, 20, 19],
+    [-5.5, 3.45, -3.5, 16, 18],
+    [8.0, 3.45, -1.8, 15, 16],
   ].forEach(([lx, ly, lz, intensity, dist], idx) => {
     if (quality.tier === "low" && idx > 1) return;
-    const pt = new THREE.PointLight(0xf6f4ef, quality.tier === "low" ? intensity * 1.15 : intensity, dist, 1.35);
+    const pt = new THREE.PointLight(0xfff1dc, quality.tier === "low" ? intensity * 1.15 : intensity, dist, 1.35);
     pt.position.set(lx, ly, lz);
     scene.add(pt);
     ceilingFillLights.push(pt);

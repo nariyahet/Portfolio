@@ -56,7 +56,7 @@ export function createOfficeMaterials(quality) {
     return texture;
   };
 
-  // Architectural large-format Ice Silver porcelain floor tile texture
+  // Architectural large-format Warm Beige Travertine Marble floor tile texture
   const createFloorTileTexture = () => {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
@@ -64,17 +64,27 @@ export function createOfficeMaterials(quality) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    ctx.fillStyle = "#dce1e5";
+    ctx.fillStyle = "#ece2d3";
     ctx.fillRect(0, 0, 256, 256);
 
-    // Subtle stone variation between neighboring slabs
-    ctx.fillStyle = "#d4dadf";
+    // Subtle natural stone variation between neighboring slabs
+    ctx.fillStyle = "#e4d7c5";
     ctx.fillRect(0, 0, 128, 128);
     ctx.fillRect(128, 128, 128, 128);
 
-    // Refined Titanium grout lines
-    ctx.strokeStyle = "#b5bec6";
-    ctx.lineWidth = 3;
+    // Whisper-soft marble veining lines
+    ctx.strokeStyle = "rgba(182, 162, 138, 0.28)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(12, 34);
+    ctx.quadraticCurveTo(68, 52, 118, 28);
+    ctx.moveTo(138, 168);
+    ctx.quadraticCurveTo(192, 152, 246, 184);
+    ctx.stroke();
+
+    // Warm champagne-taupe grout lines
+    ctx.strokeStyle = "#d1c1ab";
+    ctx.lineWidth = 2.5;
     ctx.strokeRect(0, 0, 128, 128);
     ctx.strokeRect(128, 0, 128, 128);
     ctx.strokeRect(0, 128, 128, 128);
@@ -141,88 +151,88 @@ export function createOfficeMaterials(quality) {
   const floorTileTex = createFloorTileTexture();
 
   const mats = {
-    // Core Titanium Graphite Corporate Identity
-    graphite: makeStandard({ color: 0x30343b, roughness: 0.48, metalness: 0.28 }),
-    graphiteMatte: makeStandard({ color: 0x363b43, roughness: 0.72, metalness: 0.08 }),
-    titanium: makeStandard({ color: 0x89939d, roughness: 0.34, metalness: 0.56 }),
-    titaniumSoft: makeStandard({ color: 0x9ca6b0, roughness: 0.58, metalness: 0.22 }),
-    iceSilver: makeStandard({ color: 0xdce1e5, roughness: 0.42, metalness: 0.14 }),
-    iceSilverMatte: makeStandard({ color: 0xe6eaed, roughness: 0.72, metalness: 0.04 }),
+    // Core Warm Corporate Palette (Ivory Plaster, Bronze Frame, Honey Oak, Champagne Trim)
+    graphite: makeStandard({ color: 0x453d37, roughness: 0.46, metalness: 0.34 }),
+    graphiteMatte: makeStandard({ color: 0xefe7da, roughness: 0.78, metalness: 0.04 }),
+    titanium: makeStandard({ color: 0xc2a378, roughness: 0.34, metalness: 0.62 }),
+    titaniumSoft: makeStandard({ color: 0xd5c5ae, roughness: 0.56, metalness: 0.24 }),
+    iceSilver: makeStandard({ color: 0xf0e8dc, roughness: 0.5, metalness: 0.08 }),
+    iceSilverMatte: makeStandard({ color: 0xf5efe6, roughness: 0.72, metalness: 0.03 }),
 
     // Grounds & Roads
-    lawn: makeStandard({ color: 0x2a382e, roughness: 0.94, metalness: 0.02 }),
-    outerGround: makeStandard({ color: 0x1e2228, roughness: 0.95, metalness: 0.03 }),
-    asphalt: makeStandard({ color: 0x282c33, roughness: 0.88, metalness: 0.06 }),
-    sidewalk: makeStandard({ color: 0xc9d0d6, roughness: 0.8, metalness: 0.05 }),
-    walkwayTile: makeStandard({ color: 0xdce1e5, roughness: 0.68, metalness: 0.08 }),
+    lawn: makeStandard({ color: 0x3b533e, roughness: 0.92, metalness: 0.02 }),
+    outerGround: makeStandard({ color: 0x2a2723, roughness: 0.95, metalness: 0.03 }),
+    asphalt: makeStandard({ color: 0x302d2a, roughness: 0.88, metalness: 0.06 }),
+    sidewalk: makeStandard({ color: 0xdfd3c2, roughness: 0.8, metalness: 0.04 }),
+    walkwayTile: makeStandard({ color: 0xeadfce, roughness: 0.68, metalness: 0.06 }),
 
     // Building Shell & Interior Floors
-    exteriorWall: makeStandard({ color: 0xdce1e5, roughness: 0.62, metalness: 0.08 }),
-    wallTrim: makeStandard({ color: 0x89939d, roughness: 0.4, metalness: 0.48 }),
-    darkMetal: makeStandard({ color: 0x30343b, roughness: 0.36, metalness: 0.62 }),
-    gateMetal: makeStandard({ color: 0x30343b, roughness: 0.38, metalness: 0.58 }),
-    boothGreen: makeStandard({ color: 0x30343b, roughness: 0.48, metalness: 0.35 }),
+    exteriorWall: makeStandard({ color: 0xf2eae0, roughness: 0.68, metalness: 0.04 }),
+    wallTrim: makeStandard({ color: 0xc5a477, roughness: 0.38, metalness: 0.56 }),
+    darkMetal: makeStandard({ color: 0x433b35, roughness: 0.38, metalness: 0.6 }),
+    gateMetal: makeStandard({ color: 0x433b35, roughness: 0.38, metalness: 0.58 }),
+    boothGreen: makeStandard({ color: 0x4d5d48, roughness: 0.52, metalness: 0.22 }),
     interiorFloor: makeStandard({
       color: 0xffffff,
       map: floorTileTex,
-      roughness: 0.46,
-      metalness: 0.08,
+      roughness: 0.44,
+      metalness: 0.05,
     }),
-    corridorRunner: makeStandard({ color: 0x89939d, roughness: 0.64, metalness: 0.18 }),
-    loungeRug: makeStandard({ color: 0x525a63, roughness: 0.88, metalness: 0.02 }),
+    corridorRunner: makeStandard({ color: 0xdfd2c0, roughness: 0.74, metalness: 0.04 }),
+    loungeRug: makeStandard({ color: 0xd9cbb8, roughness: 0.9, metalness: 0.02 }),
 
     // Architectural Glass & Drapery Curtains
     glass: makeStandard({
-      color: 0xcbd5e1,
-      roughness: 0.08,
-      metalness: 0.18,
+      color: 0xdde7ee,
+      roughness: 0.06,
+      metalness: 0.14,
       transparent: true,
-      opacity: 0.25,
+      opacity: 0.22,
     }),
-    curtainLight: makeStandard({ color: 0xdce1e5, roughness: 0.86, metalness: 0.02 }),
-    curtainDark: makeStandard({ color: 0x3c424a, roughness: 0.84, metalness: 0.03 }),
+    curtainLight: makeStandard({ color: 0xf3ece1, roughness: 0.88, metalness: 0.02 }),
+    curtainDark: makeStandard({ color: 0x6f6155, roughness: 0.84, metalness: 0.03 }),
 
-    // Corporate Furniture (Balanced Titanium, Graphite, Ice Silver & subtle Ash Wood)
-    wood: makeStandard({ color: 0x9ea6ae, roughness: 0.46, metalness: 0.16 }),
-    darkWood: makeStandard({ color: 0x30343b, roughness: 0.46, metalness: 0.26 }),
-    ashAccent: makeStandard({ color: 0x8c7b6b, roughness: 0.62, metalness: 0.05 }),
-    chairFabric: makeStandard({ color: 0x3a4048, roughness: 0.72, metalness: 0.06 }),
-    loungeSofa: makeStandard({ color: 0xdce1e5, roughness: 0.76, metalness: 0.03 }),
-    loungeChair: makeStandard({ color: 0x626b75, roughness: 0.72, metalness: 0.06 }),
-    executiveLeather: makeStandard({ color: 0x262a30, roughness: 0.42, metalness: 0.22 }),
+    // Corporate Furniture (Honey Oak, Warm Walnut, Cream Linen, Olive Sage, Ergonomic Charcoal)
+    wood: makeStandard({ color: 0xc79e72, roughness: 0.46, metalness: 0.06 }),
+    darkWood: makeStandard({ color: 0x5c3e2b, roughness: 0.44, metalness: 0.12 }),
+    ashAccent: makeStandard({ color: 0xd9c5ad, roughness: 0.58, metalness: 0.04 }),
+    chairFabric: makeStandard({ color: 0x2c3036, roughness: 0.7, metalness: 0.08 }),
+    loungeSofa: makeStandard({ color: 0xefe7da, roughness: 0.8, metalness: 0.02 }),
+    loungeChair: makeStandard({ color: 0x586b51, roughness: 0.76, metalness: 0.03 }),
+    executiveLeather: makeStandard({ color: 0x25282e, roughness: 0.42, metalness: 0.18 }),
 
     // Screens & Foliage
-    monitorBody: makeStandard({ color: 0x1e2126, roughness: 0.36, metalness: 0.52 }),
+    monitorBody: makeStandard({ color: 0x202329, roughness: 0.36, metalness: 0.5 }),
     screenGlow: makeStandard({
-      color: 0xdce1e5,
-      emissive: 0x525c66,
-      emissiveIntensity: 0.35,
-      roughness: 0.22,
-    }),
-    plantPot: makeStandard({ color: 0x30343b, roughness: 0.45, metalness: 0.3 }),
-    foliage: makeStandard({ color: 0x2f6b4b, roughness: 0.8, metalness: 0.02 }),
-    foliageDark: makeStandard({ color: 0x23523a, roughness: 0.82, metalness: 0.02 }),
-    trunk: makeStandard({ color: 0x534538, roughness: 0.86, metalness: 0.02 }),
-
-    // Background Skyline Buildings (Industrial Luxury)
-    brickBuilding: makeStandard({ color: 0x383d45, roughness: 0.7, metalness: 0.14 }),
-    buildingWindow: makeStandard({
-      color: 0x89939d,
-      emissive: 0x30343b,
-      emissiveIntensity: 0.28,
+      color: 0xf3eee6,
+      emissive: 0x748596,
+      emissiveIntensity: 0.38,
       roughness: 0.2,
-      metalness: 0.4,
+    }),
+    plantPot: makeStandard({ color: 0xdfd3c3, roughness: 0.58, metalness: 0.08 }),
+    foliage: makeStandard({ color: 0x4b7447, roughness: 0.78, metalness: 0.02 }),
+    foliageDark: makeStandard({ color: 0x355834, roughness: 0.82, metalness: 0.02 }),
+    trunk: makeStandard({ color: 0x69513c, roughness: 0.86, metalness: 0.02 }),
+
+    // Background Skyline Buildings
+    brickBuilding: makeStandard({ color: 0x4d4742, roughness: 0.7, metalness: 0.1 }),
+    buildingWindow: makeStandard({
+      color: 0xc2b6a6,
+      emissive: 0x4a4036,
+      emissiveIntensity: 0.25,
+      roughness: 0.2,
+      metalness: 0.35,
     }),
 
     // Emissive / Lines / Shadows
-    roadLine: makeBasic({ color: 0xdce1e5, transparent: true, opacity: 0.82 }),
-    parkingLine: makeBasic({ color: 0x89939d, transparent: true, opacity: 0.8 }),
-    lampGlow: makeBasic({ color: 0xf1f5f9 }),
-    ceilingLight: makeBasic({ color: 0xf5f7fa }),
+    roadLine: makeBasic({ color: 0xf0e7d8, transparent: true, opacity: 0.82 }),
+    parkingLine: makeBasic({ color: 0xc2a378, transparent: true, opacity: 0.8 }),
+    lampGlow: makeBasic({ color: 0xfff5e4 }),
+    ceilingLight: makeBasic({ color: 0xfff4e0 }),
     shadowBlob: makeBasic({
-      color: 0x121417,
+      color: 0x2a231c,
       transparent: true,
-      opacity: quality.shadows ? 0.18 : 0.3,
+      opacity: quality.shadows ? 0.16 : 0.26,
       depthWrite: false,
     }),
   };

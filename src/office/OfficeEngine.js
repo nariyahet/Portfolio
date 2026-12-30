@@ -346,14 +346,15 @@ export class OfficeEngine {
       };
     }
 
-    const inAboutZone = vPos.x <= -3.35 && vPos.z >= 5.2 && vPos.z <= 9.8;
-    const inSkillsZone = vPos.x <= -3.35 && vPos.z < 5.3 && vPos.z > -9.9;
+    const inAboutZone = vPos.x <= -1.9 && vPos.z >= 4.9 && vPos.z <= 9.8;
+    const inSkillsZone = vPos.x <= -1.9 && vPos.z < 4.9 && vPos.z > -9.9;
     const inProjectsZone = vPos.x >= 3.35 && vPos.z >= -6.3 && vPos.z < 5.35;
     const inServicesZone = vPos.x >= 3.35 && vPos.z <= -6.2 && vPos.z > -9.9;
     const inContactZone = Math.abs(vPos.x) <= 7.35 && vPos.z <= -9.95;
 
     const clampedTvZ = Math.max(-3.55, Math.min(0.85, vPos.z));
     const distToTvFront = Math.hypot(vPos.x - 12.78, vPos.z - clampedTvZ);
+    const distToSkillsFront = Math.hypot(vPos.x - -6.85, vPos.z - -1.6);
     const activeBoardroomProject = this.interior?.boardroom?.getCurrentProject?.();
     const boardroomTvHint = this.interior?.boardroom
       ? {
@@ -378,11 +379,16 @@ export class OfficeEngine {
       distToTvFront <= 2.35 &&
       (!seatMatch || distToTvFront <= seatMatch.distance + 0.35);
 
+    const skillsTakesPriority =
+      inSkillsZone &&
+      distToSkillsFront <= 1.95 &&
+      (!seatMatch || distToSkillsFront <= seatMatch.distance + 0.45);
+
     if (tvTakesPriority) {
       return boardroomTvHint;
     }
 
-    if (seatMatch) {
+    if (seatMatch && !skillsTakesPriority) {
       return {
         id: `seat-${seatMatch.seat.id}`,
         title: seatMatch.seat.title,
@@ -397,8 +403,8 @@ export class OfficeEngine {
     const candidates = [
       {
         id: "about",
-        x: -7.4,
-        z: 6.4,
+        x: -6.4,
+        z: 6.2,
         radius: 3.8,
         allowed: inAboutZone,
         title: "About Me Display",
@@ -407,9 +413,9 @@ export class OfficeEngine {
       },
       {
         id: "skills",
-        x: -8.2,
-        z: -1.5,
-        radius: 5.8,
+        x: -6.0,
+        z: -1.6,
+        radius: 6.2,
         allowed: inSkillsZone,
         title: "Engineering Workstations",
         actionText: "Press E or Click to Inspect Skills & Stack",

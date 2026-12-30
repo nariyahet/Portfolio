@@ -24,10 +24,10 @@ export function buildExteriorCampus(scene, ctx, quality) {
   // Aligns flush at y = 0.16 with buildInterior's 27.5m office deck (zero step, zero road/crosswalk)
   // ========================
   addBox(27.5, 0.16, 4.75, 0, 0.08, 12.0, mats.interiorFloor, false, true);
-  // Subtle Matte Graphite entrance atrium runner & Titanium inlay leading toward Reception
-  addBox(4.0, 0.175, 4.2, 0, 0.09, 12.0, mats.loungeRug, false, true);
-  addBox(0.12, 0.18, 4.2, -2.06, 0.09, 12.0, mats.titanium, false, true);
-  addBox(0.12, 0.18, 4.2, 2.06, 0.09, 12.0, mats.titanium, false, true);
+  // Central warm champagne-oak bordered atrium carpet & subtle stone border
+  addBox(3.6, 0.172, 4.2, 0.85, 0.088, 12.0, mats.corridorRunner, false, true);
+  addBox(0.08, 0.176, 4.2, -0.98, 0.09, 12.0, mats.titanium, false, true);
+  addBox(0.08, 0.176, 4.2, 2.68, 0.09, 12.0, mats.titanium, false, true);
 
   // ========================
   // 2. FULL-HEIGHT FLOOR-TO-CEILING ENCLOSURE SHELL (y = 0 .. 4.06)
@@ -89,18 +89,18 @@ export function buildExteriorCampus(scene, ctx, quality) {
     addBox(0.14, 3.5, 0.08, rx, 2.15, 14.02, mats.titanium);
   });
 
-  // Left & Right Full-Height Perimeter Sills, Tall Tinted Curtain-Wall Glazing & Top Headers
-  addBox(0.45, 0.48, 30.8, -14, 0.24, -0.9, mats.iceSilver);
-  addBox(0.45, 0.48, 30.8, 14, 0.24, -0.9, mats.iceSilver);
-  addBox(0.5, 0.24, 31.0, -14, 3.92, -0.9, mats.graphite);
-  addBox(0.5, 0.24, 31.0, 14, 3.92, -0.9, mats.graphite);
+  // Left & Right Full-Height Perimeter Sills, Tall Natural Daylight Glazing & Warm Cream Headers
+  addBox(0.45, 0.44, 30.8, -14, 0.22, -0.9, mats.iceSilver);
+  addBox(0.45, 0.44, 30.8, 14, 0.22, -0.9, mats.iceSilver);
+  addBox(0.5, 0.24, 31.0, -14, 3.92, -0.9, mats.exteriorWall);
+  addBox(0.5, 0.24, 31.0, 14, 3.92, -0.9, mats.exteriorWall);
   addBox(0.1, 3.36, 30.2, -14, 2.16, -0.9, mats.glass, false, false);
   addBox(0.1, 3.36, 30.2, 14, 2.16, -0.9, mats.glass, false, false);
 
   // Rear Full-Height Executive Feature Wall + Perimeter Glass Bays (z = -16, y = 0 .. 4.04)
   addBox(28.5, 0.48, 0.5, 0, 0.24, -16, mats.iceSilver);
-  addBox(28.7, 0.26, 0.56, 0, 3.9, -16, mats.graphite);
-  addBox(12.2, 3.4, 0.46, 0, 2.18, -16, mats.graphite);
+  addBox(28.7, 0.26, 0.56, 0, 3.9, -16, mats.exteriorWall);
+  addBox(12.2, 3.4, 0.46, 0, 2.18, -16, mats.exteriorWall);
   addBox(12.0, 3.2, 0.08, 0, 2.15, -15.72, mats.iceSilverMatte);
   addBox(2.4, 3.4, 0.46, -12.8, 2.18, -16, mats.iceSilver);
   addBox(2.4, 3.4, 0.46, 12.8, 2.18, -16, mats.iceSilver);
@@ -166,42 +166,42 @@ export function buildExteriorCampus(scene, ctx, quality) {
   addCurtainMesh(darkPleats, mats.curtainDark);
 
   // ========================
-  // 3. COMPLETE ARCHITECTURAL COFFERED CEILING & ROOF SYSTEM (Covers ALL 7 Zones)
+  // 3. WARM IVORY & OAK ARCHITECTURAL COFFERED CEILING / ROOF SYSTEM (Covers ALL 7 Zones)
   // ========================
-  // Continuous structural upper roof deck spanning full x in [-14.25, 14.25], z in [-16.25, 14.45]
-  addBox(28.5, 0.16, 30.7, 0, 4.08, -0.9, mats.graphiteMatte, false, true);
+  // Continuous structural warm-ivory ceiling slab spanning full office
+  addBox(28.5, 0.16, 30.7, 0, 4.08, -0.9, mats.exteriorWall, false, true);
 
-  // Recessed Matte Ice-Silver Acoustic Ceiling Coffer Bays across every Office Wing
+  // Recessed Soft-Cream Acoustic Ceiling Coffer Bays across every Office Wing
   const cofferBays = [
     [5.8, 3.6, 0, 11.8], // Entrance Atrium Bay
-    [6.2, 11.8, 0, 1.0], // Central Reception & Atrium Corridor Bay
+    [10.2, 14.5, -1.5, 1.0], // Central Open Workspace & Promenade Bay
     [6.2, 6.2, 0, -9.2], // South Hallway & CEO Approach Bay
-    [8.2, 14.2, -8.5, -1.6], // West Workstations Bay
-    [8.2, 14.2, 8.5, -1.6], // East Project Kiosks Bay
+    [5.6, 18.8, -11.0, -0.2], // West Glass Private Offices & Meeting Rooms Bay
+    [9.4, 14.2, 8.5, -1.6], // East Project Boardroom & Lounge Bay
     [13.4, 5.2, 0, -13.1], // Executive CEO Suite Coffer Bay
   ];
   cofferBays.forEach(([cw, cd, cx, cz]) => {
     addBox(cw, 0.06, cd, cx, 3.97, cz, mats.iceSilverMatte, false, true);
   });
 
-  // Architectural Titanium Ceiling Perimeter Crossbeams & Longitudinal Trusses (y = 3.92)
-  [-3.4, 3.4].forEach((bx) => {
-    addBox(0.24, 0.18, 29.8, bx, 3.93, -0.9, mats.graphite, false, true);
+  // Architectural Honey-Oak & Champagne-Bronze Ceiling Crossbeams & Beams (y = 3.92)
+  [-8.4, 3.4].forEach((bx) => {
+    addBox(0.2, 0.16, 29.8, bx, 3.93, -0.9, mats.wood, false, true);
   });
-  [9.6, 5.3, -0.8, -6.9, -10.2].forEach((bz) => {
-    addBox(27.6, 0.18, 0.24, 0, 3.93, bz, mats.graphite, false, true);
+  [9.6, 4.8, -0.8, -5.6, -10.2].forEach((bz) => {
+    addBox(27.6, 0.16, 0.2, 0, 3.93, bz, mats.wood, false, true);
   });
 
   // Continuous Subtle Entrance Atrium Linear Cove Light (y = 3.93, flush inside Entrance coffer)
   addBox(3.4, 0.04, 0.24, 0, 3.93, 12.1, mats.ceilingLight, false, false);
 
-  // Unobstructed Interior Corporate Branding Plaque mounted cleanly on North Atrium Wall
+  // Warm Atrium branding sign in Espresso Bronze + Champagne Gold + Ivory Cream
   const brandSignTex = createSignTexture(
     "HETNARIYA.DEV",
     "MAIN PORTFOLIO OFFICE · FLOOR 05",
-    "#252930",
-    "#dce1e5",
-    "#89939d",
+    "#3F332B",
+    "#F3ECE1",
+    "#C5A477",
   );
   const signMat = track(
     new THREE.MeshBasicMaterial({

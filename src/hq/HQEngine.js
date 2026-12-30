@@ -829,7 +829,10 @@ export class HQEngine {
           : null;
         const inFloor5Boardroom =
           vp.z >= -0.15 && vp.x <= -3.35 && vp.z >= 4.4 && vp.z < 16.0;
+        const inFloor5Skills =
+          vp.z >= -0.15 && vp.x >= 1.9 && vp.z > 4.9 && vp.z < 19.8;
         let tvTakesPriority = false;
+        let skillsTakesPriority = false;
         if (inFloor5Boardroom) {
           const localX = -vp.x;
           const localZ = 9.78 - vp.z;
@@ -838,6 +841,14 @@ export class HQEngine {
           tvTakesPriority =
             distToTvFront <= 2.35 &&
             (!seatMatch || distToTvFront <= seatMatch.distance + 0.35);
+        }
+        if (inFloor5Skills) {
+          const localX = -vp.x;
+          const localZ = 9.78 - vp.z;
+          const distToSkillsFront = Math.hypot(localX - -6.85, localZ - -1.6);
+          skillsTakesPriority =
+            distToSkillsFront <= 1.95 &&
+            (!seatMatch || distToSkillsFront <= seatMatch.distance + 0.45);
         }
 
         if (this.movementController?.isSeatedOrSitting()) {
@@ -854,7 +865,7 @@ export class HQEngine {
             actionText: "Press E or Click Receptionist for Guided Assistance",
             panelId: "reception",
           };
-        } else if (seatMatch && !tvTakesPriority) {
+        } else if (seatMatch && !tvTakesPriority && !skillsTakesPriority) {
           this.activeHint = {
             id: `seat-${seatMatch.seat.id}`,
             title: seatMatch.seat.title,
@@ -985,7 +996,7 @@ export class HQEngine {
         projectSlug: activeProject?.slug || null,
       };
     }
-    if (vp.x >= 3.35 && vp.z >= 0.0 && vp.z <= 4.5) {
+    if (vp.x >= 1.9 && vp.z >= 0.0 && vp.z <= 4.9) {
       return {
         id: "f5-zone-about",
         title: "About Me Display",
@@ -993,7 +1004,7 @@ export class HQEngine {
         panelId: "about",
       };
     }
-    if (vp.x >= 3.35 && vp.z > 4.5 && vp.z < 19.8) {
+    if (vp.x >= 1.9 && vp.z > 4.9 && vp.z < 19.8) {
       return {
         id: "f5-zone-skills",
         title: "Engineering Workstations",
@@ -1375,8 +1386,8 @@ export class HQEngine {
       lobby: { x: -1.05, z: -2.95 },
       entrance: { x: 0, z: 2.2 },
       reception: { x: -2.2, z: -3.35 },
-      about: { x: 6.45, z: 2.5 },
-      skills: { x: 5.2, z: 10.1 },
+      about: { x: 5.1, z: 1.83 },
+      skills: { x: 5.9, z: 10.58 },
       projects: { x: -5.35, z: 11.13 },
       services: { x: -5.9, z: 17.55 },
       contact: { x: 0, z: 21.7 },
@@ -1384,30 +1395,46 @@ export class HQEngine {
     const dest = zoneTargets[zoneId] || zoneTargets.entrance;
     const pts = [];
 
-    // Clear wide aisles avoiding Reception Desk ([-2.2..2.2, 3.66..5.13]) & glass dividers (x = ±3.4, z = 4.43..16.73)
-    const isEastWing = vp.x >= 3.35 && vp.z >= 4.4 && vp.z <= 16.8;
+    // Clear wide aisles avoiding East Boardroom glass (x = -3.4), Islands (x in [2.25, 4.95]), & Collab Table
+    const isEastWing = vp.x >= 5.0 && vp.z >= 4.4 && vp.z <= 16.8;
     const isWestWing = vp.x <= -3.35 && vp.z >= 4.4 && vp.z <= 16.8;
     const isSouthHall = vp.z > 16.73;
 
-    // 1. Exit any enclosed wing cleanly into North Atrium (z = 2.5) or South Hallway (z = 17.55)
+    // 1. Exit any enclosed wing cleanly into North Atrium (z = 2.0) or South Hallway (z = 17.55)
+    // Always route around f5-off-about-board ([5.75..7.55, 3.23..4.33]) and f5-off-collab-table ([1.9..4.1, 2.73..4.43])
     if (vp.z >= 19.8) {
       pts.push({ x: 0, z: 17.55 });
     } else if (isEastWing) {
       if (zoneId === "services" || zoneId === "contact") {
-        pts.push({ x: 4.24, z: 17.55 });
+        pts.push({ x: 5.9, z: 17.55 });
       } else {
-        pts.push({ x: 4.24, z: 2.5 });
+        pts.push({ x: 5.9, z: 5.0 }, { x: 4.95, z: 5.0 }, { x: 4.95, z: 2.0 });
       }
     } else if (isWestWing) {
       if (zoneId === "services" || zoneId === "contact") {
         pts.push({ x: -4.35, z: 17.55 });
       } else {
-        pts.push({ x: -4.35, z: 2.5 });
+        pts.push({ x: -4.35, z: 2.0 });
       }
     } else if (isSouthHall && dest.z < 4.4) {
-      pts.push({ x: -4.35, z: 17.55 }, { x: -4.35, z: 2.5 });
-    } else if (vp.z > 4.4 && vp.z <= 16.73 && dest.z < 4.4) {
-      pts.push({ x: 0, z: 17.55 }, { x: -4.35, z: 17.55 }, { x: -4.35, z: 2.5 });
+      pts.push({ x: -0.85, z: 17.55 }, { x: -0.85, z: 2.0 });
+    } else if (vp.x >= 1.5 && vp.z >= 2.2 && vp.z < 5.6 && zoneId !== "about") {
+      if (vp.x >= 5.35) {
+        if (zoneId === "skills") {
+          pts.push({ x: 5.9, z: Math.max(5.0, vp.z) });
+        } else if (vp.z >= 3.0) {
+          pts.push(
+            { x: 4.95, z: Math.max(4.9, vp.z) },
+            { x: 4.95, z: 2.0 },
+          );
+        } else {
+          pts.push({ x: 4.95, z: 2.0 });
+        }
+      } else if (vp.x >= 4.25) {
+        pts.push({ x: 4.95, z: 2.0 });
+      } else if (vp.z > 2.45) {
+        pts.push({ x: 0.85, z: vp.z }, { x: 0.85, z: 2.0 });
+      }
     }
 
     // 2. Cross Floor 05 glass doors cleanly
@@ -1419,19 +1446,28 @@ export class HQEngine {
     } else if (curZ >= -0.15 && dest.z < -0.15) {
       this.floor5DoorOverride = true;
       if (curZ > 3.5 && Math.abs(curX) < 3.4) {
-        pts.push({ x: 0, z: 17.55 }, { x: -4.35, z: 17.55 }, { x: -4.35, z: 2.5 });
+        pts.push({ x: -0.85, z: curZ }, { x: -0.85, z: 1.6 });
       }
       pts.push({ x: 0, z: 1.5 }, { x: 0, z: -1.5 });
     }
 
-    // 3. Approach target wing cleanly via North atrium aisle (z = 2.5) or West aisle (-4.35 -> South Hallway z = 17.55)
+    // 3. Approach target wing cleanly via North atrium aisle (z = 1.83), Promenade (x = -0.85 -> z = 11.4), or West aisle
     const entryZ = pts.length > 0 ? pts[pts.length - 1].z : vp.z;
-    if (zoneId === "skills" && entryZ < 4.4) {
-      pts.push({ x: 4.24, z: 2.5 }, { x: 4.24, z: dest.z });
+    if (zoneId === "about" && entryZ < 4.4) {
+      pts.push({ x: 0.8, z: 1.83 });
+    } else if (zoneId === "skills") {
+      if (vp.x >= 5.0 && entryZ >= 4.4 && entryZ <= 16.8) {
+        pts.push({ x: 5.9, z: dest.z });
+      } else {
+        pts.push({ x: -0.85, z: 2.0 }, { x: -0.85, z: 11.4 });
+      }
     } else if (zoneId === "projects" && entryZ < 4.4) {
-      pts.push({ x: -4.35, z: 2.5 }, { x: -4.35, z: dest.z });
+      if (curX > 1.5) {
+        pts.push({ x: 0.85, z: 2.0 });
+      }
+      pts.push({ x: -4.35, z: 2.0 }, { x: -4.35, z: dest.z });
     } else if ((zoneId === "services" || zoneId === "contact") && entryZ < 16.5) {
-      pts.push({ x: -4.35, z: 2.5 }, { x: -4.35, z: 17.55 });
+      pts.push({ x: -0.85, z: 2.0 }, { x: -0.85, z: 17.55 });
       if (zoneId === "contact") {
         pts.push({ x: 0, z: 17.55 });
       }

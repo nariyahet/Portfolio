@@ -5,6 +5,7 @@ import {
   createRoundedSlabGeometry,
 } from "../../shared/furniture/createLuxuryFurniture";
 import { buildProjectBoardroom } from "./buildProjectBoardroom";
+import { buildCorporateOfficeZones } from "./buildCorporateOfficeZones";
 
 export function buildInteriorOffice(scene, ctx, quality) {
   const { mats, track, createSignTexture } = ctx;
@@ -77,41 +78,44 @@ export function buildInteriorOffice(scene, ctx, quality) {
   };
 
   // ========================
-  // 0. PREMIUM ARCHITECTURAL FLOORING & FRAMED GLASS PARTITIONS
+  // 0. WARM TRAVERTINE MARBLE FLOORING & ARCHITECTURAL BRONZE-FRAMED GLASS PARTITIONS
   // ========================
   addBox(27.5, 0.16, 29.5, 0, 0.08, -1, mats.interiorFloor, false, true);
-  // Central architectural Titanium-bordered Graphite walkway runner
-  addBox(4.0, 0.175, 26.2, 0, 0.09, -0.5, mats.loungeRug, false, true);
-  addBox(0.12, 0.18, 26.2, -2.06, 0.09, -0.5, mats.titanium, false, true);
-  addBox(0.12, 0.18, 26.2, 2.06, 0.09, -0.5, mats.titanium, false, true);
+  // Central architectural Champagne-trimmed walkway promenade (x = +0.85)
+  addBox(3.2, 0.172, 26.2, 0.85, 0.088, -0.5, mats.corridorRunner, false, true);
+  addBox(0.08, 0.176, 26.2, -0.79, 0.09, -0.5, mats.titanium, false, true);
+  addBox(0.08, 0.176, 26.2, 2.49, 0.09, -0.5, mats.titanium, false, true);
 
-  // Courtyard glass lobby front partitions with Graphite base sills & Titanium headers
-  const addGlassPartition = (w, d, x, z, h = 1.92) => {
+  // Interior glass partitions framed in Warm Espresso Bronze & Champagne trim
+  const addGlassPartition = (w, d, x, z, h = 2.04) => {
     addBox(w, h, d, x, 0.16 + h / 2, z, mats.glass, false, false);
-    addBox(w + 0.06, 0.16, d + 0.08, x, 0.24, z, mats.graphite);
-    addBox(w + 0.06, 0.07, d + 0.06, x, 0.16 + h, z, mats.titanium);
+    addBox(w + 0.06, 0.12, d + 0.08, x, 0.22, z, mats.graphite);
+    addBox(w + 0.06, 0.07, d + 0.06, x, 0.16 + h, z, mats.graphite);
   };
 
-  addGlassPartition(9.2, 0.12, -8.5, 9.6, 1.95);
-  addGlassPartition(9.2, 0.12, 8.5, 9.6, 1.95);
+  // Courtyard front dividers: enclose West Private Office 1 & East Front Lounge
+  addGlassPartition(5.2, 0.12, -11.0, 9.6, 2.04);
+  addGlassPartition(9.2, 0.12, 8.5, 9.6, 2.04);
 
-  // Interior glass wing dividers (separating central corridor from Workstations and Showcase Wing)
-  addGlassPartition(0.12, 12.2, -3.4, -0.8, 1.88);
-  addGlassPartition(0.12, 12.2, 3.4, -0.8, 1.88);
-  addGlassPartition(10.2, 0.12, -8.5, -9.8, 1.88);
-  addGlassPartition(10.2, 0.12, 8.5, -9.8, 1.88);
+  // East wing glass partition framing Executive Boardroom + Rear dividers w/ doorways into Pantry & Reading Nook
+  addGlassPartition(0.12, 12.2, 3.4, -0.8, 2.04);
+  addGlassPartition(2.8, 0.12, -12.3, -9.8, 2.04);
+  addGlassPartition(3.9, 0.12, -5.3, -9.8, 2.04);
+  addGlassPartition(3.9, 0.12, 5.3, -9.8, 2.04);
+  addGlassPartition(2.8, 0.12, 12.3, -9.8, 2.04);
 
-  // Vertical Graphite partition posts at glass ends (InstancedMesh)
-  const postGeo = track(new THREE.BoxGeometry(0.16, 1.96, 0.16));
+  // Vertical Bronze partition posts at glass ends (InstancedMesh)
+  const postGeo = track(new THREE.BoxGeometry(0.15, 2.08, 0.15));
   const postCoords = [
-    [-3.9, 9.6],
+    [-8.4, 9.6],
     [3.9, 9.6],
-    [-3.4, 5.3],
-    [-3.4, -0.8],
-    [-3.4, -6.9],
     [3.4, 5.3],
     [3.4, -0.8],
     [3.4, -6.9],
+    [-10.9, -9.8],
+    [-7.25, -9.8],
+    [7.25, -9.8],
+    [10.9, -9.8],
   ];
   const glassPosts = new THREE.InstancedMesh(
     postGeo,
@@ -119,7 +123,7 @@ export function buildInteriorOffice(scene, ctx, quality) {
     postCoords.length,
   );
   postCoords.forEach(([px, pz], idx) => {
-    dummy.position.set(px, 1.14, pz);
+    dummy.position.set(px, 1.2, pz);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
@@ -134,159 +138,18 @@ export function buildInteriorOffice(scene, ctx, quality) {
   const receptionMeshes = [];
 
   // ========================
-  // 2. FRONT LOBBY WAITING LOUNGE (Front-Right inside lobby [8.2, 7.6])
-  // Harmonized Monochrome Charcoal/Graphite Executive Palette
+  // 2 & 3. IMAGE 4 WARM CORPORATE ZONES (West Glass Rooms, Oak Workstation Islands,
+  // Collaboration Table, Front-Right Cream & Olive Lounge, Rear Pantry & Soft Lounge)
   // ========================
-  const loungeBoucleMat = furniture.makeFabricMat(0x353b44, 0x252930, 0.84);
-  const loungeWarmPillowMat = furniture.makeFabricMat(0x555d68, 0x353b44, 0.82);
-  const loungeSlatePillowMat = furniture.makeFabricMat(0xaeb5be, 0x89929c, 0.78);
-  const loungeMarbleMat = furniture.makeMarbleMat(0x252930, 0x353b44, 0.26);
-
-  addBox(4.2, 0.05, 2.8, 8.2, 0.185, 7.55, mats.loungeRug, false, true);
-  // Curved Bouclé Waiting Sofa facing -Z toward Lobby Coffee Table
-  furniture.buildCurvedLoungeSofa({
-    x: 8.2,
-    y: 0.19,
-    z: 8.25,
-    rotY: Math.PI,
-    upholsteryMat: loungeBoucleMat,
-    baseMat: mats.graphite,
-    pillowMats: [loungeWarmPillowMat, loungeSlatePillowMat, loungeBoucleMat],
-    seatWidth: 2.5,
-    seatDepth: 0.88,
-    pillowCount: 3,
-    parent: scene,
+  const { materials: corpMats } = buildCorporateOfficeZones({
+    scene,
+    mats,
+    track,
+    quality,
+    furniture,
+    createZoneDisplayBoard,
+    panelMeshes,
   });
-  // Honed Stone & Titanium Lobby Coffee Table
-  furniture.buildLuxuryCoffeeTable({
-    x: 8.2,
-    y: 0.19,
-    z: 6.95,
-    width: 1.4,
-    depth: 0.8,
-    height: 0.36,
-    topMat: loungeMarbleMat,
-    baseMat: mats.titanium,
-    woodMat: mats.graphite,
-    accentMat: loungeWarmPillowMat,
-    withDecor: true,
-    parent: scene,
-  });
-
-  // ========================
-  // 3. ENGINEERING WORKSTATIONS (Left Wing — InstancedMesh Beveled Architectural Forms)
-  // ========================
-  const stationPositions = [
-    [-9.8, 2.2],
-    [-6.2, 2.2],
-    [-9.8, -2.5],
-    [-6.2, -2.5],
-    [-9.8, -6.5],
-    [-6.2, -6.5],
-  ];
-
-  const wsDeskGeo = track(createRoundedSlabGeometry(2.55, 1.15, 0.09, 0.1, 0.018, 4, 2));
-  const wsMonitorGeo = track(new THREE.BoxGeometry(1.05, 0.58, 0.06));
-  const wsScreenGeo = track(new THREE.PlaneGeometry(0.96, 0.5));
-  const wsKeyboardGeo = track(new THREE.BoxGeometry(0.55, 0.04, 0.2));
-  const wsChairSeatGeo = track(createRoundedSlabGeometry(0.58, 0.54, 0.095, 0.12, 0.024, 4, 2));
-  const wsChairBackGeo = track(createRoundedSlabGeometry(0.52, 0.08, 0.62, 0.04, 0.02, 4, 2));
-  const wsChairBaseGeo = track(new THREE.CylinderGeometry(0.055, 0.3, 0.32, 10));
-
-  const count = stationPositions.length;
-  const wsDesks = new THREE.InstancedMesh(wsDeskGeo, mats.iceSilverMatte, count);
-  const wsMonitors = new THREE.InstancedMesh(wsMonitorGeo, mats.monitorBody, count);
-  const wsScreens = new THREE.InstancedMesh(wsScreenGeo, mats.screenGlow, count);
-  const wsKeyboards = new THREE.InstancedMesh(wsKeyboardGeo, mats.graphite, count);
-  const wsSeats = new THREE.InstancedMesh(wsChairSeatGeo, mats.chairFabric, count);
-  const wsBacks = new THREE.InstancedMesh(wsChairBackGeo, mats.graphite, count);
-  const wsBases = new THREE.InstancedMesh(wsChairBaseGeo, mats.titanium, count);
-  wsDesks.castShadow = quality.shadows;
-
-  stationPositions.forEach(([wx, wz], idx) => {
-    dummy.position.set(wx, 0.85, wz);
-    dummy.rotation.set(0, 0, 0);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    wsDesks.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(wx, 1.25, wz - 0.34);
-    dummy.updateMatrix();
-    wsMonitors.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(wx, 1.25, wz - 0.305);
-    dummy.updateMatrix();
-    wsScreens.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(wx, 0.92, wz + 0.08);
-    dummy.updateMatrix();
-    wsKeyboards.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(wx, 0.54, wz + 0.82);
-    dummy.updateMatrix();
-    wsSeats.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(wx, 0.89, wz + 1.07);
-    dummy.updateMatrix();
-    wsBacks.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(wx, 0.34, wz + 0.82);
-    dummy.updateMatrix();
-    wsBases.setMatrixAt(idx, dummy.matrix);
-  });
-
-  // About Me interactive showcase in front-left atrium
-  createZoneDisplayBoard(
-    -7.4,
-    6.4,
-    0.45,
-    "ABOUT ME",
-    "HET NARIYA · FULL STACK DEV",
-    "#30343b",
-    "#dce1e5",
-    "#89939d",
-    "about",
-  );
-
-  [wsDesks, wsMonitors, wsScreens, wsKeyboards, wsSeats, wsBacks, wsBases].forEach(
-    (mesh) => {
-      mesh.instanceMatrix.needsUpdate = true;
-      scene.add(mesh);
-    },
-  );
-
-  wsDesks.userData = { interactionType: "panel", panelId: "skills" };
-  wsMonitors.userData = { interactionType: "panel", panelId: "skills" };
-  panelMeshes.push(wsDesks, wsMonitors);
-
-  // Interactive Skills Stack Board on Skills left wall
-  createZoneDisplayBoard(
-    -12.1,
-    -2.5,
-    Math.PI / 2,
-    "SKILLS & STACK",
-    "FRONTEND · BACKEND · MYSQL · TOOLS",
-    "#30343b",
-    "#dce1e5",
-    "#89939d",
-    "skills",
-  );
-
-  // Desk leg frames (Rounded Graphite panel frames via InstancedMesh)
-  const legGeo = track(createRoundedSlabGeometry(0.11, 0.96, 0.7, 0.045, 0.012, 3, 1));
-  const wsLegs = new THREE.InstancedMesh(legGeo, mats.graphite, count * 2);
-  stationPositions.forEach(([wx, wz], idx) => {
-    dummy.position.set(wx - 1.12, 0.45, wz);
-    dummy.rotation.set(0, 0, 0);
-    dummy.updateMatrix();
-    wsLegs.setMatrixAt(idx * 2, dummy.matrix);
-
-    dummy.position.set(wx + 1.12, 0.45, wz);
-    dummy.updateMatrix();
-    wsLegs.setMatrixAt(idx * 2 + 1, dummy.matrix);
-  });
-  wsLegs.instanceMatrix.needsUpdate = true;
-  scene.add(wsLegs);
 
   // ========================
   // 4. EXECUTIVE PROJECT PRESENTATION ROOM (East Wing Boardroom + Giant 4K Presentation TV)
@@ -304,47 +167,47 @@ export function buildInteriorOffice(scene, ctx, quality) {
   });
 
   // ========================
-  // 5. LUXURY EXECUTIVE / SERVICES WAITING LOUNGE (Rear-Right [8.6, -7.8])
+  // 5. WARM SERVICES & EXPERIENCE LOUNGE (Rear-Right [8.6, -7.8])
   // ========================
-  addBox(4.0, 0.06, 3.2, 8.8, 0.185, -7.8, mats.loungeRug, false, true);
+  addBox(4.4, 0.03, 3.2, 8.8, 0.175, -7.8, corpMats.wovenRugMat, false, true);
   const { primaryMesh: loungeSofa } = furniture.buildCurvedLoungeSofa({
     x: 8.6,
-    y: 0.19,
+    y: 0.16,
     z: -8.66,
     rotY: 0,
-    upholsteryMat: loungeBoucleMat,
-    baseMat: mats.graphite,
-    pillowMats: [loungeWarmPillowMat, loungeSlatePillowMat, loungeBoucleMat],
+    upholsteryMat: corpMats.creamBoucleMat,
+    baseMat: corpMats.darkOakMat,
+    pillowMats: [corpMats.sageGreenMat, corpMats.taupeLinenMat, corpMats.creamBoucleMat],
     seatWidth: 2.75,
     seatDepth: 0.92,
     pillowCount: 3,
     parent: scene,
   });
 
-  // Coordinated Rounded Barrel Accent Armchair
+  // Coordinated Muted Olive Barrel Accent Armchair
   const { primaryMesh: loungeChair } = furniture.buildRoundedArmchair({
     x: 11.1,
-    y: 0.19,
+    y: 0.16,
     z: -7.6,
     rotY: -Math.PI * 0.5,
-    upholsteryMat: loungeSlatePillowMat,
-    baseMat: mats.titanium,
-    pillowMat: loungeBoucleMat,
+    upholsteryMat: corpMats.sageGreenMat,
+    baseMat: corpMats.darkOakMat,
+    pillowMat: corpMats.creamBoucleMat,
     parent: scene,
   });
 
-  // Honed Stone & Brushed Titanium Coffee Table w/ Book & Bowl
+  // Travertine Stone & Light Oak Coffee Table w/ Book & Bowl
   const { primaryMesh: loungeTable } = furniture.buildLuxuryCoffeeTable({
     x: 8.6,
-    y: 0.19,
+    y: 0.16,
     z: -7.2,
     width: 1.6,
     depth: 0.9,
     height: 0.38,
-    topMat: loungeMarbleMat,
-    baseMat: mats.titanium,
-    woodMat: mats.graphite,
-    accentMat: loungeWarmPillowMat,
+    topMat: corpMats.travertineTopMat,
+    baseMat: corpMats.darkOakMat,
+    woodMat: corpMats.honeyOakMat,
+    accentMat: corpMats.sageGreenMat,
     withDecor: true,
     parent: scene,
   });
@@ -361,9 +224,9 @@ export function buildInteriorOffice(scene, ctx, quality) {
     -Math.PI / 2,
     "SERVICES",
     "EXPERIENCE & COLLABORATION",
-    "#30343b",
-    "#dce1e5",
-    "#89939d",
+    "#3F332B",
+    "#F3ECE1",
+    "#C5A477",
     "services-experience",
   );
 
@@ -656,16 +519,15 @@ export function buildInteriorOffice(scene, ctx, quality) {
   });
 
   // ========================
-  // 7. LINEAR CEILING LIGHTS (InstancedMesh — Clean Zero-Plant Architectural Zones)
+  // 7. WARM LINEAR CEILING LIGHTS (InstancedMesh — Promenade & Workspaces)
   // ========================
-  // Suspended Modern Linear Ceiling LED Lights (Anchored smoothly to y = 3.96 ceiling coffers)
   const beamCoords = [
-    [0, 3.68, 5.4],
-    [0, 3.68, -1.5],
-    [0, 3.68, -8.2],
-    [0, 3.68, -13.2],
-    [-8.0, 3.68, -2.0],
-    [8.2, 3.68, -2.0],
+    [0.85, 3.72, 6.2],
+    [0.85, 3.72, -1.5],
+    [0.85, 3.72, -8.2],
+    [-3.6, 3.72, 1.4],
+    [-3.6, 3.72, -4.6],
+    [0, 3.72, -13.2],
   ];
   const beamHousingGeo = track(new THREE.BoxGeometry(2.75, 0.09, 0.34));
   const beamDiffuserGeo = track(new THREE.BoxGeometry(2.6, 0.04, 0.24));

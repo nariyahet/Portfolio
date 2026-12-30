@@ -2,10 +2,10 @@ import * as THREE from "three";
 import { createHumanRigFactory } from "../../shared/characters/createRealisticHuman";
 
 const PATROL_WAYPOINTS = [
-  { x: -1.35, y: 0.16, z: 2.2 },
-  { x: -1.35, y: 0.16, z: -7.6 },
-  { x: 1.35, y: 0.16, z: -7.6 },
-  { x: 1.35, y: 0.16, z: 2.2 },
+  { x: 0.15, y: 0.16, z: 2.2 },
+  { x: 0.15, y: 0.16, z: -7.6 },
+  { x: 1.75, y: 0.16, z: -7.6 },
+  { x: 1.75, y: 0.16, z: 2.2 },
 ];
 
 export function buildCharacters(scene, ctx, quality) {
@@ -51,12 +51,12 @@ export function buildCharacters(scene, ctx, quality) {
   // 4. DIVERSE OFFICE EMPLOYEES & VISITORS (No identical duplicates)
   // ========================
   const employees = [
-    // [0] Male Workstation Engineer at Desk 1 ([-9.8, 2.98]) — rolled-sleeve Chambray blue shirt + textured curls
+    // [0] Male Workstation Engineer at Island 1 West station ([-4.85, 2.55])
     buildCharacter({
-      x: -9.8,
+      x: -4.85,
       y: 0.16,
-      z: 2.98,
-      rotY: Math.PI,
+      z: 2.55,
+      rotY: Math.PI / 2,
       gender: "male",
       heightScale: 0.99,
       faceTone: 0xd09e7c,
@@ -71,12 +71,12 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 0.8,
       role: "typing",
     }),
-    // [1] Female UI/UX Engineer at Desk 4 ([-6.2, -1.72]) — sleek high ponytail + glasses + ivory blouse
+    // [1] Female UI/UX Engineer at Island 1 East station ([-2.35, 0.25])
     buildCharacter({
-      x: -6.2,
+      x: -2.35,
       y: 0.16,
-      z: -1.72,
-      rotY: Math.PI,
+      z: 0.25,
+      rotY: -Math.PI / 2,
       gender: "female",
       heightScale: 0.95,
       jawWidth: 0.92,
@@ -116,12 +116,12 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 3.8,
       role: "lounge",
     }),
-    // [3] Male Senior Backend Engineer at Desk 5 ([-9.8, -5.72]) — blazer, gold frames, side-part auburn hair
+    // [3] Male Senior Backend Engineer at Island 2 West station ([-4.85, -4.6])
     buildCharacter({
-      x: -9.8,
+      x: -4.85,
       y: 0.16,
-      z: -5.72,
-      rotY: Math.PI,
+      z: -4.6,
+      rotY: Math.PI / 2,
       gender: "male",
       heightScale: 1.0,
       faceTone: 0xebd0ba,
@@ -138,12 +138,12 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 4.4,
       role: "typing",
     }),
-    // [4] Female Collaborator standing & conversing near Desk 5/6 ([-7.95, -5.55]) — classic bun, warm mocha skin
+    // [4] Female Collaborator standing & conversing near Island 2 ([-6.15, -4.1])
     buildCharacter({
-      x: -7.95,
+      x: -6.15,
       y: 0.16,
-      z: -5.55,
-      rotY: -Math.PI * 0.55,
+      z: -4.1,
+      rotY: -Math.PI * 0.65,
       gender: "female",
       heightScale: 0.96,
       jawWidth: 0.94,
@@ -158,7 +158,7 @@ export function buildCharacters(scene, ctx, quality) {
       seated: false,
       idlePhase: 1.9,
       role: "conversing",
-      lookAtPos: new THREE.Vector3(-9.8, 0.16, -5.7),
+      lookAtPos: new THREE.Vector3(-4.85, 0.16, -4.6),
     }),
     // [5] Female Guest seated in Front Lobby Waiting Sofa ([7.65, 7.98]) — warm sandstone blazer + auburn shoulder waves
     buildCharacter({
@@ -183,12 +183,12 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 3.1,
       role: "lounge",
     }),
-    // [6] Male Standing Visitor in Atrium ([-2.85, 7.65]) — warm taupe rolled-sleeve shirt, espresso hair + cognac belt
+    // [6] Male Standing Visitor in Atrium East Bay ([3.2, 10.65], clear of all tour walkways)
     buildCharacter({
-      x: -2.85,
+      x: 3.2,
       y: 0.16,
-      z: 7.65,
-      rotY: 0.65,
+      z: 10.65,
+      rotY: -0.45,
       gender: "male",
       heightScale: 1.01,
       faceTone: 0xdab090,

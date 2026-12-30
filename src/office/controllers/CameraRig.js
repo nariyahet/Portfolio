@@ -29,9 +29,9 @@ export function getZoneIndexForPosition(pos) {
   if (z >= 10.0) return 0; // Entrance & Exterior Plaza
   if (z <= -10.0 && Math.abs(x) <= 7.4) return 6; // Executive Suite / Contact
 
-  if (x <= -3.35) {
-    if (z >= 5.3) return 2; // About Me
-    return 3; // Skills Workstations
+  if (x <= -1.9) {
+    if (z >= 4.9) return 2; // About Me & Collaboration
+    return 3; // Open Workstations & Meeting Rooms (Skills)
   }
 
   if (x >= 3.35) {
