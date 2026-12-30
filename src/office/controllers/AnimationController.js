@@ -23,55 +23,63 @@ function lerpAngle(current, target, alpha) {
 function getGuideDestination(zoneIndex) {
   switch (zoneIndex) {
     case 2:
-      return new THREE.Vector3(-3.35, 0.16, 8.1);
+      return new THREE.Vector3(-6.55, 0.16, 6.85);
     case 3:
-      return new THREE.Vector3(-3.35, 0.16, -0.3);
+      return new THREE.Vector3(-2.35, 0.16, -0.5);
     case 4:
-      return new THREE.Vector3(2.72, 0.16, 2.9);
+      return new THREE.Vector3(5.55, 0.16, -0.9);
     case 5:
-      return new THREE.Vector3(-0.85, 0.16, -3.2);
+      return new THREE.Vector3(-0.1, 0.16, -12.35);
     case 6:
-      return new THREE.Vector3(2.95, 0.16, -3.1);
+      return new THREE.Vector3(6.25, 0.16, -10.5);
     default:
-      return new THREE.Vector3(0.0, 0.16, 8.2);
+      return new THREE.Vector3(0.25, 0.16, 8.2);
   }
 }
 
-// Connected obstacle-free portal graph down the Dual Corridors (West x = -1.78, East x = +1.58)
+// Connected obstacle-free portal graph down Dual Corridors (West x = -4.10, East x = +3.85)
 const PORTAL_NODES = [
   { id: 0, x: 0.0, y: 0.16, z: 11.2 }, // 0: ATRIUM_PORTAL
-  { id: 1, x: 0.0, y: 0.16, z: 9.8 }, // 1: ATRIUM_COURTYARD
-  { id: 2, x: 0.0, y: 0.16, z: 8.2 }, // 2: PROMENADE_FRONT
-  { id: 3, x: -1.78, y: 0.16, z: 8.1 }, // 3: WEST_CORRIDOR_ABOUT_DOOR
-  { id: 4, x: -3.35, y: 0.16, z: 8.1 }, // 4: ABOUT_ME_CABIN_L1
-  { id: 5, x: 1.58, y: 0.16, z: 8.2 }, // 5: EAST_CORRIDOR_FRONT
-  { id: 6, x: -1.78, y: 0.16, z: 3.9 }, // 6: WEST_CORRIDOR_L2
-  { id: 7, x: 1.58, y: 0.16, z: 2.9 }, // 7: EAST_CORRIDOR_BOARDROOM_DOOR
-  { id: 8, x: 2.72, y: 0.16, z: 2.9 }, // 8: BOARDROOM_E3
-  { id: 9, x: -1.78, y: 0.16, z: -0.3 }, // 9: WEST_CORRIDOR_SKILLS
-  { id: 10, x: -3.35, y: 0.16, z: -0.3 }, // 10: SKILLS_TECH_HUB
-  { id: 11, x: -1.78, y: 0.16, z: -2.9 }, // 11: WEST_CORRIDOR_REAR
-  { id: 12, x: -0.85, y: 0.16, z: -3.2 }, // 12: REAR_SERVICES_LOUNGE
-  { id: 13, x: 1.58, y: 0.16, z: -3.1 }, // 13: EAST_CORRIDOR_CEO_DOOR
-  { id: 14, x: 2.95, y: 0.16, z: -3.1 }, // 14: CEO_PENTHOUSE_E4
+  { id: 1, x: 0.0, y: 0.16, z: 9.8 }, // 1: ATRIUM_THRESHOLD
+  { id: 2, x: 0.25, y: 0.16, z: 8.4 }, // 2: FOYER_OPEN_SPINE (north of Reception Desk)
+  { id: 3, x: -4.1, y: 0.16, z: 6.85 }, // 3: WEST_CORRIDOR_L1_DOOR
+  { id: 4, x: -6.55, y: 0.16, z: 6.85 }, // 4: PRIVATE_OFFICE_L1
+  { id: 5, x: -4.1, y: 0.16, z: 0.35 }, // 5: WEST_CORRIDOR_L2_DOOR
+  { id: 6, x: -6.3, y: 0.16, z: 0.35 }, // 6: LEFT_MEETING_L2
+  { id: 7, x: -2.35, y: 0.16, z: -0.5 }, // 7: CENTRAL_WORKSTATIONS_WEST
+  { id: 8, x: -4.1, y: 0.16, z: -6.35 }, // 8: WEST_CORRIDOR_L3_DOOR
+  { id: 9, x: -4.1, y: 0.16, z: -12.35 }, // 9: WEST_CORRIDOR_L4_DOOR
+  { id: 10, x: -0.1, y: 0.16, z: -12.35 }, // 10: REAR_LOUNGE_PAVILION
+  { id: 11, x: 3.85, y: 0.16, z: 8.5 }, // 11: EAST_CORRIDOR_FRONT
+  { id: 12, x: 3.85, y: 0.16, z: 2.0 }, // 12: EAST_CORRIDOR_CONF_DOOR
+  { id: 13, x: 5.55, y: 0.16, z: 2.0 }, // 13: CONF_ROOM_ENTRY
+  { id: 14, x: 5.55, y: 0.16, z: -0.9 }, // 14: CONF_ROOM_R2_CENTER
+  { id: 15, x: 3.85, y: 0.16, z: -8.4 }, // 15: EAST_CORRIDOR_CEO_DOOR
+  { id: 16, x: 6.25, y: 0.16, z: -8.4 }, // 16: CEO_SUITE_ENTRY
+  { id: 17, x: 6.25, y: 0.16, z: -10.5 }, // 17: CEO_SUITE_R3_CENTER
+  { id: 18, x: 3.85, y: 0.16, z: -12.35 }, // 18: EAST_CORRIDOR_REAR
 ];
 
 const PORTAL_ADJ = [
   [1], // 0 -> 1
   [0, 2], // 1 -> 0, 2
-  [1, 3, 5], // 2 -> 1, 3, 5
-  [2, 4, 6], // 3 -> 2, 4, 6
+  [1, 3, 11], // 2 -> 1, 3, 11
+  [2, 4, 5], // 3 -> 2, 4, 5
   [3], // 4 -> 3
-  [2, 7], // 5 -> 2, 7
-  [3, 9], // 6 -> 3, 9
-  [5, 8, 13], // 7 -> 5, 8, 13
-  [7], // 8 -> 7
-  [6, 10, 11], // 9 -> 6, 10, 11
-  [9], // 10 -> 9
-  [9, 12], // 11 -> 9, 12
-  [11, 13], // 12 -> 11, 13
-  [7, 12, 14], // 13 -> 7, 12, 14
+  [3, 6, 7, 8], // 5 -> 3, 6, 7, 8
+  [5], // 6 -> 5
+  [5], // 7 -> 5
+  [5, 9], // 8 -> 5, 9
+  [8, 10], // 9 -> 8, 10
+  [9, 18], // 10 -> 9, 18
+  [2, 12], // 11 -> 2, 12
+  [11, 13, 15], // 12 -> 11, 13, 15
+  [12, 14], // 13 -> 12, 14
   [13], // 14 -> 13
+  [12, 16, 18], // 15 -> 12, 16, 18
+  [15, 17], // 16 -> 15, 17
+  [16], // 17 -> 16
+  [10, 15], // 18 -> 10, 15
 ];
 
 function getRegionPortalId(pos) {
@@ -80,32 +88,38 @@ function getRegionPortalId(pos) {
   if (z >= 10.6) return 0;
   if (z >= 9.3) return 1;
 
-  if (x >= 2.3) {
-    if (z <= -0.6) return 14; // CEO Penthouse E4
-    if (z <= 6.4) return 8; // Boardroom E3
-    return 5; // Visitor Lounge
+  if (x >= 5.0) {
+    if (z <= -5.6) return z >= -9.6 ? 16 : 17; // CEO Suite R3
+    if (z <= 3.8) return z >= 0.7 ? 13 : 14; // Main Conference R2
+    return 11; // R1 Lower-Right Office wing
   }
 
-  if (x <= -2.5) {
-    if (z >= 6.3) return 4; // About Me Cabin L1
-    if (z <= -2.1) return 11; // Pantry L3
-    if (z <= 1.5) return 10; // Skills Tech Hub
-    return 6; // Collaboration Cabin L2
+  if (x <= -5.3) {
+    if (z >= 3.8) return 4; // L1 Private Office
+    if (z >= -3.1) return 6; // L2 Meeting Room
+    if (z <= -9.6) return 9; // L4 Private Office
+    return 8; // L3 Private Office
   }
 
-  if (z <= -2.1) {
-    if (x >= 0.7) return 13;
-    return 12;
+  if (z <= -11.2) {
+    if (x >= 2.2) return 18;
+    if (x <= -2.6) return 9;
+    return 10;
   }
 
-  if (x < 0) {
-    if (z >= 6.8) return 3;
-    if (z >= 1.5) return 6;
-    return 9;
+  if (x <= -2.7) {
+    if (z >= 3.8) return 3;
+    if (z >= -3.1) return 5;
+    return 8;
   }
 
-  if (z >= 6.8) return 2;
-  if (z >= 4.8) return 5;
+  if (x >= 2.7) {
+    if (z >= 4.2) return 11;
+    if (z >= -3.5) return 12;
+    return 15;
+  }
+
+  if (z >= 4.0) return 2;
   return 7;
 }
 

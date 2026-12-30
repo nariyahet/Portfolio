@@ -40,7 +40,7 @@ export function createWarmOfficeMaterials(track, furniture) {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(8, 10);
+    tex.repeat.set(14, 17);
     tex.needsUpdate = true;
     return tex;
   };
@@ -77,10 +77,6 @@ export function createWarmOfficeMaterials(track, furniture) {
       emissiveIntensity: 0.38,
       roughness: 0.2,
     }),
-    ceramicPot: makeStd({ color: 0xe3d7c6, roughness: 0.58, metalness: 0.06 }),
-    foliage: makeStd({ color: 0x4b7447, roughness: 0.78, metalness: 0.02 }),
-    foliageDark: makeStd({ color: 0x355834, roughness: 0.82, metalness: 0.02 }),
-    trunk: makeStd({ color: 0x69513c, roughness: 0.86, metalness: 0.02 }),
     curtainLight: makeStd({ color: 0xf4ede2, roughness: 0.88, metalness: 0.02 }),
     warmLightStrip: track(
       new THREE.MeshBasicMaterial({ color: 0xfff5e4 }),
@@ -96,7 +92,7 @@ export function createWarmOfficeMaterials(track, furniture) {
       roughness: 0.06,
       metalness: 0.14,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.2,
       side: THREE.DoubleSide,
       depthWrite: false,
     }),

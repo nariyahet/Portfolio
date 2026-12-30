@@ -552,11 +552,11 @@ function HeadquartersHUD({
               )}
               {[
                 { id: "reception", label: "Lobby Reception" },
-                { id: "about", label: "About Me" },
-                { id: "skills", label: "Skills" },
-                { id: "projects", label: "Projects" },
-                { id: "services", label: "Services" },
-                { id: "contact", label: "Contact" },
+                { id: "about", label: "Private Offices" },
+                { id: "skills", label: "Workstations" },
+                { id: "projects", label: "Conference Room" },
+                { id: "services", label: "Rear Lounge" },
+                { id: "contact", label: "CEO Office" },
               ].map((z) => (
                 <button
                   key={z.id}

@@ -53,7 +53,7 @@ export class OfficeCollisionSystem {
   }
 
   _buildColliders() {
-    this._add(createBox("ext-north", -6.25, 6.25, 0, 4.1, 12.38, 12.85, { isPartitionWall: true }));
+    this._add(createBox("ext-north", -6.35, 6.35, 0, 4.18, 12.38, 12.85, { isPartitionWall: true }));
     OFFICE_INTERIOR_BOXES.forEach((box) => {
       this._add(createBox(box.id, box.minX, box.maxX, box.minY, box.maxY, box.minZ, box.maxZ, box));
     });

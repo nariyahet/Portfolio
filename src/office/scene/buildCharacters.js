@@ -2,10 +2,10 @@ import * as THREE from "three";
 import { createHumanRigFactory } from "../../shared/characters/createRealisticHuman";
 
 const PATROL_WAYPOINTS = [
-  { x: 1.58, y: 0.16, z: 7.4 },
-  { x: 1.58, y: 0.16, z: -2.4 },
-  { x: -1.78, y: 0.16, z: -2.4 },
-  { x: -1.78, y: 0.16, z: 7.4 },
+  { x: 3.85, y: 0.16, z: 7.4 },
+  { x: 3.85, y: 0.16, z: -11.6 },
+  { x: -4.1, y: 0.16, z: -11.6 },
+  { x: -4.1, y: 0.16, z: 7.4 },
 ];
 
 export function buildCharacters(scene, ctx, quality) {
@@ -19,7 +19,7 @@ export function buildCharacters(scene, ctx, quality) {
   };
 
   // ========================
-  // 1. VISITOR CHARACTER (Starts indoors inside Entrance Atrium facing Reception)
+  // 1. VISITOR CHARACTER (Starts indoors inside Entrance Atrium facing Grand Office)
   // ========================
   const visitor = buildCharacter({
     x: 0,
@@ -41,21 +41,18 @@ export function buildCharacters(scene, ctx, quality) {
     role: "visitor",
   });
 
-  // No exterior gate security guard inside indoor Floor 5 Main Portfolio Office
   const guard = null;
-
-  // No internal Office Receptionist (Single Floor 05 Reception resides outside in Floor 05 Lobby)
   const receptionist = null;
 
   // ========================
-  // 4. DIVERSE OFFICE EMPLOYEES & VISITORS (No identical duplicates)
+  // 2. DIVERSE OFFICE EMPLOYEES, EXECUTIVES & VISITORS
   // ========================
   const employees = [
-    // [0] Male Workstation Engineer at Island 1 West station ([-1.08, +5.68])
+    // [0] Male Engineer seated at Workstation Cluster 1 West ([-1.28, +1.18])
     buildCharacter({
-      x: -1.08,
+      x: -1.28,
       y: 0.16,
-      z: 5.68,
+      z: 1.18,
       rotY: Math.PI / 2,
       gender: "male",
       heightScale: 0.99,
@@ -71,11 +68,11 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 0.8,
       role: "typing",
     }),
-    // [1] Female UI/UX Engineer at Island 1 East station ([+0.88, +5.0])
+    // [1] Female UI/UX Engineer seated at Workstation Cluster 1 East ([+1.08, -1.06])
     buildCharacter({
-      x: 0.88,
+      x: 1.08,
       y: 0.16,
-      z: 5.0,
+      z: -1.06,
       rotY: -Math.PI / 2,
       gender: "female",
       heightScale: 0.95,
@@ -94,11 +91,11 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 2.6,
       role: "typing",
     }),
-    // [2] Male Associate in Rear Daylight Services Soft Lounge Sofa ([0.55, -5.15])
+    // [2] Male Associate seated in Rear Panoramic Soft Lounge Sofa ([0.55, -14.70])
     buildCharacter({
       x: 0.55,
       y: 0.16,
-      z: -5.15,
+      z: -14.7,
       rotY: 0,
       gender: "male",
       heightScale: 1.01,
@@ -116,11 +113,11 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 3.8,
       role: "lounge",
     }),
-    // [3] Male Senior Backend Engineer at Island 2 West station ([-1.08, +1.95])
+    // [3] Male Senior Backend Engineer seated at Workstation Cluster 2 West ([-1.28, -7.34])
     buildCharacter({
-      x: -1.08,
+      x: -1.28,
       y: 0.16,
-      z: 1.95,
+      z: -7.34,
       rotY: Math.PI / 2,
       gender: "male",
       heightScale: 1.0,
@@ -138,12 +135,12 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 4.4,
       role: "typing",
     }),
-    // [4] Female Collaborator standing & conversing between Island 1 & 2 ([-1.4, 3.5])
+    // [4] Female Collaborator standing in Cross-Corridor between Cluster 1 & 2 ([-2.10, -4.00])
     buildCharacter({
-      x: -1.4,
+      x: -2.1,
       y: 0.16,
-      z: 3.5,
-      rotY: Math.PI * 0.75,
+      z: -4.0,
+      rotY: Math.PI * 0.85,
       gender: "female",
       heightScale: 0.96,
       jawWidth: 0.94,
@@ -158,14 +155,14 @@ export function buildCharacters(scene, ctx, quality) {
       seated: false,
       idlePhase: 1.9,
       role: "conversing",
-      lookAtPos: new THREE.Vector3(-1.08, 0.16, 1.95),
+      lookAtPos: new THREE.Vector3(-1.28, 0.16, -7.34),
     }),
-    // [5] Female Guest seated in Bottom-Right Visitor Lounge Sofa ([5.22, 8.75])
+    // [5] Female Guest seated in Entrance Visitor Waiting Sofa ([-2.05, +5.65])
     buildCharacter({
-      x: 5.22,
+      x: -2.05,
       y: 0.16,
-      z: 8.75,
-      rotY: -Math.PI / 2,
+      z: 5.65,
+      rotY: Math.PI / 2,
       gender: "female",
       heightScale: 0.97,
       jawWidth: 0.93,
@@ -183,12 +180,12 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 3.1,
       role: "lounge",
     }),
-    // [6] Male Standing Visitor in Atrium East Bay ([1.4, 8.9], clear of all walkways)
+    // [6] Male Standing Visitor beside Entrance Foyer ([-2.20, +9.15], clear of all paths)
     buildCharacter({
-      x: 1.4,
+      x: -2.2,
       y: 0.16,
-      z: 8.9,
-      rotY: -0.45,
+      z: 9.15,
+      rotY: 0.45,
       gender: "male",
       heightScale: 1.01,
       faceTone: 0xdab090,
@@ -204,7 +201,7 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 5.0,
       role: "waiting",
     }),
-    // [7] Male Associate patrolling scenic center atrium hallway — white shirt & slate tie
+    // [7] Male Associate patrolling wide East/West Corridors — white shirt & slate tie
     buildCharacter({
       x: PATROL_WAYPOINTS[0].x,
       y: 0.16,
@@ -224,11 +221,11 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 0.5,
       role: "patrol",
     }),
-    // [8] DISTINGUISHED MALE CEO inside Corner Executive Penthouse Cabin E4 ([5.50, -3.10])
+    // [8] DISTINGUISHED MALE CEO inside Grand CEO Office R3 ([+9.35, -10.50])
     buildCharacter({
-      x: 5.5,
+      x: 9.35,
       y: 0.19,
-      z: -3.1,
+      z: -10.5,
       rotY: -Math.PI / 2,
       gender: "male",
       heightScale: 1.04,
@@ -248,18 +245,74 @@ export function buildCharacters(scene, ctx, quality) {
       seatedY: 0.555,
       idlePhase: 1.5,
       interactionType: "panel",
-      role: "executive",
+      panelId: "contact",
+      role: "ceo",
+    }),
+    // [9] Male Director seated inside L1 Front-Left Private Office ([-9.05, +6.85])
+    buildCharacter({
+      x: -9.05,
+      y: 0.16,
+      z: 6.85,
+      rotY: Math.PI / 2,
+      gender: "male",
+      heightScale: 1.0,
+      faceTone: 0xc99674,
+      hairColor: 0x1a1715,
+      eyeColor: 0x2f241c,
+      hairStyle: "sidePart",
+      hasGlasses: true,
+      glassesStyle: "dark",
+      hasTie: true,
+      tieMat: mats.titanium,
+      shirtMat: factory.makeMat(0xdbe2ea, { roughness: 0.64, cloth: true }),
+      pantsMat: factory.makeMat(0x232730, { roughness: 0.7, cloth: true }),
+      seated: true,
+      seatedY: 0.535,
+      idlePhase: 2.1,
+      role: "typing",
+    }),
+    // [10] Female Principal Lead seated inside R1 Lower-Right Private Office ([+8.95, +6.85])
+    buildCharacter({
+      x: 8.95,
+      y: 0.16,
+      z: 6.85,
+      rotY: -Math.PI / 2,
+      gender: "female",
+      heightScale: 0.96,
+      jawWidth: 0.93,
+      faceTone: 0xe6be9e,
+      lipColor: 0xbf6c60,
+      hairColor: 0x3b261c,
+      eyeColor: 0x455a4b,
+      hairStyle: "shoulderWaves",
+      hasBlazer: true,
+      shirtMat: factory.makeMat(0x52616e, { roughness: 0.62, cloth: true }),
+      pantsMat: factory.makeMat(0x262b33, { roughness: 0.7, cloth: true }),
+      seated: true,
+      seatedY: 0.535,
+      idlePhase: 4.9,
+      role: "typing",
     }),
   ];
 
-  // Executive torso/head opens Contact / Executive panel when clicked directly
-  employees[8].interactiveParts.forEach((mesh) => {
-    mesh.userData = { interactionType: "panel", panelId: "contact" };
+  // Put seated characters cleanly into seated posture immediately
+  employees.forEach((emp) => {
+    if (!emp.seated) return;
+    emp.leftLegPivot.rotation.x = -1.48;
+    emp.rightLegPivot.rotation.x = -1.48;
+    emp.leftKneePivot.rotation.x = 1.46;
+    emp.rightKneePivot.rotation.x = 1.46;
+    emp.bodyPivot.position.y = emp.seatedY;
   });
 
-  const interactiveMeshes = [
-    ...employees[8].interactiveParts,
-  ];
+  // Collect CEO clickable meshes for direct contact interaction
+  const interactiveMeshes = [];
+  if (employees[8]?.interactiveParts) {
+    employees[8].interactiveParts.forEach((mesh) => {
+      mesh.userData = { interactionType: "panel", panelId: "contact" };
+      interactiveMeshes.push(mesh);
+    });
+  }
 
   return {
     visitor,
