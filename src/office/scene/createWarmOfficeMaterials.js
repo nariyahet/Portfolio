@@ -40,7 +40,7 @@ export function createWarmOfficeMaterials(track, furniture) {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(7, 9);
+    tex.repeat.set(8, 10);
     tex.needsUpdate = true;
     return tex;
   };

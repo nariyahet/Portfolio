@@ -346,20 +346,20 @@ export class OfficeEngine {
       };
     }
 
-    const inAboutZone = vPos.x <= -0.9 && vPos.z >= 7.4 && vPos.z <= 9.85;
-    const inSkillsZone = vPos.x >= -2.95 && vPos.x <= 2.8 && vPos.z < 7.4 && vPos.z > -2.4;
-    const inProjectsZone = vPos.x >= 2.9 && vPos.z >= -1.75 && vPos.z <= 3.3;
-    const inServicesZone = vPos.x >= -2.95 && vPos.x <= 2.8 && vPos.z <= -2.4;
-    const inContactZone = vPos.x >= 2.9 && vPos.z <= -1.75;
+    const inAboutZone = vPos.x <= -2.5 && vPos.z >= 6.3 && vPos.z <= 9.9;
+    const inSkillsZone = vPos.x >= -6.3 && vPos.x <= 2.3 && vPos.z > -2.1 && vPos.z <= 6.35;
+    const inProjectsZone = vPos.x >= 2.3 && vPos.z >= -0.6 && vPos.z <= 6.4;
+    const inServicesZone = vPos.x >= -6.3 && vPos.x <= 2.3 && vPos.z <= -2.1;
+    const inContactZone = vPos.x >= 2.3 && vPos.z <= -0.6;
 
-    const clampedTvZ = Math.max(-0.6, Math.min(2.16, vPos.z));
-    const distToTvFront = Math.hypot(vPos.x - 5.38, vPos.z - clampedTvZ);
+    const clampedTvZ = Math.max(1.45, Math.min(4.35, vPos.z));
+    const distToTvFront = Math.hypot(vPos.x - 5.65, vPos.z - clampedTvZ);
     const inBoardroomDoorway =
-      vPos.x >= 2.9 && vPos.x <= 3.35 && Math.abs(vPos.z - 0.78) <= 0.25;
-    const distToSkillsFront = Math.hypot(vPos.x - -2.02, vPos.z - 1.6);
+      vPos.x >= 2.3 && vPos.x <= 3.05 && Math.abs(vPos.z - 2.9) <= 0.34;
+    const distToSkillsFront = Math.hypot(vPos.x - -4.9, vPos.z - -0.3);
     const inCeoDoorway =
-      vPos.x >= 2.9 && vPos.x <= 3.42 && Math.abs(vPos.z - -3.15) <= 0.45;
-    const distToCeoDeskFront = Math.hypot(vPos.x - 3.95, vPos.z - -3.15);
+      vPos.x >= 2.3 && vPos.x <= 3.45 && Math.abs(vPos.z - -3.1) <= 0.55;
+    const distToCeoDeskFront = Math.hypot(vPos.x - 4.15, vPos.z - -3.1);
     const activeBoardroomProject = this.interior?.boardroom?.getCurrentProject?.();
     const boardroomTvHint = this.interior?.boardroom
       ? {
@@ -386,8 +386,15 @@ export class OfficeEngine {
 
     const skillsTakesPriority =
       inSkillsZone &&
-      distToSkillsFront <= 1.55 &&
-      (!seatMatch || distToSkillsFront <= seatMatch.distance + 0.65);
+      vPos.x <= -1.65 &&
+      distToSkillsFront <= 3.15 &&
+      (!seatMatch || distToSkillsFront <= seatMatch.distance + 1.15);
+
+    const distToServicesFocus = Math.hypot(vPos.x - -0.85, vPos.z - -3.25);
+    const servicesTakesPriority =
+      inServicesZone &&
+      distToServicesFocus <= 1.25 &&
+      (!seatMatch || distToServicesFocus <= seatMatch.distance + 0.45);
 
     const contactTakesPriority =
       inContactZone &&
@@ -399,7 +406,12 @@ export class OfficeEngine {
       return boardroomTvHint;
     }
 
-    if (seatMatch && !skillsTakesPriority && !contactTakesPriority) {
+    if (
+      seatMatch &&
+      !skillsTakesPriority &&
+      !servicesTakesPriority &&
+      !contactTakesPriority
+    ) {
       return {
         id: `seat-${seatMatch.seat.id}`,
         title: seatMatch.seat.title,
@@ -414,9 +426,9 @@ export class OfficeEngine {
     const candidates = [
       {
         id: "about",
-        x: -2.22,
-        z: 8.55,
-        radius: 2.35,
+        x: -4.95,
+        z: 8.1,
+        radius: 3.4,
         allowed: inAboutZone,
         title: "About Me Display",
         actionText: "Press E or Click to Read About Het Nariya",
@@ -424,19 +436,19 @@ export class OfficeEngine {
       },
       {
         id: "skills",
-        x: -2.02,
-        z: 1.6,
-        radius: 3.1,
+        x: -4.9,
+        z: -0.3,
+        radius: 3.8,
         allowed: inSkillsZone,
-        title: "Engineering Workstations",
+        title: "Engineering Workstations & Tech Display",
         actionText: "Press E or Click to Inspect Skills & Stack",
         payload: { interactionType: "panel", panelId: "skills" },
       },
       {
         id: "services-experience",
-        x: -1.45,
-        z: -4.15,
-        radius: 2.8,
+        x: -1.1,
+        z: -4.6,
+        radius: 3.4,
         allowed: inServicesZone,
         title: "Services & Experience Lounge",
         actionText: "Press E or Click to View Services & Experience",
@@ -445,8 +457,8 @@ export class OfficeEngine {
       {
         id: "contact",
         x: 4.5,
-        z: -3.25,
-        radius: 2.9,
+        z: -3.1,
+        radius: 3.4,
         allowed: inContactZone,
         title: "Executive Office & Contact",
         actionText: "Press E or Click to Open Contact Panel",
@@ -457,9 +469,9 @@ export class OfficeEngine {
     if (boardroomTvHint) {
       candidates.push({
         id: boardroomTvHint.id,
-        x: 4.35,
-        z: 0.78,
-        radius: 3.5,
+        x: 4.4,
+        z: 2.9,
+        radius: 4.2,
         allowed: inProjectsZone,
         title: boardroomTvHint.title,
         actionText: boardroomTvHint.actionText,

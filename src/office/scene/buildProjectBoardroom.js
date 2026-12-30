@@ -144,58 +144,58 @@ export function buildProjectBoardroom({
 
   // ========================
   // 2. LUXURY FLOOR RUG, WALNUT FEATURE WALL & ARCHITECTURAL CEILING COFFER
-  //    Proportioned cleanly into Room E3: x in [2.9..6.0], z in [-1.75..+3.30]
+  //    Spacious 28.0 m² Executive Boardroom E3: x in [2.30..6.30], z in [-0.60..+6.40]
   // ========================
-  const centerX = 4.2;
-  const centerZ = 0.78;
+  const centerX = 4.15;
+  const centerZ = 2.9;
 
   // Boardroom area rug w/ slim Champagne-Gold metallic border
-  addBoardBox(2.68, 0.022, 4.68, 4.46, 0.172, centerZ, champagneGoldMat, false, true);
-  addBoardBox(2.56, 0.028, 4.56, 4.46, 0.178, centerZ, boardroomRugMat, false, true);
+  addBoardBox(3.48, 0.022, 6.2, 4.35, 0.172, centerZ, champagneGoldMat, false, true);
+  addBoardBox(3.34, 0.028, 6.06, 4.35, 0.178, centerZ, boardroomRugMat, false, true);
 
-  // Main East Presentation Feature Wall (x = 5.92, z in [-1.70..+3.26])
-  addBoardBox(0.1, 3.68, 4.96, 5.92, 2.0, centerZ, charcoalShellMat, false, true);
-  for (let s = 0; s < 6; s += 1) {
-    addBoardBox(0.05, 3.5, 0.1, 5.86, 1.98, centerZ - 2.32 + s * 0.16, walnutMat, false, true);
-    addBoardBox(0.05, 3.5, 0.1, 5.86, 1.98, centerZ + 1.52 + s * 0.16, walnutMat, false, true);
+  // Main East Presentation Feature Wall (x = 6.20, z in [-0.52..+6.32])
+  addBoardBox(0.1, 3.68, 6.84, 6.22, 2.0, centerZ, charcoalShellMat, false, true);
+  for (let s = 0; s < 8; s += 1) {
+    addBoardBox(0.05, 3.5, 0.11, 6.15, 1.98, centerZ - 3.22 + s * 0.19, walnutMat, false, true);
+    addBoardBox(0.05, 3.5, 0.11, 6.15, 1.98, centerZ + 1.88 + s * 0.19, walnutMat, false, true);
   }
-  addBoardBox(0.04, 3.56, 2.86, 5.87, 2.0, centerZ, darkWalnutPanelMat, false, true);
-  addBoardBox(0.06, 3.56, 0.04, 5.84, 2.0, centerZ - 1.44, champagneGoldMat, false, false);
-  addBoardBox(0.06, 3.56, 0.04, 5.84, 2.0, centerZ + 1.44, champagneGoldMat, false, false);
-  addBoardBox(0.1, 0.12, 4.96, 5.87, 0.22, centerZ, champagneGoldMat, false, true);
-  addBoardBox(0.06, 0.04, 2.95, 5.82, 3.74, centerZ, warmCoveMat, false, false);
+  addBoardBox(0.04, 3.56, 3.48, 6.16, 2.0, centerZ, darkWalnutPanelMat, false, true);
+  addBoardBox(0.06, 3.56, 0.04, 6.13, 2.0, centerZ - 1.75, champagneGoldMat, false, false);
+  addBoardBox(0.06, 3.56, 0.04, 6.13, 2.0, centerZ + 1.75, champagneGoldMat, false, false);
+  addBoardBox(0.1, 0.12, 6.84, 6.16, 0.22, centerZ, champagneGoldMat, false, true);
+  addBoardBox(0.06, 0.04, 3.6, 6.11, 3.74, centerZ, warmCoveMat, false, false);
 
   // Ceiling Walnut Canopy & Dual Suspended Linear Champagne-Gold LED Pendants
-  addBoardBox(2.2, 0.07, 3.9, centerX, 3.84, centerZ, darkWalnutPanelMat, false, false);
-  addBoardBox(2.26, 0.03, 3.96, centerX, 3.8, centerZ, champagneGoldMat, false, false);
-  [-0.28, 0.28].forEach((offsetX) => {
-    addBoardBox(0.08, 0.05, 2.8, centerX + offsetX, 3.24, centerZ, brushedBronzeMat, false, false);
-    addBoardBox(0.05, 0.022, 2.7, centerX + offsetX, 3.21, centerZ, warmCoveMat, false, false);
-    addBoardBox(0.018, 0.56, 0.018, centerX + offsetX, 3.52, centerZ - 1.0, brushedBronzeMat, false, false);
-    addBoardBox(0.018, 0.56, 0.018, centerX + offsetX, 3.52, centerZ + 1.0, brushedBronzeMat, false, false);
+  addBoardBox(2.8, 0.07, 5.2, centerX, 3.84, centerZ, darkWalnutPanelMat, false, false);
+  addBoardBox(2.86, 0.03, 5.26, centerX, 3.8, centerZ, champagneGoldMat, false, false);
+  [-0.36, 0.36].forEach((offsetX) => {
+    addBoardBox(0.09, 0.05, 3.4, centerX + offsetX, 3.24, centerZ, brushedBronzeMat, false, false);
+    addBoardBox(0.05, 0.022, 3.3, centerX + offsetX, 3.21, centerZ, warmCoveMat, false, false);
+    addBoardBox(0.018, 0.56, 0.018, centerX + offsetX, 3.52, centerZ - 1.25, brushedBronzeMat, false, false);
+    addBoardBox(0.018, 0.56, 0.018, centerX + offsetX, 3.52, centerZ + 1.25, brushedBronzeMat, false, false);
   });
 
   const boardroomLight = new THREE.PointLight(
     0xffe6c7,
-    quality.tier === "low" ? 8 : 11,
-    10,
+    quality.tier === "low" ? 10 : 14,
+    13,
     1.45,
   );
   boardroomLight.position.set(4.5, 3.18, centerZ);
   boardroomGroup.add(boardroomLight);
 
   // ========================
-  // 3. RECTANGULAR DARK WALNUT & BLACK MARBLE CONFERENCE TABLE (x = 4.20, z = 0.78)
+  // 3. LARGE DARK WALNUT & BLACK MARBLE CONFERENCE TABLE (x = 4.15, z = 2.90)
   // ========================
   const { primaryMesh: _confTableTop } = furniture.buildConferenceTable({
     x: centerX,
     y: 0.16,
     z: centerZ,
     rotY: Math.PI / 2,
-    width: 3.0,
-    depth: 0.94,
+    width: 3.76,
+    depth: 1.12,
     height: 0.74,
-    cornerRadius: 0.16,
+    cornerRadius: 0.18,
     topMat: walnutMat,
     trimMat: champagneGoldMat,
     pedestalMat: walnutMat,
@@ -204,14 +204,13 @@ export function buildProjectBoardroom({
     parent: boardroomGroup,
   });
 
-  // Minimalist Executive Conference Tabletop Audio Hub
   const audioHub = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(0.11, 0.13, 0.035, 16)),
+    track(new THREE.CylinderGeometry(0.12, 0.14, 0.035, 16)),
     matteBlackMetalMat,
   );
   audioHub.position.set(centerX, 0.97, centerZ);
   const hubRing = new THREE.Mesh(
-    track(new THREE.TorusGeometry(0.095, 0.008, 6, 18)),
+    track(new THREE.TorusGeometry(0.105, 0.008, 6, 18)),
     champagneGoldMat,
   );
   hubRing.rotation.x = Math.PI / 2;
@@ -219,18 +218,18 @@ export function buildProjectBoardroom({
   boardroomGroup.add(audioHub, hubRing);
 
   // ========================
-  // 4. 10 BLACK LEATHER EXECUTIVE MEETING CHAIRS AROUND TABLE
+  // 4. 10 BLACK LEATHER EXECUTIVE MEETING CHAIRS WITH GENEROUS WALKING CLEARANCE
   // ========================
-  const chairZOffsets = [-1.02, -0.34, 0.34, 1.02];
+  const chairZOffsets = [-1.26, -0.42, 0.42, 1.26];
   const chairs = [];
   chairZOffsets.forEach((dz) => {
     chairs.push(
       furniture.buildExecutiveChair({
-        x: 3.52,
+        x: 3.24,
         y: 0.16,
         z: centerZ + dz,
         rotY: Math.PI / 2,
-        scale: 0.84,
+        scale: 0.86,
         outerMat: matteBlackMetalMat,
         cushionMat: blackLeatherMat,
         metalMat: champagneGoldMat,
@@ -241,11 +240,11 @@ export function buildProjectBoardroom({
     );
     chairs.push(
       furniture.buildExecutiveChair({
-        x: 4.88,
+        x: 5.06,
         y: 0.16,
         z: centerZ + dz,
         rotY: -Math.PI / 2,
-        scale: 0.84,
+        scale: 0.86,
         outerMat: matteBlackMetalMat,
         cushionMat: blackLeatherMat,
         metalMat: champagneGoldMat,
@@ -259,9 +258,9 @@ export function buildProjectBoardroom({
     furniture.buildExecutiveChair({
       x: centerX,
       y: 0.16,
-      z: centerZ + 1.84,
+      z: centerZ + 2.38,
       rotY: Math.PI,
-      scale: 0.84,
+      scale: 0.86,
       outerMat: matteBlackMetalMat,
       cushionMat: blackLeatherMat,
       metalMat: champagneGoldMat,
@@ -272,9 +271,9 @@ export function buildProjectBoardroom({
     furniture.buildExecutiveChair({
       x: centerX,
       y: 0.16,
-      z: centerZ - 1.84,
+      z: centerZ - 2.38,
       rotY: 0,
-      scale: 0.84,
+      scale: 0.86,
       outerMat: matteBlackMetalMat,
       cushionMat: blackLeatherMat,
       metalMat: champagneGoldMat,
@@ -285,45 +284,45 @@ export function buildProjectBoardroom({
   );
 
   // ========================
-  // 5. WALL-MOUNTED 4K PRESENTATION TV + CREDENZA CONSOLE + INTERACTIVE PROJECT SLIDES
+  // 5. GIANT WALL-MOUNTED 4K PRESENTATION TV + CREDENZA CONSOLE + INTERACTIVE BUTTONS
   // ========================
   const credenzaGroup = new THREE.Group();
-  credenzaGroup.position.set(5.65, 0.16, centerZ);
+  credenzaGroup.position.set(5.96, 0.16, centerZ);
   boardroomGroup.add(credenzaGroup);
 
   const credBase = new THREE.Mesh(
-    track(createRoundedSlabGeometry(0.32, 2.52, 0.08, 0.03, 0.01, 3, 1)),
+    track(createRoundedSlabGeometry(0.36, 2.86, 0.08, 0.03, 0.01, 3, 1)),
     matteBlackMetalMat,
   );
   credBase.position.y = 0.04;
   const credBody = new THREE.Mesh(
-    track(createRoundedSlabGeometry(0.36, 2.66, 0.48, 0.04, 0.012, 3, 1)),
+    track(createRoundedSlabGeometry(0.4, 3.0, 0.48, 0.04, 0.012, 3, 1)),
     walnutMat,
   );
   credBody.position.y = 0.32;
   credBody.castShadow = quality.shadows;
   const credTop = new THREE.Mesh(
-    track(createRoundedSlabGeometry(0.4, 2.74, 0.045, 0.04, 0.012, 3, 1)),
+    track(createRoundedSlabGeometry(0.44, 3.08, 0.045, 0.04, 0.012, 3, 1)),
     blackMarbleMat,
   );
   credTop.position.y = 0.58;
   credenzaGroup.add(credBase, credBody, credTop);
 
-  // 4K Wall Presentation Display Enclosure (x = 5.79, y = 2.04, z = 0.78, facing -X)
+  // Giant 4K Presentation Wall TV (x = 6.08, y = 2.08, z = 2.90, 3.20m x 1.78m)
   const tvGroup = new THREE.Group();
-  tvGroup.position.set(5.79, 2.04, centerZ);
+  tvGroup.position.set(6.08, 2.08, centerZ);
   tvGroup.rotation.y = -Math.PI / 2;
   boardroomGroup.add(tvGroup);
 
   const tvOuterRim = new THREE.Mesh(
-    track(createRoundedSlabGeometry(2.68, 1.54, 0.05, 0.05, 0.01, 3, 1)),
+    track(createRoundedSlabGeometry(3.26, 1.84, 0.05, 0.05, 0.01, 3, 1)),
     champagneGoldMat,
   );
   tvOuterRim.rotation.x = Math.PI / 2;
   tvOuterRim.position.z = -0.02;
 
   const tvBezel = new THREE.Mesh(
-    track(createRoundedSlabGeometry(2.62, 1.48, 0.06, 0.04, 0.01, 3, 1)),
+    track(createRoundedSlabGeometry(3.2, 1.78, 0.06, 0.04, 0.01, 3, 1)),
     matteBlackMetalMat,
   );
   tvBezel.rotation.x = Math.PI / 2;
@@ -503,7 +502,7 @@ export function buildProjectBoardroom({
   const tvScreenMat = track(
     new THREE.MeshBasicMaterial({ map: tvTexture }),
   );
-  const tvScreen = new THREE.Mesh(track(new THREE.PlaneGeometry(2.5, 1.38)), tvScreenMat);
+  const tvScreen = new THREE.Mesh(track(new THREE.PlaneGeometry(3.06, 1.66)), tvScreenMat);
   tvScreen.name = "boardroom-tv-screen";
   tvScreen.position.z = 0.036;
   tvScreen.userData = { interactionType: "project_current" };
@@ -514,15 +513,15 @@ export function buildProjectBoardroom({
 
   // Sleek Brushed-Bronze Console Podium Strip + Raised 3D Control Buttons above Credenza
   const consoleRiser = new THREE.Mesh(
-    track(createRoundedSlabGeometry(0.2, 2.38, 0.12, 0.025, 0.008, 3, 1)),
+    track(createRoundedSlabGeometry(0.22, 2.68, 0.12, 0.025, 0.008, 3, 1)),
     matteBlackMetalMat,
   );
-  consoleRiser.position.set(5.53, 0.8, centerZ);
+  consoleRiser.position.set(5.84, 0.8, centerZ);
   boardroomGroup.add(consoleRiser);
 
   const makeControlButton = (localZ, label, payload, name) => {
     const btn = new THREE.Mesh(
-      track(new THREE.BoxGeometry(0.14, 0.22, 0.56)),
+      track(new THREE.BoxGeometry(0.15, 0.23, 0.62)),
       track(
         new THREE.MeshBasicMaterial({
           map: createControlButtonTexture(track, label),
@@ -530,7 +529,7 @@ export function buildProjectBoardroom({
       ),
     );
     btn.name = name;
-    btn.position.set(5.48, 0.94, centerZ + localZ);
+    btn.position.set(5.78, 0.94, centerZ + localZ);
     btn.rotation.z = 0.42;
     btn.userData = payload;
     boardroomGroup.add(btn);
@@ -539,7 +538,7 @@ export function buildProjectBoardroom({
   };
 
   makeControlButton(
-    -0.86,
+    -0.98,
     "◀ PREV",
     { interactionType: "project_slide", delta: -1 },
     "boardroom-btn-prev",
@@ -551,7 +550,7 @@ export function buildProjectBoardroom({
     "boardroom-btn-case-study",
   );
   makeControlButton(
-    0.86,
+    0.98,
     "NEXT ▶",
     { interactionType: "project_slide", delta: 1 },
     "boardroom-btn-next",

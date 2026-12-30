@@ -7,10 +7,10 @@ export class HQCollisionSystem {
   constructor(bounds) {
     this.bounds = bounds;
     this.floor5Bounds = {
-      minX: -6.3,
-      maxX: 6.3,
+      minX: -6.5,
+      maxX: 6.5,
       minZ: -6.6,
-      maxZ: 15.4,
+      maxZ: 16.1,
       radius: 0.25,
     };
     this.staticBoxes = [];

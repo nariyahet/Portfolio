@@ -28,19 +28,22 @@ export function getZoneIndexForPosition(pos) {
 
   if (z >= 9.9) return 0; // Entrance & Vestibule
 
-  if (x >= 2.9) {
-    if (z <= -1.75) return 6; // Corner CEO Executive Penthouse E4
-    if (z <= 3.3) return 4; // Executive Project Presentation Boardroom E3
-    if (z <= 6.5) return 3; // Right Executive Cabin R1
-    return 1; // Bottom-Right Luxury Lounge
+  if (x >= 2.3) {
+    if (z <= -0.6) return 6; // Spacious CEO Executive Penthouse Cabin E4
+    if (z <= 6.4) return 4; // Large Executive Project Presentation Boardroom E3
+    return 1; // Main Reception & Visitor Welcome Lounge
   }
 
-  if (z <= -2.4) return 5; // Top-Center Rear Daylight Soft Lounge (Services) & Pantry
+  if (x <= -2.5) {
+    if (z >= 6.3) return 2; // Private About Me Glass Cabin L1
+    if (z <= -2.1) return 5; // Rear Pantry & Executive Lounge
+    return 3; // L2 Collaboration Cabin & Skills Technology Display Hub
+  }
 
-  if (x <= -0.9 && z >= 7.4) return 2; // Front-Left Courtyard About Me Showcase
-  if (z < 5.5 && z > -2.4) return 3; // Central 3 Workstation Islands & Left Rooms (Skills)
+  if (z <= -2.1) return 5; // Top-Center Rear Daylight Soft Lounge (Services)
+  if (z < 6.4) return 3; // Center Engineering Workstation Islands
 
-  return 1; // Central Atrium & Front Collaboration Table
+  return 1; // Central Atrium Welcome Foyer
 }
 
 /**

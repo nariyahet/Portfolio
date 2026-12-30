@@ -2,10 +2,10 @@ import * as THREE from "three";
 import { createHumanRigFactory } from "../../shared/characters/createRealisticHuman";
 
 const PATROL_WAYPOINTS = [
-  { x: 1.9, y: 0.16, z: 5.8 },
-  { x: 1.9, y: 0.16, z: -2.2 },
-  { x: -1.95, y: 0.16, z: -2.2 },
-  { x: -1.95, y: 0.16, z: 5.8 },
+  { x: 1.58, y: 0.16, z: 7.4 },
+  { x: 1.58, y: 0.16, z: -2.4 },
+  { x: -1.78, y: 0.16, z: -2.4 },
+  { x: -1.78, y: 0.16, z: 7.4 },
 ];
 
 export function buildCharacters(scene, ctx, quality) {
@@ -51,11 +51,11 @@ export function buildCharacters(scene, ctx, quality) {
   // 4. DIVERSE OFFICE EMPLOYEES & VISITORS (No identical duplicates)
   // ========================
   const employees = [
-    // [0] Male Workstation Engineer at Island 1 West station ([-1.12, +4.8])
+    // [0] Male Workstation Engineer at Island 1 West station ([-1.08, +5.68])
     buildCharacter({
-      x: -1.12,
+      x: -1.08,
       y: 0.16,
-      z: 4.8,
+      z: 5.68,
       rotY: Math.PI / 2,
       gender: "male",
       heightScale: 0.99,
@@ -71,11 +71,11 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 0.8,
       role: "typing",
     }),
-    // [1] Female UI/UX Engineer at Island 1 East station ([+0.92, +4.2])
+    // [1] Female UI/UX Engineer at Island 1 East station ([+0.88, +5.0])
     buildCharacter({
-      x: 0.92,
+      x: 0.88,
       y: 0.16,
-      z: 4.2,
+      z: 5.0,
       rotY: -Math.PI / 2,
       gender: "female",
       heightScale: 0.95,
@@ -94,11 +94,11 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 2.6,
       role: "typing",
     }),
-    // [2] Male Associate in Rear Window Soft Lounge Sofa ([0.45, -4.65])
+    // [2] Male Associate in Rear Daylight Services Soft Lounge Sofa ([0.55, -5.15])
     buildCharacter({
-      x: 0.45,
+      x: 0.55,
       y: 0.16,
-      z: -4.65,
+      z: -5.15,
       rotY: 0,
       gender: "male",
       heightScale: 1.01,
@@ -112,15 +112,15 @@ export function buildCharacters(scene, ctx, quality) {
       shirtMat: factory.makeMat(0x7d8792, { roughness: 0.66, cloth: true }),
       pantsMat: factory.makeMat(0x272c34, { roughness: 0.72, cloth: true }),
       seated: true,
-      seatedY: 0.515,
+      seatedY: 0.525,
       idlePhase: 3.8,
       role: "lounge",
     }),
-    // [3] Male Senior Backend Engineer at Island 2 West station ([-1.12, +1.6])
+    // [3] Male Senior Backend Engineer at Island 2 West station ([-1.08, +1.95])
     buildCharacter({
-      x: -1.12,
+      x: -1.08,
       y: 0.16,
-      z: 1.6,
+      z: 1.95,
       rotY: Math.PI / 2,
       gender: "male",
       heightScale: 1.0,
@@ -138,11 +138,11 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 4.4,
       role: "typing",
     }),
-    // [4] Female Collaborator standing & conversing between Island 1 & 2 ([-1.4, 2.9])
+    // [4] Female Collaborator standing & conversing between Island 1 & 2 ([-1.4, 3.5])
     buildCharacter({
       x: -1.4,
       y: 0.16,
-      z: 2.9,
+      z: 3.5,
       rotY: Math.PI * 0.75,
       gender: "female",
       heightScale: 0.96,
@@ -158,13 +158,13 @@ export function buildCharacters(scene, ctx, quality) {
       seated: false,
       idlePhase: 1.9,
       role: "conversing",
-      lookAtPos: new THREE.Vector3(-1.12, 0.16, 1.6),
+      lookAtPos: new THREE.Vector3(-1.08, 0.16, 1.95),
     }),
-    // [5] Female Guest seated in Bottom-Right Luxury Lounge Sofa ([5.12, 8.65])
+    // [5] Female Guest seated in Bottom-Right Visitor Lounge Sofa ([5.22, 8.75])
     buildCharacter({
-      x: 5.12,
+      x: 5.22,
       y: 0.16,
-      z: 8.65,
+      z: 8.75,
       rotY: -Math.PI / 2,
       gender: "female",
       heightScale: 0.97,
@@ -179,13 +179,13 @@ export function buildCharacters(scene, ctx, quality) {
       pantsMat: factory.makeMat(0x2c3645, { roughness: 0.72, cloth: true }),
       beltTone: "cognac",
       seated: true,
-      seatedY: 0.515,
+      seatedY: 0.525,
       idlePhase: 3.1,
       role: "lounge",
     }),
-    // [6] Male Standing Visitor in Atrium East Bay ([1.5, 8.9], clear of all walkways)
+    // [6] Male Standing Visitor in Atrium East Bay ([1.4, 8.9], clear of all walkways)
     buildCharacter({
-      x: 1.5,
+      x: 1.4,
       y: 0.16,
       z: 8.9,
       rotY: -0.45,
@@ -224,11 +224,11 @@ export function buildCharacters(scene, ctx, quality) {
       idlePhase: 0.5,
       role: "patrol",
     }),
-    // [8] DISTINGUISHED MALE CEO inside Top-Right Executive Penthouse Cabin E4 ([5.18, -3.15])
+    // [8] DISTINGUISHED MALE CEO inside Corner Executive Penthouse Cabin E4 ([5.50, -3.10])
     buildCharacter({
-      x: 5.18,
+      x: 5.5,
       y: 0.19,
-      z: -3.15,
+      z: -3.1,
       rotY: -Math.PI / 2,
       gender: "male",
       heightScale: 1.04,

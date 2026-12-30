@@ -48,11 +48,11 @@ export function createOfficeScene(quality) {
   // Lightweight warm architectural ceiling fill lights (zero shadow overhead)
   const ceilingFillLights = [];
   [
-    [0, 3.5, 8.8, 16, 16],
-    [0, 3.5, 2.2, 20, 18],
-    [0, 3.5, -3.5, 18, 16],
-    [-4.4, 3.4, -0.5, 12, 12],
-    [4.4, 3.4, 0.8, 14, 14],
+    [0, 3.5, 8.6, 18, 18],
+    [0, 3.5, 2.2, 22, 19],
+    [0, 3.5, -4.0, 20, 17],
+    [-4.4, 3.4, 4.0, 16, 15],
+    [4.3, 3.4, 2.9, 16, 15],
   ].forEach(([lx, ly, lz, intensity, dist], idx) => {
     if (quality.tier === "low" && idx > 2) return;
     const pt = new THREE.PointLight(0xfff2de, quality.tier === "low" ? intensity * 1.15 : intensity, dist, 1.32);
