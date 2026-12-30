@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { buildInteriorOffice } from "../../../office/scene/buildInterior";
 import { buildCharacters } from "../../../office/scene/buildCharacters";
+import { animateOfficeStaff } from "../../../office/scene/animateOfficeStaff";
 import { createLuxuryFurnitureFactory } from "../../../shared/furniture/createLuxuryFurniture";
 import { createWarmOfficeMaterials } from "../../../office/scene/createWarmOfficeMaterials";
 import { OFFICE_INTERIOR_BOXES } from "../../../office/config/officeLayoutColliders";
@@ -113,7 +114,7 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
 
   const interactiveMeshes = [
     ...(interior?.panelMeshes || []),
-    ...(characters?.employees?.[8]?.interactiveParts || []),
+    ...(characters?.ceo?.interactiveParts || []),
     ...(interior?.boardroom?.interactiveMeshes || []),
   ];
 
@@ -241,12 +242,25 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
     addInteriorLight(7.8, 3.5, -10.8, 18, 18, 0xfff4e0);
   }
 
-  const onUpdate = (elapsed, _dt, _worldVisitorPos, reducedMotion) => {
-    if (!characters || reducedMotion) return;
-    const ceo = characters.employees?.[8];
-    if (ceo?.headPivot) {
-      ceo.headPivot.rotation.y = Math.sin(elapsed * 0.45 + 1.5) * 0.12;
+  const localVisitorPos = new THREE.Vector3();
+  const onUpdate = (elapsed, dt, worldVisitorPos, reducedMotion) => {
+    if (!characters) return;
+    let ceoGreeting = false;
+    if (worldVisitorPos) {
+      localVisitorPos.set(-worldVisitorPos.x, 0.16, OFFICE_OFFSET_Z - worldVisitorPos.z);
+      ceoGreeting =
+        worldVisitorPos.x <= -5.0 &&
+        worldVisitorPos.z > 15.38;
     }
+    animateOfficeStaff({
+      employees: characters.employees || [],
+      patrolWaypoints: characters.patrolWaypoints || [],
+      elapsed,
+      dt: Math.min(dt || 0.016, 0.05),
+      reducedMotion: Boolean(reducedMotion),
+      ceoGreeting,
+      ceoLookTargetPos: worldVisitorPos ? localVisitorPos : null,
+    });
   };
 
   return {

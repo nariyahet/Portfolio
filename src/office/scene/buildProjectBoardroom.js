@@ -103,6 +103,7 @@ export function buildProjectBoardroom({
   track,
   quality,
   projects,
+  screenBank = null,
   shiftX = 0,
   shiftZ = 0,
 }) {
@@ -218,7 +219,7 @@ export function buildProjectBoardroom({
   chairZOffsets.forEach((dz) => {
     chairs.push(
       furniture.buildExecutiveChair({
-        x: 6.48,
+        x: 6.4,
         y: 0.16,
         z: centerZ + dz,
         rotY: Math.PI / 2,
@@ -233,7 +234,7 @@ export function buildProjectBoardroom({
     );
     chairs.push(
       furniture.buildExecutiveChair({
-        x: 8.82,
+        x: 8.9,
         y: 0.16,
         z: centerZ + dz,
         rotY: -Math.PI / 2,
@@ -251,7 +252,7 @@ export function buildProjectBoardroom({
     furniture.buildExecutiveChair({
       x: centerX,
       y: 0.16,
-      z: centerZ + 3.0,
+      z: centerZ + 3.04,
       rotY: Math.PI,
       scale: 0.88,
       outerMat: matteBlackMetalMat,
@@ -264,7 +265,7 @@ export function buildProjectBoardroom({
     furniture.buildExecutiveChair({
       x: centerX,
       y: 0.16,
-      z: centerZ - 3.0,
+      z: centerZ - 3.04,
       rotY: 0,
       scale: 0.88,
       outerMat: matteBlackMetalMat,
@@ -275,6 +276,33 @@ export function buildProjectBoardroom({
       parent: boardroomGroup,
     }),
   );
+
+  // Executive Laptops on Conference Table showing live architecture & telemetry
+  if (screenBank) {
+    const lapBaseGeo = track(new THREE.BoxGeometry(0.32, 0.014, 0.22));
+    const lapLidGeo = track(new THREE.BoxGeometry(0.32, 0.2, 0.012));
+    const lapScrGeo = track(new THREE.PlaneGeometry(0.28, 0.17));
+    [
+      [7.32, 0.4, Math.PI / 2 - 0.18, screenBank.ceoMat],
+      [7.98, -1.9, -Math.PI / 2 + 0.18, screenBank.meetingMat],
+    ].forEach(([lx, lz, lRotY, lScrMat]) => {
+      const lg = new THREE.Group();
+      lg.position.set(lx, 0.96, lz);
+      lg.rotation.y = lRotY;
+      const base = new THREE.Mesh(lapBaseGeo, champagneGoldMat);
+      base.position.y = 0.007;
+      const hinge = new THREE.Group();
+      hinge.position.set(0, 0.014, -0.1);
+      hinge.rotation.x = -0.26;
+      const lid = new THREE.Mesh(lapLidGeo, matteBlackMetalMat);
+      lid.position.set(0, 0.1, 0);
+      const scr = new THREE.Mesh(lapScrGeo, lScrMat);
+      scr.position.set(0, 0.1, 0.007);
+      hinge.add(lid, scr);
+      lg.add(base, hinge);
+      boardroomGroup.add(lg);
+    });
+  }
 
   // Giant Wall-Mounted 4K Presentation Display + Credenza + Interactive Controls
   const credenzaGroup = new THREE.Group();

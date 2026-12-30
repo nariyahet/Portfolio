@@ -1,19 +1,15 @@
 import * as THREE from "three";
 import { createRoundedSlabGeometry } from "../../shared/furniture/createLuxuryFurniture";
+import { createScreenTextureBank } from "./createScreenTextures";
 
 /**
- * 5,877 sq ft (21.00m x 26.00m = 546.00 m²) Luxury Corporate Floor 05 Architecture
- * matching the AFTER architectural sketch:
- * - Left Wing (x in [-10.50..-5.30], 5.20m / 17.1 ft wide):
- *   L1 Private Office (341 sq ft), L2 Left Meeting Room (386 sq ft),
- *   L3 Private Office (364 sq ft), L4 Private Office (364 sq ft).
- * - Left & Right Main Corridors: 2.40m (7.87 ft) at x = -4.10 and 2.30m (7.55 ft) at x = +3.85.
- * - Center Open Hall: Grand Reception Desk & Visitor Waiting Lounge,
- *   Workstation Cluster 1 (8 seats) & Workstation Cluster 2 (8 seats) via InstancedMesh,
- *   and Rear Panoramic Soft Lounge.
- * - Right Wing (x in [+5.00..+10.50], 5.50m / 18.0 ft wide):
- *   R1 Lower-Right Private Office (361 sq ft), R2 Main Conference Room (556 sq ft),
- *   R3 Grand CEO Office (621 sq ft).
+ * 5,877 sq ft (21.00m x 26.00m = 546.00 m²) Luxury Corporate Floor 05 Architecture:
+ * - Left Wing: L1 Private Office, L2 Left Meeting Room (w/ Wall Presentation Display & Table Laptops),
+ *   L3 Private Office, L4 Private Office (all w/ Executive Desks, Facing Monitors, Open Laptops, Keyboard & Mouse).
+ * - Central Hall: Aligned Welcome Reception Desk + Check-in Directory Screen, full-scale Visitor Waiting Sofa,
+ *   16-station Central Workstations w/ 8 distinct dark-mode developer screens, keyboards & mice,
+ *   and full-scale Rear Panoramic Soft Lounge.
+ * - Right Wing Front: R1 Lower-Right Private Office w/ complete PC workstation setup.
  * Strictly ZERO decorative plants and ZERO physical portfolio display boards.
  */
 export function buildCorporateOfficeZones({
@@ -23,12 +19,14 @@ export function buildCorporateOfficeZones({
   track,
   quality,
   furniture,
+  screenBank: sharedScreenBank = null,
 }) {
   const group = new THREE.Group();
   group.name = "corporate-office-zones-5877sqft";
   scene.add(group);
 
   const wMats = warmMats || mats;
+  const screens = sharedScreenBank || createScreenTextureBank(track);
   const dummy = new THREE.Object3D();
 
   const honeyOakMat = wMats.honeyOak || mats.wood;
@@ -45,7 +43,6 @@ export function buildCorporateOfficeZones({
   const glassMat = wMats.glass || mats.glass;
   const warmCoveMat = wMats.warmCove || mats.ceilingLight;
   const monBodyMat = wMats.monitorBody || mats.monitorBody;
-  const screenMat = wMats.screenGlow || mats.screenGlow;
 
   const addBox = (w, h, d, x, y, z, mat, cast = false, receive = true) => {
     const mesh = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), mat);
@@ -54,6 +51,35 @@ export function buildCorporateOfficeZones({
     mesh.receiveShadow = Boolean(quality.shadows && receive);
     group.add(mesh);
     return mesh;
+  };
+
+  // Shared lightweight geometries for laptops, keyboards, mice, and desk accessories
+  const laptopBaseGeo = track(new THREE.BoxGeometry(0.32, 0.014, 0.22));
+  const laptopLidGeo = track(new THREE.BoxGeometry(0.32, 0.2, 0.012));
+  const laptopScrGeo = track(new THREE.PlaneGeometry(0.28, 0.17));
+  const deskKbdGeo = track(new THREE.BoxGeometry(0.38, 0.018, 0.13));
+  const deskMouseGeo = track(new THREE.BoxGeometry(0.062, 0.022, 0.1));
+  const deskPadGeo = track(new THREE.BoxGeometry(0.56, 0.008, 0.28));
+
+  const addOpenLaptop = (parent, x, y, z, rotY, screenMat) => {
+    const lg = new THREE.Group();
+    lg.position.set(x, y, z);
+    lg.rotation.y = rotY;
+    const base = new THREE.Mesh(laptopBaseGeo, champagneMat);
+    base.position.y = 0.007;
+    const kbdStrip = new THREE.Mesh(track(new THREE.BoxGeometry(0.26, 0.004, 0.11)), matteCharcoalMat);
+    kbdStrip.position.set(0, 0.015, 0.02);
+    const hinge = new THREE.Group();
+    hinge.position.set(0, 0.014, -0.105);
+    hinge.rotation.x = -0.26;
+    const lid = new THREE.Mesh(laptopLidGeo, bronzeFrameMat);
+    lid.position.set(0, 0.1, 0);
+    const scr = new THREE.Mesh(laptopScrGeo, screenMat);
+    scr.position.set(0, 0.1, 0.007);
+    hinge.add(lid, scr);
+    lg.add(base, kbdStrip, hinge);
+    parent.add(lg);
+    return lg;
   };
 
   const addGlassPartition = (w, d, x, z, h = 2.45) => {
@@ -123,14 +149,17 @@ export function buildCorporateOfficeZones({
     credRotY,
     rugX,
     rugZ,
+    monScreenMat,
+    laptopScreenMat,
   }) => {
     addBox(4.0, 0.022, 4.4, rugX, 0.174, rugZ, wovenRugMat, false, true);
 
     const rotY = facingEast ? Math.PI / 2 : -Math.PI / 2;
-    const chairX = facingEast ? deskX - 0.85 : deskX + 0.85;
-    const visitorX = facingEast ? deskX + 1.08 : deskX - 1.08;
+    const execSign = facingEast ? -1 : 1; // executive sits on this X side of desk
+    const chairX = deskX + execSign * 0.66;
+    const visitorX = deskX - execSign * 1.12;
     const visitorRot = facingEast ? -Math.PI / 2 : Math.PI / 2;
-    const monitorOffsetX = facingEast ? 0.12 : -0.12;
+    const surfaceY = 0.93; // desk at y=0.16 + top surface 0.77
 
     const { topMesh } = furniture.buildExecutiveDesk({
       x: deskX,
@@ -147,22 +176,36 @@ export function buildCorporateOfficeZones({
       parent: group,
     });
 
-    // Desk computer monitor + laptop
+    // Desk Blotter, Wireless Keyboard & Mouse facing the seated executive
+    const padX = deskX + execSign * 0.22;
+    addBox(0.28, 0.008, 0.58, padX, surfaceY + 0.004, deskZ, matteCharcoalMat);
+    addBox(0.13, 0.016, 0.36, padX, surfaceY + 0.014, deskZ + execSign * 0.05, matteCharcoalMat);
+    addBox(0.09, 0.018, 0.06, padX, surfaceY + 0.014, deskZ - execSign * 0.22, champagneMat);
+
+    // Main Desk Monitor angled cleanly toward the seated executive
     const monGroup = new THREE.Group();
-    monGroup.position.set(deskX + monitorOffsetX, 0.93, deskZ + 0.48);
-    monGroup.rotation.y = rotY;
-    const foot = new THREE.Mesh(track(new THREE.BoxGeometry(0.16, 0.016, 0.12)), champagneMat);
+    monGroup.position.set(deskX - execSign * 0.16, surfaceY, deskZ + execSign * 0.44);
+    monGroup.rotation.y = facingEast ? -Math.PI / 2 + 0.34 : Math.PI / 2 - 0.34;
+    const foot = new THREE.Mesh(track(new THREE.BoxGeometry(0.18, 0.016, 0.12)), champagneMat);
     foot.position.y = 0.008;
     const neck = new THREE.Mesh(track(new THREE.BoxGeometry(0.04, 0.22, 0.04)), bronzeFrameMat);
     neck.position.set(0, 0.12, -0.015);
-    const panel = new THREE.Mesh(track(new THREE.BoxGeometry(0.6, 0.34, 0.03)), monBodyMat);
+    const panel = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, 0.36, 0.03)), monBodyMat);
     panel.position.set(0, 0.26, 0.01);
-    const scr = new THREE.Mesh(track(new THREE.BoxGeometry(0.54, 0.28, 0.01)), screenMat);
-    scr.position.set(0, 0.26, 0.026);
+    const scr = new THREE.Mesh(track(new THREE.PlaneGeometry(0.56, 0.3)), monScreenMat);
+    scr.position.set(0, 0.26, 0.027);
     monGroup.add(foot, neck, panel, scr);
     group.add(monGroup);
 
-    addBox(0.32, 0.02, 0.22, deskX + (facingEast ? -0.1 : 0.1), 0.94, deskZ - 0.38, champagneMat);
+    // Open Laptop on secondary side of desk facing executive cleanly
+    addOpenLaptop(
+      group,
+      deskX - execSign * 0.06,
+      surfaceY,
+      deskZ - execSign * 0.56,
+      facingEast ? -Math.PI / 2 - 0.4 : Math.PI / 2 + 0.4,
+      laptopScreenMat,
+    );
 
     // Executive Chair + 2 Visitor Armchairs
     furniture.buildExecutiveChair({
@@ -202,7 +245,6 @@ export function buildCorporateOfficeZones({
 
   // ========================
   // 1. LEFT WING GLASS PARTITIONS & WIDE DOORWAYS (x in [-10.50..-5.30])
-  //    L1 Private Office | L2 Left Meeting Room | L3 Private Office | L4 Private Office
   // ========================
   addGlassPartition(5.2, 0.09, -7.9, 3.8, 2.45);
   addGlassPartition(5.2, 0.09, -7.9, -3.1, 2.45);
@@ -222,12 +264,10 @@ export function buildCorporateOfficeZones({
     addGlassPartition(0.09, z1 - z0, -5.3, (z0 + z1) * 0.5, 2.45);
   });
 
-  // Left Wing Vertical Bronze Stiles (InstancedMesh)
   const postGeo = track(new THREE.BoxGeometry(0.12, 2.48, 0.12));
   const leftPostZ = [9.9, 7.65, 6.05, 3.8, 1.25, -0.55, -3.1, -5.55, -7.15, -9.6, -12.05, -13.65, -16.1];
   const rightPostZ = [9.9, 7.65, 6.05, 3.8, 3.1, 0.9, -5.6, -7.4, -9.4, -16.1];
-  const totalPosts = leftPostZ.length + rightPostZ.length;
-  const postsInst = new THREE.InstancedMesh(postGeo, bronzeFrameMat, totalPosts);
+  const postsInst = new THREE.InstancedMesh(postGeo, bronzeFrameMat, leftPostZ.length + rightPostZ.length);
   let pIdx = 0;
   leftPostZ.forEach((pz) => {
     dummy.position.set(-5.3, 1.4, pz);
@@ -242,7 +282,6 @@ export function buildCorporateOfficeZones({
   postsInst.instanceMatrix.needsUpdate = true;
   group.add(postsInst);
 
-  // Doorway header beams
   [
     [-5.3, 6.85, 1.66],
     [-5.3, 0.35, 1.86],
@@ -255,14 +294,13 @@ export function buildCorporateOfficeZones({
     addBox(0.12, 0.08, dw, dx, 2.58, dz, bronzeFrameMat, false, false);
   });
 
-  // Left Wing Open Hinged Glass Doors
-  addOpenGlassDoorLeaf(-5.3, 7.65, -Math.PI * 0.58, 0.98); // L1
-  addOpenGlassDoorLeaf(-5.3, 1.25, -Math.PI * 0.58, 0.88); // L2 North leaf
-  addOpenGlassDoorLeaf(-5.3, -0.55, Math.PI * 0.42, -0.88); // L2 South leaf
-  addOpenGlassDoorLeaf(-5.3, -5.55, -Math.PI * 0.58, 0.98); // L3
-  addOpenGlassDoorLeaf(-5.3, -12.05, -Math.PI * 0.58, 0.98); // L4
+  addOpenGlassDoorLeaf(-5.3, 7.65, -Math.PI * 0.58, 0.98);
+  addOpenGlassDoorLeaf(-5.3, 1.25, -Math.PI * 0.58, 0.88);
+  addOpenGlassDoorLeaf(-5.3, -0.55, Math.PI * 0.42, -0.88);
+  addOpenGlassDoorLeaf(-5.3, -5.55, -Math.PI * 0.58, 0.98);
+  addOpenGlassDoorLeaf(-5.3, -12.05, -Math.PI * 0.58, 0.98);
 
-  // Build L1, L3, L4 Spacious Private Offices
+  // Build L1, L3, L4 Spacious Private Offices with occupied-ready PC setups
   buildPrivateOfficeFurniture({
     deskX: -8.2,
     deskZ: 6.85,
@@ -272,6 +310,8 @@ export function buildCorporateOfficeZones({
     credRotY: 0,
     rugX: -7.9,
     rugZ: 6.85,
+    monScreenMat: screens.devScreenMats[0],
+    laptopScreenMat: screens.devScreenMats[6],
   });
   buildPrivateOfficeFurniture({
     deskX: -8.2,
@@ -282,6 +322,8 @@ export function buildCorporateOfficeZones({
     credRotY: Math.PI / 2,
     rugX: -7.9,
     rugZ: -6.35,
+    monScreenMat: screens.devScreenMats[2],
+    laptopScreenMat: screens.devScreenMats[1],
   });
   buildPrivateOfficeFurniture({
     deskX: -8.2,
@@ -292,6 +334,8 @@ export function buildCorporateOfficeZones({
     credRotY: Math.PI / 2,
     rugX: -7.9,
     rugZ: -12.85,
+    monScreenMat: screens.devScreenMats[3],
+    laptopScreenMat: screens.devScreenMats[5],
   });
 
   // L2 Dedicated Left-Wing Meeting Room (z in [-3.10..+3.80], 5.20m x 6.90m = 386 sq ft)
@@ -312,9 +356,13 @@ export function buildCorporateOfficeZones({
     castShadow: false,
     parent: group,
   });
+  // Open Laptops on Left Meeting Room Table (surface at y = 0.95)
+  addOpenLaptop(group, -8.1, 0.95, 1.05, Math.PI / 2 - 0.18, screens.meetingMat);
+  addOpenLaptop(group, -7.7, 0.95, -0.45, -Math.PI / 2 + 0.18, screens.devScreenMats[4]);
+
   [-1.05, 0, 1.05].forEach((dz) => {
     furniture.buildExecutiveChair({
-      x: -8.92,
+      x: -8.98,
       y: 0.16,
       z: 0.35 + dz,
       rotY: Math.PI / 2,
@@ -327,7 +375,7 @@ export function buildCorporateOfficeZones({
       parent: group,
     });
     furniture.buildExecutiveChair({
-      x: -6.88,
+      x: -6.82,
       y: 0.16,
       z: 0.35 + dz,
       rotY: -Math.PI / 2,
@@ -343,7 +391,7 @@ export function buildCorporateOfficeZones({
   furniture.buildExecutiveChair({
     x: -7.9,
     y: 0.16,
-    z: 2.45,
+    z: 2.52,
     rotY: Math.PI,
     scale: 0.8,
     outerMat: sageGreenMat,
@@ -356,7 +404,7 @@ export function buildCorporateOfficeZones({
   furniture.buildExecutiveChair({
     x: -7.9,
     y: 0.16,
-    z: -1.75,
+    z: -1.82,
     rotY: 0,
     scale: 0.8,
     outerMat: sageGreenMat,
@@ -366,34 +414,47 @@ export function buildCorporateOfficeZones({
     castShadow: false,
     parent: group,
   });
-  // Architectural acoustic slats & minimalist ceiling light inside L2 Meeting Room
+
+  // West Wall Presentation Display + Credenza inside L2 Meeting Room
+  addOakCredenza(-10.12, 0.35, Math.PI / 2);
+  const l2TvBezel = addBox(0.06, 1.12, 1.98, -10.35, 2.02, 0.35, monBodyMat);
+  const l2TvFrame = new THREE.Mesh(
+    track(new THREE.BoxGeometry(0.02, 1.16, 2.02)),
+    champagneMat,
+  );
+  l2TvFrame.position.set(-10.37, 2.02, 0.35);
+  const l2TvScr = new THREE.Mesh(
+    track(new THREE.PlaneGeometry(1.86, 1.0)),
+    screens.meetingMat,
+  );
+  l2TvScr.position.set(-10.315, 2.02, 0.35);
+  l2TvScr.rotation.y = Math.PI / 2;
+  group.add(l2TvBezel, l2TvFrame, l2TvScr);
   addBox(0.14, 0.045, 2.8, -7.9, 3.45, 0.35, warmCoveMat, false, false);
 
   // ========================
-  // 2. RIGHT WING PARTITIONS & LOWER-RIGHT PRIVATE OFFICE R1 (x in [+5.00..+10.50])
+  // 2. RIGHT WING PARTITIONS & LOWER-RIGHT PRIVATE OFFICE R1
   // ========================
   addGlassPartition(5.5, 0.09, 7.75, 3.8, 2.45);
   addGlassPartition(5.5, 0.09, 7.75, -5.6, 2.45);
 
   [
-    [7.65, 9.9], // R1 Private Office north leg [door 6.05..7.65]
-    [3.8, 6.05], // R1 Private Office south leg
-    [3.1, 3.8], // R2 Conference Room north leg [2.2m lower-left entry 0.90..3.10]
-    [-5.6, 0.9], // R2 Conference Room south leg
-    [-7.4, -5.6], // R3 CEO Suite north leg [2.0m double door -9.40..-7.40]
-    [-16.1, -9.4], // R3 CEO Suite south leg
+    [7.65, 9.9],
+    [3.8, 6.05],
+    [3.1, 3.8],
+    [-5.6, 0.9],
+    [-7.4, -5.6],
+    [-16.1, -9.4],
   ].forEach(([z0, z1]) => {
     addGlassPartition(0.09, z1 - z0, 5.0, (z0 + z1) * 0.5, 2.45);
   });
 
-  // Right Wing Open Hinged Glass Doors
-  addOpenGlassDoorLeaf(5.0, 7.65, Math.PI * 0.58, -0.98); // R1 Private Office
-  addOpenGlassDoorLeaf(5.0, 3.1, Math.PI * 0.58, -1.04); // R2 Main Conference Double Door N
-  addOpenGlassDoorLeaf(5.0, 0.9, -Math.PI * 0.42, 1.04); // R2 Main Conference Double Door S
-  addOpenGlassDoorLeaf(5.0, -7.4, Math.PI * 0.58, -0.96); // R3 CEO Double Door N
-  addOpenGlassDoorLeaf(5.0, -9.4, -Math.PI * 0.42, 0.96); // R3 CEO Double Door S
+  addOpenGlassDoorLeaf(5.0, 7.65, Math.PI * 0.58, -0.98);
+  addOpenGlassDoorLeaf(5.0, 3.1, Math.PI * 0.58, -1.04);
+  addOpenGlassDoorLeaf(5.0, 0.9, -Math.PI * 0.42, 1.04);
+  addOpenGlassDoorLeaf(5.0, -7.4, Math.PI * 0.58, -0.96);
+  addOpenGlassDoorLeaf(5.0, -9.4, -Math.PI * 0.42, 0.96);
 
-  // R1 Lower-Right Private Office (z in [+3.80..+9.90], 5.50m x 6.10m = 361 sq ft)
   buildPrivateOfficeFurniture({
     deskX: 8.1,
     deskZ: 6.85,
@@ -403,10 +464,12 @@ export function buildCorporateOfficeZones({
     credRotY: 0,
     rugX: 7.75,
     rugZ: 6.85,
+    monScreenMat: screens.devScreenMats[5],
+    laptopScreenMat: screens.devScreenMats[7],
   });
 
   // ========================
-  // 3. GRAND ENTRANCE RECEPTION COUNTER & VISITOR WAITING LOUNGE (z in [+3.80..+9.90])
+  // 3. GRAND ENTRANCE RECEPTION COUNTER & FULL-SCALE VISITOR WAITING SOFA (z in [+3.80..+9.90])
   // ========================
   const recMat = furniture.makeWoodMat(0x523828, 0x342115, 0.42);
   const { topMesh: recTop, frontMesh: recApron } = furniture.buildExecutiveDesk({
@@ -423,34 +486,60 @@ export function buildCorporateOfficeZones({
     castShadow: false,
     parent: group,
   });
-  // Sleek welcome concierge monitor + desk pad on Welcome Counter
-  addBox(0.56, 0.32, 0.03, 1.9, 1.15, 7.36, monBodyMat);
-  addBox(0.5, 0.26, 0.01, 1.9, 1.15, 7.38, screenMat);
-  addBox(0.56, 0.012, 0.32, 1.38, 0.94, 7.52, matteCharcoalMat);
 
-  // Visitor Waiting Lounge on West half of Grand Entrance Foyer (x in [-2.65..-0.40], z in [+3.85..+6.35])
-  addBox(2.6, 0.022, 2.75, -1.5, 0.174, 5.1, wovenRugMat, false, true);
+  // Grouped Monitor + Check-In Screen + Keyboard + Mouse rotated flush with Reception Counter
+  const recPropGroup = new THREE.Group();
+  recPropGroup.position.set(1.55, 0.16 + 0.77, 7.45);
+  recPropGroup.rotation.y = -0.22;
+
+  const recBlotter = new THREE.Mesh(deskPadGeo, matteCharcoalMat);
+  recBlotter.position.set(-0.22, 0.004, -0.06);
+  const recKbd = new THREE.Mesh(deskKbdGeo, matteCharcoalMat);
+  recKbd.position.set(-0.24, 0.015, -0.08);
+  const recMouse = new THREE.Mesh(deskMouseGeo, champagneMat);
+  recMouse.position.set(0.02, 0.015, -0.08);
+
+  const recMonBase = new THREE.Mesh(track(new THREE.BoxGeometry(0.18, 0.016, 0.12)), champagneMat);
+  recMonBase.position.set(0.42, 0.008, 0.02);
+  const recMonStem = new THREE.Mesh(track(new THREE.BoxGeometry(0.04, 0.2, 0.04)), bronzeFrameMat);
+  recMonStem.position.set(0.42, 0.11, 0.0);
+  const recMonWrap = new THREE.Group();
+  recMonWrap.position.set(0.42, 0.25, 0.02);
+  recMonWrap.rotation.y = -0.25;
+  const recMonBody = new THREE.Mesh(track(new THREE.BoxGeometry(0.58, 0.34, 0.03)), monBodyMat);
+  const recMonFrontScr = new THREE.Mesh(track(new THREE.PlaneGeometry(0.52, 0.28)), screens.receptionMat);
+  recMonFrontScr.position.z = 0.017;
+  const recMonBackScr = new THREE.Mesh(track(new THREE.PlaneGeometry(0.52, 0.28)), screens.receptionMat);
+  recMonBackScr.position.z = -0.017;
+  recMonBackScr.rotation.y = Math.PI;
+  recMonWrap.add(recMonBody, recMonFrontScr, recMonBackScr);
+
+  recPropGroup.add(recBlotter, recKbd, recMouse, recMonBase, recMonStem, recMonWrap);
+  group.add(recPropGroup);
+
+  // Full-Scale Executive Visitor Waiting Sofa (2.65m x 0.96m, scale 1.0) & Lounge Table
+  addBox(3.25, 0.022, 3.45, -1.35, 0.174, 5.15, wovenRugMat, false, true);
   const { primaryMesh: waitSofa } = furniture.buildCurvedLoungeSofa({
-    x: -2.2,
+    x: -2.25,
     y: 0.16,
-    z: 5.1,
+    z: 5.15,
     rotY: Math.PI / 2,
-    scale: 0.84,
+    scale: 1.0,
     upholsteryMat: creamBoucleMat,
     baseMat: darkOakMat,
     pillowMats: [sageGreenMat, taupeLinenMat, creamBoucleMat],
-    seatWidth: 2.2,
-    seatDepth: 0.84,
+    seatWidth: 2.65,
+    seatDepth: 0.96,
     pillowCount: 3,
     castShadow: false,
     parent: group,
   });
   const { primaryMesh: waitChair } = furniture.buildRoundedArmchair({
-    x: -0.78,
+    x: 0.25,
     y: 0.16,
-    z: 4.3,
-    rotY: -Math.PI * 0.34,
-    scale: 0.82,
+    z: 4.65,
+    rotY: -Math.PI * 0.42,
+    scale: 0.94,
     upholsteryMat: sageGreenMat,
     baseMat: darkOakMat,
     pillowMat: creamBoucleMat,
@@ -458,13 +547,13 @@ export function buildCorporateOfficeZones({
     parent: group,
   });
   furniture.buildLuxuryCoffeeTable({
-    x: -1.2,
+    x: -0.9,
     y: 0.16,
     z: 5.15,
-    width: 0.88,
-    depth: 0.88,
-    height: 0.36,
-    round: true,
+    rotY: Math.PI / 2,
+    width: 1.24,
+    depth: 0.72,
+    height: 0.38,
     topMat: travertineTopMat,
     baseMat: darkOakMat,
     woodMat: honeyOakMat,
@@ -475,8 +564,7 @@ export function buildCorporateOfficeZones({
   });
 
   // ========================
-  // 4. TWO CENTRAL WORKSTATION CLUSTERS (16 STATIONS VIA INSTANCED MESH, ZERO PLANTS)
-  //    Cluster 1 centered at [-0.10, -0.50], Cluster 2 centered at [-0.10, -7.90]
+  // 4. TWO CENTRAL WORKSTATION CLUSTERS (16 OCCUPIED DEVELOPER STATIONS, 8 DISTINCT SCREEN UIs, ZERO PLANTS)
   // ========================
   const clusterCenters = [
     [-0.1, -0.5],
@@ -488,9 +576,10 @@ export function buildCorporateOfficeZones({
   const clusterLegGeo = track(createRoundedSlabGeometry(1.52, 0.08, 0.67, 0.025, 0.008, 2, 1));
 
   const monStandGeo = track(new THREE.BoxGeometry(0.11, 0.16, 0.12));
-  const monBodyGeo = track(new THREE.BoxGeometry(0.036, 0.35, 0.58));
-  const monScreenGeo = track(new THREE.PlaneGeometry(0.52, 0.29));
-  const kbdGeo = track(new THREE.BoxGeometry(0.14, 0.02, 0.34));
+  const monBodyGeo = track(new THREE.BoxGeometry(0.036, 0.36, 0.6));
+  const monScreenGeo = track(new THREE.PlaneGeometry(0.54, 0.3));
+  const kbdGeo = track(new THREE.BoxGeometry(0.13, 0.018, 0.36));
+  const mouseGeo = track(new THREE.BoxGeometry(0.09, 0.018, 0.058));
   const chSeatGeo = track(createRoundedSlabGeometry(0.44, 0.44, 0.072, 0.1, 0.018, 3, 2));
   const chBackGeo = track(createRoundedSlabGeometry(0.068, 0.4, 0.46, 0.025, 0.014, 3, 2));
   const chBaseGeo = track(new THREE.CylinderGeometry(0.04, 0.21, 0.3, 10));
@@ -519,26 +608,33 @@ export function buildCorporateOfficeZones({
     });
 
     [-1.68, -0.56, 0.56, 1.68].forEach((dz) => {
-      wsSeatSpots.push({ side: -1, x: ix, z: iz + dz }); // West x = -1.28
-      wsSeatSpots.push({ side: 1, x: ix, z: iz + dz }); // East x = +1.08
+      wsSeatSpots.push({ side: -1, x: ix, z: iz + dz }); // West x = -1.15
+      wsSeatSpots.push({ side: 1, x: ix, z: iz + dz }); // East x = +0.95
     });
   });
 
   const wsCount = wsSeatSpots.length; // 16 stations
   const monStands = new THREE.InstancedMesh(monStandGeo, bronzeFrameMat, wsCount);
   const monBodies = new THREE.InstancedMesh(monBodyGeo, monBodyMat, wsCount);
-  const monScreens = new THREE.InstancedMesh(monScreenGeo, screenMat, wsCount);
   const kbds = new THREE.InstancedMesh(kbdGeo, matteCharcoalMat, wsCount);
+  const mice = new THREE.InstancedMesh(mouseGeo, champagneMat, wsCount);
   const chSeats = new THREE.InstancedMesh(chSeatGeo, matteCharcoalMat, wsCount);
   const chBacks = new THREE.InstancedMesh(chBackGeo, matteCharcoalMat, wsCount);
   const chBases = new THREE.InstancedMesh(chBaseGeo, champagneMat, wsCount);
+
+  // Split 16 textured developer screens across 8 InstancedMesh batches (2 instances per UI theme)
+  const monScreenGroups = screens.devScreenMats.map(
+    (sMat) => new THREE.InstancedMesh(monScreenGeo, sMat, 2),
+  );
+  const screenBucketCounters = new Array(8).fill(0);
 
   wsSeatSpots.forEach(({ side, x, z }, i) => {
     const monX = x + side * 0.34;
     const screenOffset = side * 0.022;
     const screenRotY = side < 0 ? -Math.PI / 2 : Math.PI / 2;
-    const kbdX = x + side * 0.58;
-    const chairX = x + side * 1.18;
+    const kbdX = x + side * 0.67;
+    const mouseZ = z + (side < 0 ? 0.25 : -0.25);
+    const chairX = x + side * 1.05;
     const backX = chairX + side * 0.19;
 
     dummy.position.set(monX, 0.96, z);
@@ -547,19 +643,27 @@ export function buildCorporateOfficeZones({
     dummy.updateMatrix();
     monStands.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(monX, 1.17, z);
+    dummy.position.set(monX, 1.18, z);
     dummy.updateMatrix();
     monBodies.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(monX + screenOffset, 1.17, z);
+    dummy.position.set(monX + screenOffset, 1.18, z);
     dummy.rotation.set(0, screenRotY, 0);
     dummy.updateMatrix();
-    monScreens.setMatrixAt(i, dummy.matrix);
+    const bucket = (i + Math.floor(i / 8) * 3) % 8;
+    const slot = screenBucketCounters[bucket]++;
+    if (slot < 2) {
+      monScreenGroups[bucket].setMatrixAt(slot, dummy.matrix);
+    }
 
     dummy.position.set(kbdX, 0.895, z);
     dummy.rotation.set(0, 0, 0);
     dummy.updateMatrix();
     kbds.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(kbdX, 0.895, mouseZ);
+    dummy.updateMatrix();
+    mice.setMatrixAt(i, dummy.matrix);
 
     dummy.position.set(chairX, 0.52, z);
     dummy.updateMatrix();
@@ -580,41 +684,42 @@ export function buildCorporateOfficeZones({
     islandLegs,
     monStands,
     monBodies,
-    monScreens,
     kbds,
+    mice,
     chSeats,
     chBacks,
     chBases,
+    ...monScreenGroups,
   ].forEach((inst) => {
     inst.instanceMatrix.needsUpdate = true;
     group.add(inst);
   });
 
   // ========================
-  // 5. REAR PANORAMIC SOFT LOUNGE PAVILION (z in [-15.80..-12.10], NO BOARDS / NO PLANTS)
+  // 5. FULL-SCALE REAR PANORAMIC SOFT LOUNGE PAVILION (3.10m x 0.98m Sofa, scale 1.0)
   // ========================
-  addBox(4.4, 0.024, 3.2, -0.1, 0.174, -13.9, wovenRugMat, false, true);
+  addBox(5.2, 0.024, 3.8, -0.1, 0.174, -14.0, wovenRugMat, false, true);
   const { primaryMesh: rearLoungeSofa } = furniture.buildCurvedLoungeSofa({
     x: -0.1,
     y: 0.16,
-    z: -14.88,
+    z: -14.95,
     rotY: 0,
-    scale: 0.88,
+    scale: 1.0,
     upholsteryMat: creamBoucleMat,
     baseMat: darkOakMat,
     pillowMats: [sageGreenMat, taupeLinenMat, creamBoucleMat],
-    seatWidth: 2.5,
-    seatDepth: 0.88,
+    seatWidth: 3.1,
+    seatDepth: 0.98,
     pillowCount: 3,
     castShadow: false,
     parent: group,
   });
   const { primaryMesh: rearLoungeChairL } = furniture.buildRoundedArmchair({
-    x: -1.65,
+    x: -1.78,
     y: 0.16,
-    z: -13.4,
-    rotY: Math.PI * 0.72,
-    scale: 0.84,
+    z: -13.38,
+    rotY: Math.PI * 0.68,
+    scale: 0.94,
     upholsteryMat: sageGreenMat,
     baseMat: darkOakMat,
     pillowMat: creamBoucleMat,
@@ -622,11 +727,11 @@ export function buildCorporateOfficeZones({
     parent: group,
   });
   const { primaryMesh: rearLoungeChairR } = furniture.buildRoundedArmchair({
-    x: 1.45,
+    x: 1.58,
     y: 0.16,
-    z: -13.4,
-    rotY: -Math.PI * 0.72,
-    scale: 0.84,
+    z: -13.38,
+    rotY: -Math.PI * 0.68,
+    scale: 0.94,
     upholsteryMat: sageGreenMat,
     baseMat: darkOakMat,
     pillowMat: creamBoucleMat,
@@ -636,11 +741,10 @@ export function buildCorporateOfficeZones({
   const { primaryMesh: rearLoungeTable } = furniture.buildLuxuryCoffeeTable({
     x: -0.1,
     y: 0.16,
-    z: -13.4,
-    width: 1.0,
-    depth: 1.0,
-    height: 0.36,
-    round: true,
+    z: -13.38,
+    width: 1.34,
+    depth: 0.78,
+    height: 0.38,
     topMat: travertineTopMat,
     baseMat: darkOakMat,
     woodMat: honeyOakMat,
