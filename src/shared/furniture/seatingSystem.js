@@ -104,6 +104,47 @@ export const OFFICE_LOCAL_SEATS = [
     seatedY: 0.605,
     triggerRadius: 2.45,
   },
+  // 10 Executive Boardroom Chairs around Dark Walnut Conference Table (East Wing, z_center = -1.35)
+  ...[-1.8, -0.6, 0.6, 1.8].map((dz, idx) => ({
+    id: `off-board-w${idx + 1}`,
+    title: "Boardroom Executive Chair",
+    seatType: "chair",
+    approachPos: { x: 6.12, z: -1.35 + dz },
+    seatPos: { x: 6.72, y: 0.16, z: -1.35 + dz },
+    facingRotY: Math.PI / 2,
+    seatedY: 0.595,
+    triggerRadius: 0.68,
+  })),
+  ...[-1.8, -0.6, 0.6, 1.8].map((dz, idx) => ({
+    id: `off-board-e${idx + 1}`,
+    title: "Boardroom Executive Chair",
+    seatType: "chair",
+    approachPos: { x: 10.58, z: -1.35 + dz },
+    seatPos: { x: 9.98, y: 0.16, z: -1.35 + dz },
+    facingRotY: -Math.PI / 2,
+    seatedY: 0.595,
+    triggerRadius: 0.68,
+  })),
+  {
+    id: "off-board-n",
+    title: "Boardroom Head Chair",
+    seatType: "chair",
+    approachPos: { x: 8.35, z: 2.58 },
+    seatPos: { x: 8.35, y: 0.16, z: 1.9 },
+    facingRotY: Math.PI,
+    seatedY: 0.595,
+    triggerRadius: 0.9,
+  },
+  {
+    id: "off-board-s",
+    title: "Boardroom Chair",
+    seatType: "chair",
+    approachPos: { x: 8.35, z: -5.28 },
+    seatPos: { x: 8.35, y: 0.16, z: -4.6 },
+    facingRotY: 0,
+    seatedY: 0.595,
+    triggerRadius: 0.9,
+  },
 ];
 
 /**
@@ -153,7 +194,11 @@ export const HQ_FLOOR5_ALL_SEATS = [
   })),
 ];
 
-export function findNearestInteractableSeat(seats, pos, collisionSystem = null) {
+export function findNearestInteractableSeatWithDistance(
+  seats,
+  pos,
+  collisionSystem = null,
+) {
   let best = null;
   let bestDist = Infinity;
 
@@ -180,7 +225,11 @@ export function findNearestInteractableSeat(seats, pos, collisionSystem = null) 
       best = s;
     }
   }
-  return best;
+  return best ? { seat: best, distance: bestDist } : null;
+}
+
+export function findNearestInteractableSeat(seats, pos, collisionSystem = null) {
+  return findNearestInteractableSeatWithDistance(seats, pos, collisionSystem)?.seat || null;
 }
 
 export function getSeatById(seats, seatId) {

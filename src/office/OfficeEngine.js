@@ -15,7 +15,7 @@ import { AnimationController } from "./controllers/AnimationController";
 import { OfficeCollisionSystem } from "./controllers/OfficeCollisionSystem";
 import {
   OFFICE_LOCAL_SEATS,
-  findNearestInteractableSeat,
+  findNearestInteractableSeatWithDistance,
   getSeatById,
 } from "../shared/furniture/seatingSystem";
 
@@ -63,6 +63,7 @@ export class OfficeEngine {
       nearReception: false,
       receptionOpen: false,
       selectedProjectSlug: null,
+      boardroomSlideSlug: projects[0]?.slug || null,
       activePanel: null,
       activeHint: null,
       tourStatus: "idle",
@@ -317,6 +318,20 @@ export class OfficeEngine {
 
     if (payload.interactionType === "project" && payload.projectSlug) {
       this.setSelectedProject(payload.projectSlug);
+      return;
+    }
+
+    if (payload.interactionType === "project_slide") {
+      this.interior?.boardroom?.cycleSlide?.(payload.delta || 1);
+      this.emitState(true);
+      return;
+    }
+
+    if (payload.interactionType === "project_current") {
+      const activeProject = this.interior?.boardroom?.getCurrentProject?.();
+      if (activeProject?.slug) {
+        this.setSelectedProject(activeProject.slug);
+      }
     }
   }
 
@@ -326,22 +341,8 @@ export class OfficeEngine {
       return {
         id: "office-visitor-seated",
         title: `Seated · ${activeSeat?.title || "Lounge"}`,
-        actionText: "Press E or Move (WASD / Arrows) to Stand Up",
+        actionText: "E — Stand Up · or Move (WASD / Arrows)",
         payload: { interactionType: "stand" },
-      };
-    }
-
-    const nearbySeat = findNearestInteractableSeat(
-      OFFICE_LOCAL_SEATS,
-      vPos,
-      this.collisionSystem,
-    );
-    if (nearbySeat) {
-      return {
-        id: `seat-${nearbySeat.id}`,
-        title: nearbySeat.title,
-        actionText: `Press E to Sit (${nearbySeat.seatType === "sofa" ? "Sofa" : "Chair"})`,
-        payload: { interactionType: "seat", seatId: nearbySeat.id },
       };
     }
 
@@ -350,6 +351,48 @@ export class OfficeEngine {
     const inProjectsZone = vPos.x >= 3.35 && vPos.z >= -6.3 && vPos.z < 5.35;
     const inServicesZone = vPos.x >= 3.35 && vPos.z <= -6.2 && vPos.z > -9.9;
     const inContactZone = Math.abs(vPos.x) <= 7.35 && vPos.z <= -9.95;
+
+    const clampedTvZ = Math.max(-3.55, Math.min(0.85, vPos.z));
+    const distToTvFront = Math.hypot(vPos.x - 12.78, vPos.z - clampedTvZ);
+    const activeBoardroomProject = this.interior?.boardroom?.getCurrentProject?.();
+    const boardroomTvHint = this.interior?.boardroom
+      ? {
+          id: "boardroom-presentation",
+          title: activeBoardroomProject
+            ? `Giant Presentation TV · ${activeBoardroomProject.title}`
+            : "Giant Presentation TV",
+          actionText: "E — View Project Presentation · Click ◀ ▶ to Switch",
+          payload: { interactionType: "project_current" },
+        }
+      : null;
+
+    const seatMatch = findNearestInteractableSeatWithDistance(
+      OFFICE_LOCAL_SEATS,
+      vPos,
+      this.collisionSystem,
+    );
+
+    const tvTakesPriority =
+      Boolean(boardroomTvHint) &&
+      inProjectsZone &&
+      distToTvFront <= 2.35 &&
+      (!seatMatch || distToTvFront <= seatMatch.distance + 0.35);
+
+    if (tvTakesPriority) {
+      return boardroomTvHint;
+    }
+
+    if (seatMatch) {
+      return {
+        id: `seat-${seatMatch.seat.id}`,
+        title: seatMatch.seat.title,
+        actionText:
+          seatMatch.seat.seatType === "sofa"
+            ? "E — Sit on Sofa"
+            : "E — Sit on Executive Chair",
+        payload: { interactionType: "seat", seatId: seatMatch.seat.id },
+      };
+    }
 
     const candidates = [
       {
@@ -394,20 +437,16 @@ export class OfficeEngine {
       },
     ];
 
-    if (this.interior?.kioskCoords) {
-      projects.slice(0, 6).forEach((project, idx) => {
-        const coords = this.interior.kioskCoords[idx];
-        if (!coords) return;
-        candidates.push({
-          id: `project-${project.slug}`,
-          x: coords[0],
-          z: coords[1],
-          radius: 3.1,
-          allowed: inProjectsZone,
-          title: `${project.title} Kiosk`,
-          actionText: "Press E or Click to Inspect Project",
-          payload: { interactionType: "project", projectSlug: project.slug },
-        });
+    if (boardroomTvHint) {
+      candidates.push({
+        id: boardroomTvHint.id,
+        x: 9.2,
+        z: -1.35,
+        radius: 6.4,
+        allowed: inProjectsZone,
+        title: boardroomTvHint.title,
+        actionText: boardroomTvHint.actionText,
+        payload: boardroomTvHint.payload,
       });
     }
 
@@ -580,12 +619,6 @@ export class OfficeEngine {
       });
     }
 
-    this.interior.projectKiosks.forEach((kiosk) => {
-      const isSelected = kiosk.slug === this.selectedProjectSlug;
-      kiosk.highlightMat.opacity = isSelected ? 0.9 : 0.32;
-      kiosk.highlight.scale.setScalar(isSelected ? 1.12 : 1);
-    });
-
     if (this.quality.shadows) {
       this.shadowUpdateTimer += deltaSeconds;
       if (this.forceShadowRefresh || this.shadowUpdateTimer >= 1 / 30) {
@@ -621,6 +654,9 @@ export class OfficeEngine {
 
     const prev = this.lastReportedState;
     const hintId = this.activeHint ? this.activeHint.id : null;
+    const hintTitle = this.activeHint ? this.activeHint.title : null;
+    const boardroomSlideSlug =
+      this.interior?.boardroom?.getCurrentProject?.()?.slug || null;
     if (
       !force &&
       prev.zoneIndex === nextZoneIndex &&
@@ -633,8 +669,10 @@ export class OfficeEngine {
       prev.nearReception === nearReception &&
       prev.receptionOpen === this.receptionOpen &&
       prev.selectedProjectSlug === this.selectedProjectSlug &&
+      prev.boardroomSlideSlug === boardroomSlideSlug &&
       prev.activePanel === this.activePanel &&
       prev.activeHint?.id === hintId &&
+      prev.activeHint?.title === hintTitle &&
       prev.tourStatus === this.tourStatus &&
       prev.tourStep === this.tourStep &&
       prev.receptionistState === recStatus.state
@@ -653,6 +691,7 @@ export class OfficeEngine {
       nearReception,
       receptionOpen: this.receptionOpen,
       selectedProjectSlug: this.selectedProjectSlug,
+      boardroomSlideSlug,
       activePanel: this.activePanel,
       activeHint: this.activeHint,
       tourStatus: this.tourStatus,
@@ -697,6 +736,7 @@ export class OfficeEngine {
   setSelectedProject(slug) {
     this.selectedProjectSlug = slug;
     if (slug) {
+      this.interior?.boardroom?.setSlideBySlug?.(slug);
       this.receptionOpen = false;
       this.activePanel = null;
     }

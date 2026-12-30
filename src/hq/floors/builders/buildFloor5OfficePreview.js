@@ -122,11 +122,11 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
     ctx.mats.glass.needsUpdate = true;
   }
 
-  // Collect interactive 3D targets inside the live Floor 05 Office (Panels, Kiosks, CEO)
+  // Collect interactive 3D targets inside the live Floor 05 Office (Panels, Boardroom TV & Controls, CEO)
   const interactiveMeshes = [
     ...(interior?.panelMeshes || []),
     ...(characters?.employees?.[8]?.interactiveParts || []),
-    ...(interior?.projectKiosks?.flatMap((k) => k.meshes) || []),
+    ...(interior?.boardroom?.interactiveMeshes || []),
   ];
 
   // Keep shadow map cost minimal on low/medium integrated GPUs
@@ -193,16 +193,8 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
       addMappedBox(collisionSystem, wx - 1.24, wx + 1.24, wz - 0.98, wz + 0.98, `f5-off-ws-${idx}`);
     });
     addMappedBox(collisionSystem, -12.6, -11.6, -3.85, -1.15, "f5-off-skills-board");
-    [
-      [6.3, 2.2],
-      [10.2, 2.2],
-      [6.3, -1.5],
-      [10.2, -1.5],
-      [6.3, -5.2],
-      [10.2, -5.2],
-    ].forEach(([kx, kz], idx) => {
-      addMappedBox(collisionSystem, kx - 1.12, kx + 1.12, kz - 0.52, kz + 0.52, `f5-off-kiosk-${idx}`);
-    });
+    addMappedBox(collisionSystem, 6.42, 10.28, -4.85, 2.15, "f5-off-boardroom-table");
+    addMappedBox(collisionSystem, 12.82, 13.7, -3.55, 0.85, "f5-off-boardroom-credenza");
     addMappedBox(collisionSystem, 7.35, 11.75, -9.25, -6.55, "f5-off-services-lounge");
     addMappedBox(collisionSystem, 11.75, 12.6, -9.2, -6.4, "f5-off-services-board");
     addMappedBox(collisionSystem, -3.65, 0.45, -14.85, -12.75, "f5-off-ceo-desk");
@@ -258,9 +250,11 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
       { id: "f5-services", title: "Services & Experience", interactPos: { x: -5.9, z: 17.58 } },
       { id: "f5-contact", title: "Executive Contact", interactPos: { x: 0, z: 21.73 } },
     ],
+    boardroom: interior?.boardroom || null,
     interactiveMeshes,
     onUpdate,
     dispose: () => {
+      interior?.boardroom?.dispose?.();
       collisionSystem?.clearLayer("floor5Office");
       interiorLights.length = 0;
       officeGroup.traverse((child) => {

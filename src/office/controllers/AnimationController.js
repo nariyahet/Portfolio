@@ -133,7 +133,7 @@ const RECEPTION_LOBBY_POS = new THREE.Vector3(1.25, 0.16, 6.75);
 const DESTINATION_ARRIVAL_LABELS = {
   2: "Arrived at About Me Showcase — view developer profile",
   3: "Arrived at Skills Workstations — inspect full-stack technologies",
-  4: "Arrived at Projects Wing — click any kiosk to inspect",
+  4: "Arrived at Executive Boardroom — view 4K presentation or inspect case study",
   5: "Arrived at Services & Lounge — view services & experience",
   6: "Arrived at Executive Office — connect or open Contact form",
 };

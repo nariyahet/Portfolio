@@ -1108,15 +1108,17 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
   };
 
   // ========================
-  // 8. GRAND ARCHITECTURAL ELLIPTICAL BOARDROOM CONFERENCE TABLE
+  // 8. GRAND ARCHITECTURAL BOARDROOM CONFERENCE TABLE
   // ========================
   const buildConferenceTable = ({
     x = 0,
     y = 0,
     z = 0,
+    rotY = 0,
     width = 5.6,
     depth = 2.2,
     height = 0.74,
+    cornerRadius = null,
     topMat,
     trimMat,
     pedestalMat,
@@ -1126,16 +1128,18 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
   }) => {
     const group = new THREE.Group();
     group.position.set(x, y, z);
+    group.rotation.y = rotY;
 
     addShadowDecal(group, width + 0.6, depth + 0.6);
 
+    const r = cornerRadius !== null ? cornerRadius : depth * 0.46;
     const topGeo = cachedGeo(
-      `confTop-${width}-${depth}`,
-      () => createRoundedSlabGeometry(width, depth, 0.1, depth * 0.46, 0.022, curveSeg + 2, bevelSeg),
+      `confTop-${width}-${depth}-${r}`,
+      () => createRoundedSlabGeometry(width, depth, 0.1, r, 0.022, curveSeg + 2, bevelSeg),
     );
     const bevelGeo = cachedGeo(
-      `confTrim-${width}-${depth}`,
-      () => createRoundedSlabGeometry(width - 0.06, depth - 0.06, 0.045, depth * 0.44, 0.012, curveSeg + 2, 1),
+      `confTrim-${width}-${depth}-${r}`,
+      () => createRoundedSlabGeometry(width - 0.06, depth - 0.06, 0.045, Math.max(0.06, r - 0.04), 0.012, curveSeg + 2, 1),
     );
     const top = new THREE.Mesh(topGeo, topMat);
     top.position.y = height;
@@ -1164,10 +1168,10 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
       group.add(ped, base);
     });
 
-    // Recessed Center Illuminated Presentation Channel
+    // Recessed Center Illuminated Presentation / Marble Inlay Runner
     const ledGeo = cachedGeo(
       `confLed-${width}`,
-      () => createRoundedSlabGeometry(width * 0.62, 0.34, 0.024, 0.14, 0.008, 4, 1),
+      () => createRoundedSlabGeometry(width * 0.68, depth * 0.28, 0.024, 0.1, 0.008, 4, 1),
     );
     const ledBar = new THREE.Mesh(ledGeo, inlayMat);
     ledBar.position.y = height + 0.048;

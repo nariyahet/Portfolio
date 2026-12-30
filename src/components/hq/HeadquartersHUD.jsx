@@ -661,7 +661,7 @@ function HeadquartersHUD({
             {[
               { id: "about", label: "About Het Nariya" },
               { id: "skills", label: "Skills & Tech Stack" },
-              { id: "projects", label: "Project Showcase Kiosks" },
+              { id: "projects", label: "Executive Project Boardroom" },
               { id: "services", label: "Services & Experience" },
               { id: "contact", label: "CEO Office & Contact" },
             ].map((dest) => (
@@ -695,7 +695,7 @@ function HeadquartersHUD({
           className="office-interaction-card office-project-modal office-hud-input-guard"
           role="dialog"
           aria-modal="true"
-          aria-label={`${floor5Project.title} kiosk preview`}
+          aria-label={`${floor5Project.title} presentation preview`}
         >
           <div className="office-interaction-header">
             <div>

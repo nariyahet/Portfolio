@@ -109,22 +109,17 @@ export class OfficeCollisionSystem {
     });
     this._add(createBox("skills-board", -12.6, -11.6, 0.16, 2.35, -3.85, -1.15));
 
-    // 5. East Projects wing kiosks
-    const kioskCoords = [
-      [6.3, 2.2],
-      [10.2, 2.2],
-      [6.3, -1.5],
-      [10.2, -1.5],
-      [6.3, -5.2],
-      [10.2, -5.2],
-    ];
-    kioskCoords.forEach(([kx, kz], idx) => {
-      this._add(
-        createBox(`kiosk-${idx}`, kx - 1.12, kx + 1.12, 0.16, 2.05, kz - 0.52, kz + 0.52, {
-          blocksCamera: idx === 0 || idx === 2 || idx === 4,
-        }),
-      );
-    });
+    // 5. East Executive Project Presentation Boardroom
+    this._add(
+      createBox("boardroom-table", 6.42, 10.28, 0.16, 1.25, -4.85, 2.15, {
+        blocksCamera: false,
+      }),
+    );
+    this._add(
+      createBox("boardroom-credenza", 12.82, 13.7, 0.16, 0.95, -3.55, 0.85, {
+        blocksCamera: true,
+      }),
+    );
 
     // 6. Services & Experience lounge & board
     this._add(createBox("services-lounge", 7.35, 11.75, 0.16, 1.25, -9.25, -6.55, { blocksCamera: false }));

@@ -69,10 +69,11 @@ export function createOfficeScene(quality) {
     ...interior.receptionMeshes,
     ...interior.panelMeshes,
     ...characters.interactiveMeshes,
-    ...interior.projectKiosks.flatMap((k) => k.meshes),
+    ...(interior.boardroom?.interactiveMeshes || []),
   ];
 
   const dispose = () => {
+    interior.boardroom?.dispose?.();
     scene.traverse((child) => {
       if (child.isInstancedMesh && typeof child.dispose === "function") {
         child.dispose();

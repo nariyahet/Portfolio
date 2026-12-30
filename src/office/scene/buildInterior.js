@@ -4,9 +4,10 @@ import {
   createLuxuryFurnitureFactory,
   createRoundedSlabGeometry,
 } from "../../shared/furniture/createLuxuryFurniture";
+import { buildProjectBoardroom } from "./buildProjectBoardroom";
 
 export function buildInteriorOffice(scene, ctx, quality) {
-  const { mats, track, createSignTexture, loadProjectTexture } = ctx;
+  const { mats, track, createSignTexture } = ctx;
   const dummy = new THREE.Object3D();
   const furniture = createLuxuryFurnitureFactory(quality, track);
 
@@ -288,72 +289,18 @@ export function buildInteriorOffice(scene, ctx, quality) {
   scene.add(wsLegs);
 
   // ========================
-  // 4. PROJECTS SHOWCASE WING (Right Wing — 6 Interactive Project Kiosks)
+  // 4. EXECUTIVE PROJECT PRESENTATION ROOM (East Wing Boardroom + Giant 4K Presentation TV)
   // ========================
   const projectKiosks = [];
-  const kioskCoords = [
-    [6.3, 2.2],
-    [10.2, 2.2],
-    [6.3, -1.5],
-    [10.2, -1.5],
-    [6.3, -5.2],
-    [10.2, -5.2],
-  ];
-
-  const kioskStandGeo = track(new THREE.BoxGeometry(2.3, 0.82, 1.05));
-  const kioskTrimGeo = track(new THREE.BoxGeometry(2.38, 0.08, 1.12));
-  const kioskFrameGeo = track(new THREE.BoxGeometry(2.05, 1.24, 0.1));
-  const kioskScreenGeo = track(new THREE.PlaneGeometry(1.9, 1.08));
-  const kioskHighlightGeo = track(new THREE.RingGeometry(1.2, 1.38, 28));
-
-  projects.slice(0, 6).forEach((project, idx) => {
-    const [kx, kz] = kioskCoords[idx];
-    const kioskGroup = new THREE.Group();
-    kioskGroup.position.set(kx, 0.16, kz);
-
-    const stand = new THREE.Mesh(kioskStandGeo, mats.graphite);
-    stand.position.y = 0.41;
-    stand.castShadow = quality.shadows;
-    stand.userData = { interactionType: "project", projectSlug: project.slug };
-
-    const trim = new THREE.Mesh(kioskTrimGeo, mats.titanium);
-    trim.position.y = 0.82;
-    trim.userData = { interactionType: "project", projectSlug: project.slug };
-
-    const frame = new THREE.Mesh(kioskFrameGeo, mats.monitorBody);
-    frame.position.set(0, 1.48, -0.2);
-    frame.rotation.x = -0.18;
-    frame.castShadow = quality.shadows;
-    frame.userData = { interactionType: "project", projectSlug: project.slug };
-
-    const screenTex = loadProjectTexture(project.image);
-    const screenMat = track(new THREE.MeshBasicMaterial({ map: screenTex }));
-    const screen = new THREE.Mesh(kioskScreenGeo, screenMat);
-    screen.position.set(0, 1.48, -0.14);
-    screen.rotation.x = -0.18;
-    screen.userData = { interactionType: "project", projectSlug: project.slug };
-
-    const highlightMat = track(
-      new THREE.MeshBasicMaterial({
-        color: 0xdce1e5,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.36,
-      }),
-    );
-    const highlight = new THREE.Mesh(kioskHighlightGeo, highlightMat);
-    highlight.rotation.x = -Math.PI / 2;
-    highlight.position.y = 0.03;
-
-    kioskGroup.add(stand, trim, frame, screen, highlight);
-    scene.add(kioskGroup);
-
-    projectKiosks.push({
-      slug: project.slug,
-      meshes: [stand, trim, frame, screen],
-      highlight,
-      highlightMat,
-    });
+  const kioskCoords = [];
+  const boardroom = buildProjectBoardroom({
+    scene,
+    furniture,
+    mats,
+    track,
+    quality,
+    projects,
+    panelMeshes,
   });
 
   // ========================
@@ -766,5 +713,6 @@ export function buildInteriorOffice(scene, ctx, quality) {
     panelMeshes,
     projectKiosks,
     kioskCoords,
+    boardroom,
   };
 }

@@ -80,7 +80,8 @@ export class InteractionManager {
 
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hits = this.raycaster.intersectObjects(this.interactiveObjects, false);
-    return hits.length > 0 ? hits[0] : null;
+    const validHit = hits.find((hit) => hit.object?.userData?.interactionType);
+    return validHit || null;
   }
 
   dispose() {

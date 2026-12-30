@@ -17,7 +17,7 @@ import {
 import { ElevatorController } from "./elevator/ElevatorController";
 import {
   HQ_FLOOR5_ALL_SEATS,
-  findNearestInteractableSeat,
+  findNearestInteractableSeatWithDistance,
   getSeatById,
 } from "../shared/furniture/seatingSystem";
 
@@ -362,6 +362,14 @@ export class HQEngine {
           this.setFloor5OfficePanel(payload.panelId);
         } else if (payload.interactionType === "project" && payload.projectSlug && this.elevatorController?.currentFloor === 5) {
           this.setFloor5Project(payload.projectSlug);
+        } else if (payload.interactionType === "project_slide" && this.elevatorController?.currentFloor === 5) {
+          this.activeFloorInstance?.boardroom?.cycleSlide?.(payload.delta || 1);
+          this.emitState(true);
+        } else if (payload.interactionType === "project_current" && this.elevatorController?.currentFloor === 5) {
+          const activeProject = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
+          if (activeProject?.slug) {
+            this.setFloor5Project(activeProject.slug);
+          }
         } else if (payload.interactionType === "floor_station") {
           const station = this.activeFloorInstance?.stations?.find(
             (s) => s.id === payload.stationId,
@@ -812,16 +820,32 @@ export class HQEngine {
           vp.z < -0.15 &&
           vp.x <= -1.45 &&
           Math.hypot(vp.x + 4.02, vp.z + 3.35) <= 2.95;
-        const nearestSeat = !this.movementController?.isSeatedOrSitting()
-          ? findNearestInteractableSeat(HQ_FLOOR5_ALL_SEATS, vp, this.collisionSystem)
+        const seatMatch = !this.movementController?.isSeatedOrSitting()
+          ? findNearestInteractableSeatWithDistance(
+              HQ_FLOOR5_ALL_SEATS,
+              vp,
+              this.collisionSystem,
+            )
           : null;
+        const inFloor5Boardroom =
+          vp.z >= -0.15 && vp.x <= -3.35 && vp.z >= 4.4 && vp.z < 16.0;
+        let tvTakesPriority = false;
+        if (inFloor5Boardroom) {
+          const localX = -vp.x;
+          const localZ = 9.78 - vp.z;
+          const clampedTvZ = Math.max(-3.55, Math.min(0.85, localZ));
+          const distToTvFront = Math.hypot(localX - 12.78, localZ - clampedTvZ);
+          tvTakesPriority =
+            distToTvFront <= 2.35 &&
+            (!seatMatch || distToTvFront <= seatMatch.distance + 0.35);
+        }
 
         if (this.movementController?.isSeatedOrSitting()) {
           const activeSeat = this.movementController.getActiveSeat();
           this.activeHint = {
             id: "f5-visitor-seated",
             title: `Seated · ${activeSeat?.title || "Lounge"}`,
-            actionText: "Press E or Move (WASD / Arrows) to Stand Up",
+            actionText: "E — Stand Up · or Move (WASD / Arrows)",
           };
         } else if (nearF5LobbyReception) {
           this.activeHint = {
@@ -830,12 +854,15 @@ export class HQEngine {
             actionText: "Press E or Click Receptionist for Guided Assistance",
             panelId: "reception",
           };
-        } else if (nearestSeat) {
+        } else if (seatMatch && !tvTakesPriority) {
           this.activeHint = {
-            id: `seat-${nearestSeat.id}`,
-            title: nearestSeat.title,
-            actionText: `Press E to Sit (${nearestSeat.seatType === "sofa" ? "Sofa" : "Chair"})`,
-            seatId: nearestSeat.id,
+            id: `seat-${seatMatch.seat.id}`,
+            title: seatMatch.seat.title,
+            actionText:
+              seatMatch.seat.seatType === "sofa"
+                ? "E — Sit on Sofa"
+                : "E — Sit on Executive Chair",
+            seatId: seatMatch.seat.id,
           };
         } else if (vp.z >= -0.15) {
           // Visitor is continuously inside the live 7-Zone Main Portfolio Office
@@ -948,10 +975,14 @@ export class HQEngine {
       };
     }
     if (vp.x <= -3.35 && vp.z >= 4.4 && vp.z < 16.0) {
+      const activeProject = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
       return {
         id: "f5-zone-projects",
-        title: "Project Showcase Wing",
-        actionText: "Click any Project Screen to Inspect Case Study",
+        title: activeProject
+          ? `Giant Presentation TV · ${activeProject.title}`
+          : "Giant Presentation TV",
+        actionText: "E — View Project Presentation · Click ◀ ▶ to Switch",
+        projectSlug: activeProject?.slug || null,
       };
     }
     if (vp.x >= 3.35 && vp.z >= 0.0 && vp.z <= 4.5) {
@@ -1016,6 +1047,7 @@ export class HQEngine {
       prev.floor5OfficePanel === this.floor5OfficePanel &&
       prev.floor5ProjectSlug === this.floor5ProjectSlug &&
       prev.activeHint?.id === this.activeHint?.id &&
+      prev.activeHint?.title === this.activeHint?.title &&
       prev.activeHint?.actionText === this.activeHint?.actionText &&
       prev.elevator?.state === elevSnap.state &&
       prev.elevator?.currentFloor === elevSnap.currentFloor &&
@@ -1315,6 +1347,7 @@ export class HQEngine {
     if ((this.elevatorController?.currentFloor || 1) !== 5) return;
     this.floor5ProjectSlug = slug || null;
     if (slug) {
+      this.activeFloorInstance?.boardroom?.setSlideBySlug?.(slug);
       this.floor5OfficePanel = null;
       this.floorModal = null;
     }
@@ -1344,7 +1377,7 @@ export class HQEngine {
       reception: { x: -2.2, z: -3.35 },
       about: { x: 6.45, z: 2.5 },
       skills: { x: 5.2, z: 10.1 },
-      projects: { x: -5.2, z: 9.4 },
+      projects: { x: -5.35, z: 11.13 },
       services: { x: -5.9, z: 17.55 },
       contact: { x: 0, z: 21.7 },
     };
@@ -1452,6 +1485,10 @@ export class HQEngine {
           this.setFloor5OfficePanel(this.activeHint.panelId);
           return;
         }
+        if (this.activeHint?.projectSlug) {
+          this.setFloor5Project(this.activeHint.projectSlug);
+          return;
+        }
         if (this.floor5ProjectSlug) {
           this.setFloor5Project(null);
           return;
@@ -1466,6 +1503,10 @@ export class HQEngine {
           const zoneHit = this.getFloor5OfficeZoneHint(vp);
           if (zoneHit?.panelId) {
             this.setFloor5OfficePanel(zoneHit.panelId);
+            return;
+          }
+          if (zoneHit?.projectSlug) {
+            this.setFloor5Project(zoneHit.projectSlug);
             return;
           }
           if (nearFloor5Glass) {

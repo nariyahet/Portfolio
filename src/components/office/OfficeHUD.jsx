@@ -221,14 +221,16 @@ function OfficeHUD({
 
         {activeZone.id === "projects" && (
           <div className="office-kiosk-shortcuts">
-            <span className="office-kiosk-label">PROJECT KIOSKS</span>
+            <span className="office-kiosk-label">PROJECT PRESENTATION</span>
             <div className="office-kiosk-pills">
               {projects.map((project) => (
                 <button
                   key={project.slug}
                   type="button"
                   className={`office-kiosk-pill ${
-                    hudState.selectedProjectSlug === project.slug ? "active" : ""
+                    (hudState.selectedProjectSlug || hudState.boardroomSlideSlug) === project.slug
+                      ? "active"
+                      : ""
                   }`}
                   onClick={() => onSelectProject(project.slug)}
                 >
@@ -266,7 +268,7 @@ function OfficeHUD({
           className="office-interaction-card office-project-modal office-hud-input-guard"
           role="dialog"
           aria-modal="true"
-          aria-label={`${selectedProject.title} kiosk preview`}
+          aria-label={`${selectedProject.title} presentation preview`}
         >
           <div className="office-interaction-header">
             <div>
