@@ -810,6 +810,7 @@ export class OfficeEngine {
     const saved = loadOfficePlayerState();
     const visitor = this.characters?.visitor?.root;
     if (!saved || !visitor) return;
+    if (!Number.isFinite(saved.x) || !Number.isFinite(saved.z)) return;
     const x = Math.max(
       EXPANDED_OFFICE_LOCAL_BOUNDS.minX + 0.45,
       Math.min(EXPANDED_OFFICE_LOCAL_BOUNDS.maxX - 0.45, saved.x),
@@ -819,9 +820,19 @@ export class OfficeEngine {
       Math.min(EXPANDED_OFFICE_LOCAL_BOUNDS.maxZ - 0.45, saved.z),
     );
     const pos = new THREE.Vector3(x, visitor.position.y, z);
-    // Pre-open any interior door the saved position sits near so doorway threshold restores cleanly
+    // Pre-open ONLY an interior door whose threshold the saved position directly straddles
     if (this.interior?.updateDoors) {
-      const states = this.interior.updateDoors(0.25, [pos], true);
+      const nearAnyDoor = (this.interior.getDoorStates?.() || []).some(
+        (d) =>
+          Math.abs(pos.x - d.wallX) <= 0.72 &&
+          pos.z >= d.minZ - 0.15 &&
+          pos.z <= d.maxZ + 0.15,
+      );
+      const states = this.interior.updateDoors(
+        0.25,
+        [{ x: pos.x, z: pos.z, autoOpen: nearAnyDoor }],
+        true,
+      );
       this.collisionSystem?.setAutoDoorsState?.(states);
     }
     this.collisionSystem?.resolveWalk?.(pos, 0.28);
@@ -829,13 +840,26 @@ export class OfficeEngine {
       this.animationController._separateVisitorFromNpcs(pos);
       this.collisionSystem?.resolveWalk?.(pos, 0.28);
     }
+
+    const displaced = Math.hypot(pos.x - x, pos.z - z);
+    const validRestore = displaced <= 0.85 && Math.hypot(x - saved.x, z - saved.z) <= 0.85;
+    if (!validRestore) {
+      pos.set(0, visitor.position.y, 10.6);
+      this.collisionSystem?.resolveWalk?.(pos, 0.28);
+    }
+
     visitor.position.set(pos.x, visitor.position.y, pos.z);
-    if (typeof saved.rotY === "number" && Number.isFinite(saved.rotY)) {
+    if (validRestore && typeof saved.rotY === "number" && Number.isFinite(saved.rotY)) {
       visitor.rotation.y = saved.rotY;
+    } else if (!validRestore) {
+      visitor.rotation.y = Math.PI;
     }
     this.visitorTarget.copy(visitor.position);
     this.animationController?.visitorTargetGoal?.copy?.(visitor.position);
-    this.cameraRig?.restoreSavedCamera?.(visitor.position, saved);
+    this.cameraRig?.restoreSavedCamera?.(
+      visitor.position,
+      validRestore ? saved : { zoneIndex: 0, mode: "scroll" },
+    );
   }
 
   persistPlayerState(force = false, timestamp = performance.now()) {

@@ -15,6 +15,7 @@ import ContactPage from "./pages/ContactPage";
 import ProjectDetailsPage from "./pages/ProjectDetailsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { getProjectBySlug } from "./data/projects";
+import { loadHQPlayerState } from "./shared/utils/playerPersistence";
 
 const ThreeBackground = lazy(() => import("./components/ThreeBackground"));
 const OfficePage = lazy(() => import("./pages/OfficePage"));
@@ -48,6 +49,17 @@ function AppRoutes() {
   return <NotFoundPage />;
 }
 
+function getHQLoadingText() {
+  const saved = loadHQPlayerState();
+  if (saved?.floor === 5) {
+    return "Restoring Floor 05 — Main Portfolio Office...";
+  }
+  if (saved?.floor > 1) {
+    return `Restoring Floor ${String(saved.floor).padStart(2, "0")}...`;
+  }
+  return "Preparing Corporate Headquarters exterior...";
+}
+
 function AppShell() {
   const { currentPath } = useRouter();
 
@@ -58,7 +70,7 @@ function AppShell() {
           fallback={
             <div className="office-loading" role="status" aria-live="polite">
               <span className="office-loading-spinner" aria-hidden="true" />
-              <span>Preparing Corporate Headquarters exterior...</span>
+              <span>{getHQLoadingText()}</span>
             </div>
           }
         >

@@ -50,6 +50,9 @@ export class HQEngine {
     this.activeFloorInstance = null;
     this.nearestStation = null;
     this.pendingRestoreState = loadHQPlayerState();
+    this.deferReadyUntilMounted = Boolean(
+      this.pendingRestoreState && this.pendingRestoreState.floor > 1,
+    );
     this.lastPersistTime = 0;
     this.lastSavedSignature = "";
 
@@ -156,6 +159,11 @@ export class HQEngine {
           this.applyRestoredPositionOnMountedFloor(floorNumber, floorInstance, restoreState);
         }
         this.emitState(true);
+        if (this.deferReadyUntilMounted && !this.disposed) {
+          this.deferReadyUntilMounted = false;
+          this.renderer.render(this.scene, this.camera);
+          this.callbacks.onReady?.();
+        }
       },
     });
 
@@ -240,10 +248,12 @@ export class HQEngine {
     window.addEventListener("beforeunload", this.handleBeforeUnload);
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
 
-    this.renderer.render(this.scene, this.camera);
-    this.emitState(true);
-    if (this.callbacks.onReady) {
-      this.callbacks.onReady();
+    if (!this.deferReadyUntilMounted) {
+      this.renderer.render(this.scene, this.camera);
+      this.emitState(true);
+      if (this.callbacks.onReady) {
+        this.callbacks.onReady();
+      }
     }
 
     this.lastFrameTime = performance.now();
@@ -617,6 +627,10 @@ export class HQEngine {
     this.animationFrameId = requestAnimationFrame((ts) => this.loop(ts));
 
     if (!this.isTabVisible || this.paused) {
+      return;
+    }
+
+    if (this.pendingRestoreState || this.deferReadyUntilMounted) {
       return;
     }
 
@@ -1023,22 +1037,29 @@ export class HQEngine {
     if (!saved) return;
     if (saved.floor === 1) {
       this.pendingRestoreState = null;
-      const pos = new THREE.Vector3(saved.x, 0.08, saved.z);
-      if (Math.abs(pos.x) < 2.25 && Math.abs(pos.z - HQ_CONFIG.facadeFrontZ) < 1.35) {
+      const sx = Number.isFinite(saved.x) ? saved.x : HQ_CONFIG.visitorSpawn.x;
+      const sz = Number.isFinite(saved.z) ? saved.z : HQ_CONFIG.visitorSpawn.z;
+      if (Math.abs(sx) < 2.25 && Math.abs(sz - HQ_CONFIG.facadeFrontZ) < 1.35) {
         this.doorOverride = true;
         this.doorOpenAmount = 1;
         this.exterior.leftEntranceDoor.position.x = -1.08 - 1.82;
         this.exterior.rightEntranceDoor.position.x = 1.08 + 1.82;
         this.collisionSystem.setDoorsPassable(true);
       }
-      this.collisionSystem.resolve(pos, 0.34);
-      this.visitor.root.position.set(pos.x, 0.08, pos.z);
-      if (typeof saved.rotY === "number" && Number.isFinite(saved.rotY)) {
+      const resolved = this.collisionSystem.resolve(sx, sz, 0.34);
+      const valid =
+        Number.isFinite(resolved.x) &&
+        Number.isFinite(resolved.z) &&
+        Math.hypot(resolved.x - sx, resolved.z - sz) <= 0.85;
+      const finalX = valid ? resolved.x : HQ_CONFIG.visitorSpawn.x;
+      const finalZ = valid ? resolved.z : HQ_CONFIG.visitorSpawn.z;
+      this.visitor.root.position.set(finalX, 0.08, finalZ);
+      if (valid && typeof saved.rotY === "number" && Number.isFinite(saved.rotY)) {
         this.visitor.root.rotation.y = saved.rotY;
       }
       this.cameraController?.restoreCameraAngles({
-        viewMode: saved.viewMode || "follow",
-        ...saved.camera,
+        viewMode: valid ? saved.viewMode || "follow" : "overview",
+        ...(valid ? saved.camera : {}),
       });
       this.renderer.render(this.scene, this.camera);
       this.emitState(true);
@@ -1051,10 +1072,13 @@ export class HQEngine {
   applyRestoredPositionOnMountedFloor(floorNumber, floorInstance, saved) {
     if (!saved || !this.visitor?.root) return;
     const yFloor = floorNumber === 5 ? 0.1 : 0.08;
-    const pos = new THREE.Vector3(saved.x, yFloor, saved.z);
+    const fallbackX = 0;
+    const fallbackZ = floorNumber === 5 ? 1.38 : -2.2;
+    let targetX = Number.isFinite(saved.x) ? saved.x : fallbackX;
+    let targetZ = Number.isFinite(saved.z) ? saved.z : fallbackZ;
 
     if (floorNumber === 5) {
-      if (Math.abs(pos.x) < 2.35 && Math.abs(pos.z - -0.15) < 1.45) {
+      if (Math.abs(targetX) < 2.35 && Math.abs(targetZ - -0.15) < 1.45) {
         this.floor5DoorOverride = true;
         this.floor5DoorOpenAmount = 1;
         if (this.elevator?.floor5LeftDoor && this.elevator?.floor5RightDoor) {
@@ -1064,21 +1088,63 @@ export class HQEngine {
         this.collisionSystem.setFloor5DoorsPassable(true);
       }
       if (floorInstance?.updateDoors) {
-        const localVec = new THREE.Vector3(-pos.x, yFloor, 9.78 - pos.z);
-        const states = floorInstance.updateDoors(0.25, [localVec], true);
-        this.collisionSystem.setAutoDoorsState?.(states);
+        const localX = -targetX;
+        const localZ = 9.78 - targetZ;
+        const nearAnyDoor = (floorInstance.getDoorStates?.() || []).some(
+          (d) =>
+            Math.abs(localX - d.wallX) <= 0.72 &&
+            localZ >= d.minZ - 0.15 &&
+            localZ <= d.maxZ + 0.15,
+        );
+        const states = floorInstance.updateDoors(
+          0.25,
+          [{ x: localX, z: localZ, autoOpen: nearAnyDoor }],
+          true,
+        );
+        this.collisionSystem.setFloor5AutoDoorsState?.(states);
       }
     }
 
-    this.collisionSystem.resolve(pos, 0.34);
-    this.visitor.root.position.set(pos.x, yFloor, pos.z);
-    if (typeof saved.rotY === "number" && Number.isFinite(saved.rotY)) {
+    const resolved = this.collisionSystem.resolve(targetX, targetZ, 0.34);
+    const displaced = Math.hypot(resolved.x - targetX, resolved.z - targetZ);
+    const inBounds =
+      floorNumber === 5
+        ? resolved.x >= -11.55 &&
+          resolved.x <= 11.55 &&
+          resolved.z >= -5.9 &&
+          resolved.z <= 26.85
+        : resolved.x >= -11.5 &&
+          resolved.x <= 11.5 &&
+          resolved.z >= -5.5 &&
+          resolved.z <= 9.5;
+    const isValidRestore =
+      Number.isFinite(resolved.x) &&
+      Number.isFinite(resolved.z) &&
+      displaced <= 0.85 &&
+      inBounds;
+
+    if (!isValidRestore) {
+      const safe = this.collisionSystem.resolve(fallbackX, fallbackZ, 0.34);
+      targetX = safe.x;
+      targetZ = safe.z;
+    } else {
+      targetX = resolved.x;
+      targetZ = resolved.z;
+    }
+
+    this.visitor.root.position.set(targetX, yFloor, targetZ);
+    if (isValidRestore && typeof saved.rotY === "number" && Number.isFinite(saved.rotY)) {
       this.visitor.root.rotation.y = saved.rotY;
+    } else {
+      this.visitor.root.rotation.y = 0;
     }
     const defaultMode = floorNumber === 5 ? "upper_landing" : "upper_floor";
     this.cameraController?.restoreCameraAngles({
-      viewMode: saved.viewMode && saved.viewMode !== "overview" ? saved.viewMode : defaultMode,
-      ...saved.camera,
+      viewMode:
+        isValidRestore && saved.viewMode && saved.viewMode !== "overview"
+          ? saved.viewMode
+          : defaultMode,
+      ...(isValidRestore ? saved.camera : {}),
     });
     this.shadowNeedsRefresh = true;
   }

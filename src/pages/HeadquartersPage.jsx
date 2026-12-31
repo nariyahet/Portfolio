@@ -5,6 +5,7 @@ import { HQ_CONFIG } from "../hq/config/hqConfig";
 import { ELEVATOR_FLOORS } from "../hq/elevator/elevatorConfig";
 import HeadquartersHUD from "../components/hq/HeadquartersHUD";
 import OfficeFallback from "../components/office/OfficeFallback";
+import { loadHQPlayerState } from "../shared/utils/playerPersistence";
 import "../styles/hq.css";
 
 const INITIAL_OFFICE_HUD = {
@@ -35,19 +36,39 @@ function HeadquartersPage() {
   const transitionTimerRef = useRef(null);
   const { navigate } = useRouter();
 
+  const initialSavedHQ = useRef(loadHQPlayerState()).current;
+  const initialFloor = initialSavedHQ?.floor >= 1 && initialSavedHQ?.floor <= 10 ? initialSavedHQ.floor : 1;
+  const initialFloorInfo = ELEVATOR_FLOORS[initialFloor - 1] || ELEVATOR_FLOORS[0];
+  const loadingMessage =
+    initialFloor === 5
+      ? "Restoring Floor 05 — Main Portfolio Office..."
+      : initialFloor > 1
+        ? `Restoring Floor ${String(initialFloor).padStart(2, "0")} — ${initialFloorInfo.title}...`
+        : "Preparing Corporate Headquarters exterior...";
+
   const [webglFailed, setWebglFailed] = useState(false);
   const [isSceneReady, setIsSceneReady] = useState(false);
   const [stageMode, setStageMode] = useState("hq"); // "hq" | "entering-office" | "floor5-office"
   const [officeHudState, setOfficeHudState] = useState(INITIAL_OFFICE_HUD);
   const [hudState, setHudState] = useState({
-    viewMode: "overview",
+    viewMode:
+      initialFloor > 1
+        ? initialSavedHQ?.viewMode && initialSavedHQ.viewMode !== "overview"
+          ? initialSavedHQ.viewMode
+          : initialFloor === 5
+            ? "upper_landing"
+            : "upper_floor"
+        : initialSavedHQ?.viewMode || "overview",
     qualityTier: "high",
     doorsOpen: false,
     nearEntrance: false,
     insideVestibule: false,
     nearReception: false,
     inElevatorAlcove: false,
-    visitorPos: { x: HQ_CONFIG.visitorSpawn.x, z: HQ_CONFIG.visitorSpawn.z },
+    visitorPos: {
+      x: initialSavedHQ?.x ?? HQ_CONFIG.visitorSpawn.x,
+      z: initialSavedHQ?.z ?? HQ_CONFIG.visitorSpawn.z,
+    },
     activeHint: null,
     infoModalOpen: false,
     receptionDialogOpen: false,
@@ -57,11 +78,11 @@ function HeadquartersPage() {
       state: "IDLE",
       isBusy: false,
       doorsOpen: false,
-      currentFloor: 1,
-      displayFloor: 1,
-      targetFloor: 1,
-      currentFloorTitle: ELEVATOR_FLOORS[0].title,
-      targetFloorTitle: ELEVATOR_FLOORS[0].title,
+      currentFloor: initialFloor,
+      displayFloor: initialFloor,
+      targetFloor: initialFloor,
+      currentFloorTitle: initialFloorInfo.title,
+      targetFloorTitle: initialFloorInfo.title,
       panelOpen: false,
       statusNote: "",
     },
@@ -406,7 +427,7 @@ function HeadquartersPage() {
           aria-live="polite"
         >
           <span className="office-loading-spinner" aria-hidden="true" />
-          <span>Preparing Corporate Headquarters exterior...</span>
+          <span>{loadingMessage}</span>
         </div>
       )}
 

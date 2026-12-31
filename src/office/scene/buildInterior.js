@@ -149,11 +149,11 @@ export function buildInteriorOffice(scene, ctx, quality) {
   );
 
   // Subtle Dark Leather Desk Mat + Centered Wireless Magic Keyboard & Magic Mouse facing CEO (+X)
-  addBox(0.32, 0.008, 0.74, 9.88, 0.964, -11.35, ceoDeepBrownMat);
+  addBox(0.34, 0.008, 0.76, 9.86, 0.964, -11.42, ceoDeepBrownMat);
 
   const magicKeyboardGroup = new THREE.Group();
-  magicKeyboardGroup.position.set(9.89, 0.968, -11.27);
-  magicKeyboardGroup.rotation.y = Math.PI / 2;
+  magicKeyboardGroup.position.set(9.87, 0.968, -11.38);
+  magicKeyboardGroup.rotation.y = Math.PI / 2 - 0.14;
   const kbdDeck = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.36, 0.01, 0.125)),
     imacSilverMat,
@@ -173,62 +173,65 @@ export function buildInteriorOffice(scene, ctx, quality) {
     track(new THREE.BoxGeometry(0.06, 0.015, 0.105)),
     imacKeyMat,
   );
-  magicMouseMesh.position.set(9.89, 0.975, -11.55);
+  magicMouseMesh.position.set(9.87, 0.975, -11.68);
+  magicMouseMesh.rotation.y = -0.14;
   const magicMouseBase = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.058, 0.005, 0.102)),
     imacSilverMat,
   );
-  magicMouseBase.position.set(9.89, 0.97, -11.55);
+  magicMouseBase.position.set(9.87, 0.97, -11.68);
+  magicMouseBase.rotation.y = -0.14;
   scene.add(magicMouseBase, magicMouseMesh);
 
-  // Sleek Single Centered Apple iMac All-in-One Display facing CEO (+X East side)
+  // Sleek 27-inch Apple iMac All-in-One angled on North (-Z) wing of desk so CEO's face stays
+  // 100% unobstructed from ALL three client visitor chairs and standing entrance sightlines
   const imacGroup = new THREE.Group();
-  imacGroup.position.set(9.48, 0.96, -11.35);
-  imacGroup.rotation.y = Math.PI / 2;
+  imacGroup.position.set(9.5, 0.96, -12.2);
+  imacGroup.rotation.y = Math.PI / 2 - 0.56;
 
   const imacFoot = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.22, 0.009, 0.15)),
+    track(new THREE.BoxGeometry(0.2, 0.009, 0.14)),
     imacSilverMat,
   );
   imacFoot.position.set(0, 0.0045, 0.005);
 
   const imacStand = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.115, 0.23, 0.014)),
+    track(new THREE.BoxGeometry(0.105, 0.2, 0.014)),
     imacSilverMat,
   );
-  imacStand.position.set(0, 0.112, -0.045);
+  imacStand.position.set(0, 0.1, -0.04);
   imacStand.rotation.x = 0.14;
 
   const imacDisplayBack = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.84, 0.5, 0.011)),
+    track(new THREE.BoxGeometry(0.62, 0.39, 0.011)),
     imacRearMat,
   );
-  imacDisplayBack.position.set(0, 0.37, 0.006);
+  imacDisplayBack.position.set(0, 0.3, 0.006);
 
   const imacLogoBadge = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(0.026, 0.026, 0.004, 16)),
+    track(new THREE.CylinderGeometry(0.022, 0.022, 0.004, 16)),
     ceoChampagneGoldMat,
   );
   imacLogoBadge.rotation.x = Math.PI / 2;
-  imacLogoBadge.position.set(0, 0.38, -0.001);
+  imacLogoBadge.position.set(0, 0.31, -0.001);
 
   const imacBezel = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.828, 0.415, 0.01)),
+    track(new THREE.BoxGeometry(0.608, 0.325, 0.01)),
     imacDarkBezelMat,
   );
-  imacBezel.position.set(0, 0.408, 0.011);
+  imacBezel.position.set(0, 0.33, 0.011);
 
   const imacChin = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.832, 0.068, 0.011)),
+    track(new THREE.BoxGeometry(0.612, 0.056, 0.011)),
     imacSilverMat,
   );
-  imacChin.position.set(0, 0.16, 0.011);
+  imacChin.position.set(0, 0.14, 0.011);
 
   const imacScreen = new THREE.Mesh(
-    track(new THREE.PlaneGeometry(0.796, 0.388)),
+    track(new THREE.PlaneGeometry(0.582, 0.3)),
     screenBank.ceoMat,
   );
-  imacScreen.position.set(0, 0.408, 0.017);
+  imacScreen.position.set(0, 0.33, 0.017);
 
   imacGroup.add(
     imacFoot,
