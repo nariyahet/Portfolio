@@ -20,9 +20,9 @@ export const OFFICE_LOCAL_SEATS = [
     title: "Visitor Lounge Sofa",
     seatType: "sofa",
     approachPos: { x: -1.48, z: 4.35 },
-    seatPos: { x: -2.15, y: 0.16, z: 4.5 },
+    seatPos: { x: -2.15, y: 0.16, z: 4.52 },
     facingRotY: Math.PI / 2,
-    seatedY: 0.554,
+    seatedY: 0.562,
     triggerRadius: 1.05,
   },
   {
@@ -32,18 +32,18 @@ export const OFFICE_LOCAL_SEATS = [
     approachPos: { x: 0.25, z: 3.9 },
     seatPos: { x: 0.2, y: 0.16, z: 4.58 },
     facingRotY: -Math.PI * 0.42,
-    seatedY: 0.535,
+    seatedY: 0.545,
     triggerRadius: 0.78,
   },
-  // Rear Panoramic Soft Lounge Pavilion (Full-Scale 3.10m x 0.98m Sofa)
+  // Rear Panoramic Soft Lounge Pavilion (Image 7 Luxury Sofa + Image 8 Cream/Walnut Chairs)
   {
     id: "off-rear-sofa",
     title: "Panoramic Lounge Sofa",
     seatType: "sofa",
     approachPos: { x: -0.75, z: -14.12 },
-    seatPos: { x: -0.75, y: 0.16, z: -14.78 },
+    seatPos: { x: -0.72, y: 0.16, z: -14.78 },
     facingRotY: 0,
-    seatedY: 0.554,
+    seatedY: 0.562,
     triggerRadius: 1.05,
   },
   {
@@ -53,7 +53,7 @@ export const OFFICE_LOCAL_SEATS = [
     approachPos: { x: -2.35, z: -12.9 },
     seatPos: { x: -1.78, y: 0.16, z: -13.38 },
     facingRotY: Math.PI * 0.68,
-    seatedY: 0.535,
+    seatedY: 0.545,
     triggerRadius: 0.72,
   },
   {
@@ -63,7 +63,7 @@ export const OFFICE_LOCAL_SEATS = [
     approachPos: { x: 2.15, z: -12.9 },
     seatPos: { x: 1.58, y: 0.16, z: -13.38 },
     facingRotY: -Math.PI * 0.68,
-    seatedY: 0.535,
+    seatedY: 0.545,
     triggerRadius: 0.72,
   },
   // Left Meeting Room L2 (8 Executive Chairs)
@@ -163,9 +163,9 @@ export const OFFICE_LOCAL_SEATS = [
     title: "Executive Lounge Sofa",
     seatType: "sofa",
     approachPos: { x: 6.45, z: -14.2 },
-    seatPos: { x: 8.05, y: 0.19, z: -14.88 },
+    seatPos: { x: 7.58, y: 0.19, z: -14.88 },
     facingRotY: 0,
-    seatedY: 0.584,
+    seatedY: 0.592,
     triggerRadius: 1.05,
   },
   // 12 Executive Conference Room R2 Chairs (x = 6.40 / 8.90, aligned outside 1.38m table)

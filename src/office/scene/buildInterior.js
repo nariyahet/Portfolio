@@ -235,75 +235,59 @@ export function buildInteriorOffice(scene, ctx, quality) {
   );
   scene.add(imacGroup);
 
-  // CEO Ergonomic Executive Chair (centered at x = 9.18 directly behind desk)
-  const { primaryMesh: ceoChairSeat } = furniture.buildExecutiveChair({
+  // CEO Ergonomic Executive Chair (Reference Image 8 High-Back Walnut Shell + Cream Leather + Chrome Base)
+  const { primaryMesh: ceoChairSeat } = furniture.buildWalnutCreamChair({
     x: 9.18,
     y: 0.19,
     z: -10.5,
     rotY: -Math.PI / 2,
-    scale: 0.9,
-    outerMat: ceoDeepBrownMat,
-    cushionMat: ceoIvoryBoucleMat,
-    metalMat: ceoChampagneGoldMat,
+    scale: 0.92,
     highBack: true,
     parent: scene,
   });
 
-  // 3 Cognac-Leather Visitor Chairs facing CEO Desk
-  const vChair1 = furniture.buildVisitorArmchair({
+  // 3 Reference Image 8 Mid-Back Visitor Executive Chairs facing CEO Desk
+  const vChair1 = furniture.buildWalnutCreamChair({
     x: 7.32,
     y: 0.19,
     z: -11.35,
     rotY: Math.PI / 2 - 0.18,
-    scale: 0.86,
-    upholsteryMat: ceoCognacLeatherMat,
-    accentMat: ceoDeepBrownMat,
-    frameMat: ceoChampagneGoldMat,
-    backDirection: "back",
+    scale: 0.8,
+    highBack: false,
     castShadow: false,
     parent: scene,
   }).primaryMesh;
-  const vChair2 = furniture.buildVisitorArmchair({
+  const vChair2 = furniture.buildWalnutCreamChair({
     x: 7.32,
     y: 0.19,
     z: -10.5,
     rotY: Math.PI / 2,
-    scale: 0.86,
-    upholsteryMat: ceoCognacLeatherMat,
-    accentMat: ceoDeepBrownMat,
-    frameMat: ceoChampagneGoldMat,
-    backDirection: "back",
+    scale: 0.8,
+    highBack: false,
     castShadow: false,
     parent: scene,
   }).primaryMesh;
-  const vChair3 = furniture.buildVisitorArmchair({
+  const vChair3 = furniture.buildWalnutCreamChair({
     x: 7.32,
     y: 0.19,
     z: -9.65,
     rotY: Math.PI / 2 + 0.18,
-    scale: 0.86,
-    upholsteryMat: ceoCognacLeatherMat,
-    accentMat: ceoDeepBrownMat,
-    frameMat: ceoChampagneGoldMat,
-    backDirection: "back",
+    scale: 0.8,
+    highBack: false,
     castShadow: false,
     parent: scene,
   }).primaryMesh;
 
-  // Grand Full-Scale CEO Executive Sofa Lounge Corner (2.75m x 0.96m, scale 1.0)
+  // Grand Full-Scale CEO Executive Sofa Lounge Corner (Image 7 Luxury Tufted Cream + Chocolate Wood Frame)
   addBox(3.15, 0.024, 2.75, 8.05, 0.186, -14.45, ceoWarmBeigeMat, false, true);
-  const { primaryMesh: execSofa } = furniture.buildCurvedLoungeSofa({
+  const { primaryMesh: execSofa } = furniture.buildLuxuryExecutiveSofa({
     x: 8.05,
     y: 0.19,
     z: -15.1,
     rotY: 0,
     scale: 1.0,
-    upholsteryMat: ceoIvoryBoucleMat,
-    baseMat: ceoChampagneGoldMat,
-    pillowMats: [ceoCognacLeatherMat, ceoDeepBrownMat, ceoWarmBeigeMat],
     seatWidth: 2.75,
     seatDepth: 0.96,
-    pillowCount: 3,
     castShadow: false,
     parent: scene,
   });

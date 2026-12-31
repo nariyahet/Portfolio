@@ -259,13 +259,13 @@ export function buildCharacters(scene, ctx, quality) {
       shirtMat: factory.makeMat(0x7d8792, { roughness: 0.66, cloth: true }),
       pantsMat: factory.makeMat(0x272c34, { roughness: 0.72, cloth: true }),
       seated: true,
-      seatedY: 0.554,
+      seatedY: 0.562,
       idlePhase: 3.8,
       role: "lounge",
     }),
   );
 
-  // Female Guest seated in Entrance Visitor Waiting Sofa ([-2.18, +5.90], seatedY 0.554)
+  // Female Guest seated in Entrance Visitor Waiting Sofa ([-2.18, +5.90], seatedY 0.562)
   employees.push(
     buildCharacter({
       x: -2.18,
@@ -285,7 +285,7 @@ export function buildCharacters(scene, ctx, quality) {
       pantsMat: factory.makeMat(0x2c3645, { roughness: 0.72, cloth: true }),
       beltTone: "cognac",
       seated: true,
-      seatedY: 0.554,
+      seatedY: 0.562,
       idlePhase: 3.1,
       role: "lounge",
     }),

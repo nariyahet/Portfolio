@@ -220,32 +220,26 @@ export function buildCorporateOfficeZones({
       laptopScreenMat,
     );
 
-    // Executive Chair + 2 Visitor Armchairs
-    furniture.buildExecutiveChair({
+    // Executive Chair + 2 Visitor Chairs (Reference Image 8 Walnut Shell & Cream Leather)
+    furniture.buildWalnutCreamChair({
       x: chairX,
       y: 0.16,
       z: deskZ,
       rotY,
       scale: 0.84,
-      outerMat: matteCharcoalMat,
-      cushionMat: sageGreenMat,
-      metalMat: champagneMat,
       highBack: true,
       castShadow: false,
       parent: group,
     });
 
     [-0.58, 0.58].forEach((dz) => {
-      furniture.buildVisitorArmchair({
+      furniture.buildWalnutCreamChair({
         x: visitorX,
         y: 0.16,
         z: deskZ + dz,
         rotY: visitorRot,
-        scale: 0.8,
-        upholsteryMat: taupeLinenMat,
-        accentMat: darkOakMat,
-        frameMat: champagneMat,
-        backDirection: "back",
+        scale: 0.78,
+        highBack: false,
         castShadow: false,
         parent: group,
       });
@@ -365,60 +359,48 @@ export function buildCorporateOfficeZones({
     castShadow: false,
     parent: group,
   });
-  // Open Laptops on Left Meeting Room Table (surface at y = 0.95)
-  addOpenLaptop(group, -8.1, 0.95, 1.05, Math.PI / 2 - 0.18, screens.meetingMat);
-  addOpenLaptop(group, -7.7, 0.95, -0.45, -Math.PI / 2 + 0.18, screens.devScreenMats[4]);
+  // Open Laptops on Left Meeting Room Table (surface at y = 0.95, placed on oak sides clear of marble inlay facing each chair row)
+  addOpenLaptop(group, -8.28, 0.95, 1.05, -Math.PI / 2 + 0.12, screens.meetingMat);
+  addOpenLaptop(group, -7.52, 0.95, -0.45, Math.PI / 2 - 0.12, screens.devScreenMats[4]);
 
   [-1.05, 0, 1.05].forEach((dz) => {
-    furniture.buildExecutiveChair({
+    furniture.buildWalnutCreamChair({
       x: -8.98,
       y: 0.16,
       z: 0.35 + dz,
       rotY: Math.PI / 2,
       scale: 0.8,
-      outerMat: sageGreenMat,
-      cushionMat: sageGreenMat,
-      metalMat: bronzeFrameMat,
       highBack: false,
       castShadow: false,
       parent: group,
     });
-    furniture.buildExecutiveChair({
+    furniture.buildWalnutCreamChair({
       x: -6.82,
       y: 0.16,
       z: 0.35 + dz,
       rotY: -Math.PI / 2,
       scale: 0.8,
-      outerMat: sageGreenMat,
-      cushionMat: sageGreenMat,
-      metalMat: bronzeFrameMat,
       highBack: false,
       castShadow: false,
       parent: group,
     });
   });
-  furniture.buildExecutiveChair({
+  furniture.buildWalnutCreamChair({
     x: -7.9,
     y: 0.16,
     z: 2.52,
     rotY: Math.PI,
     scale: 0.8,
-    outerMat: sageGreenMat,
-    cushionMat: sageGreenMat,
-    metalMat: bronzeFrameMat,
     highBack: false,
     castShadow: false,
     parent: group,
   });
-  furniture.buildExecutiveChair({
+  furniture.buildWalnutCreamChair({
     x: -7.9,
     y: 0.16,
     z: -1.82,
     rotY: 0,
     scale: 0.8,
-    outerMat: sageGreenMat,
-    cushionMat: sageGreenMat,
-    metalMat: bronzeFrameMat,
     highBack: false,
     castShadow: false,
     parent: group,
@@ -522,32 +504,26 @@ export function buildCorporateOfficeZones({
   recPropGroup.add(recBlotter, recKbd, recMouse, recMonBase, recMonStem, recMonWrap);
   group.add(recPropGroup);
 
-  // Full-Scale Executive Visitor Waiting Sofa (2.65m x 0.96m, scale 1.0) & Lounge Table
+  // Full-Scale Executive Visitor Waiting Sofa (Image 7 Luxury Tufted Cream + Chocolate Frame) & Cream/Walnut Chair
   addBox(3.25, 0.022, 3.45, -1.35, 0.174, 5.15, wovenRugMat, false, true);
-  const { primaryMesh: waitSofa } = furniture.buildCurvedLoungeSofa({
+  const { primaryMesh: waitSofa } = furniture.buildLuxuryExecutiveSofa({
     x: -2.25,
     y: 0.16,
     z: 5.15,
     rotY: Math.PI / 2,
     scale: 1.0,
-    upholsteryMat: creamBoucleMat,
-    baseMat: darkOakMat,
-    pillowMats: [sageGreenMat, taupeLinenMat, creamBoucleMat],
     seatWidth: 2.65,
     seatDepth: 0.96,
-    pillowCount: 3,
     castShadow: false,
     parent: group,
   });
-  const { primaryMesh: waitChair } = furniture.buildRoundedArmchair({
+  const { primaryMesh: waitChair } = furniture.buildWalnutCreamChair({
     x: 0.25,
     y: 0.16,
     z: 4.65,
     rotY: -Math.PI * 0.42,
-    scale: 0.94,
-    upholsteryMat: sageGreenMat,
-    baseMat: darkOakMat,
-    pillowMat: creamBoucleMat,
+    scale: 0.86,
+    highBack: false,
     castShadow: false,
     parent: group,
   });
@@ -585,11 +561,22 @@ export function buildCorporateOfficeZones({
   const monScreenGeo = track(new THREE.PlaneGeometry(0.54, 0.3));
   const kbdGeo = track(new THREE.BoxGeometry(0.13, 0.018, 0.36));
   const mouseGeo = track(new THREE.BoxGeometry(0.09, 0.018, 0.058));
-  const chSeatGeo = track(createRoundedSlabGeometry(0.44, 0.44, 0.068, 0.1, 0.018, 3, 2));
-  const chBackGeo = track(createRoundedSlabGeometry(0.064, 0.4, 0.44, 0.025, 0.014, 3, 2));
-  const chSpineGeo = track(createRoundedSlabGeometry(0.044, 0.085, 0.34, 0.016, 0.008, 2, 1));
-  const chColumnGeo = track(new THREE.CylinderGeometry(0.026, 0.032, 0.28, 10));
-  const chFootBarGeo = track(createRoundedSlabGeometry(0.46, 0.046, 0.034, 0.014, 0.008, 2, 1));
+  // Shared Reference Image 8 Cream Leather + Dark Walnut + Polished Chrome Materials for 16 Workstation Chairs
+  const wsCreamMat = furniture.makeLeatherMat(0xf0e7d7, 0.38);
+  const wsWalnutMat = furniture.makeWoodMat(0x432b1c, 0x26170e, 0.34);
+  const wsChromeMat = furniture.makeMetalMat(0xe5eaf0, 0.16, 0.92);
+  const wsCasterMat = furniture.makeMetalMat(0x1f2228, 0.55, 0.25);
+
+  const chSeatGeo = track(createRoundedSlabGeometry(0.45, 0.42, 0.072, 0.11, 0.022, 3, 2));
+  const chWoodCradleGeo = track(createRoundedSlabGeometry(0.5, 0.46, 0.058, 0.12, 0.016, 3, 2));
+  const chBackGeo = track(createRoundedSlabGeometry(0.4, 0.072, 0.44, 0.09, 0.022, 3, 2));
+  const chBackWoodGeo = track(createRoundedSlabGeometry(0.44, 0.048, 0.28, 0.08, 0.014, 3, 1));
+  const chWoodWingGeo = track(createRoundedSlabGeometry(0.045, 0.35, 0.22, 0.07, 0.014, 3, 1));
+  const chArmCapGeo = track(createRoundedSlabGeometry(0.092, 0.31, 0.044, 0.04, 0.014, 3, 1));
+  const chColumnGeo = track(new THREE.CylinderGeometry(0.024, 0.029, 0.23, 8));
+  const chSpokeGeo = track(createRoundedSlabGeometry(0.24, 0.032, 0.024, 0.012, 0.006, 2, 1));
+  const chCasterGeo = track(new THREE.CylinderGeometry(0.022, 0.022, 0.032, 8));
+  chCasterGeo.rotateZ(Math.PI / 2);
 
   const islandDesks = new THREE.InstancedMesh(clusterTopGeo, honeyOakMat, 2);
   const islandDividers = new THREE.InstancedMesh(clusterDividerGeo, bronzeFrameMat, 2);
@@ -625,17 +612,37 @@ export function buildCorporateOfficeZones({
   const monBodies = new THREE.InstancedMesh(monBodyGeo, monBodyMat, wsCount);
   const kbds = new THREE.InstancedMesh(kbdGeo, matteCharcoalMat, wsCount);
   const mice = new THREE.InstancedMesh(mouseGeo, champagneMat, wsCount);
-  const chSeats = new THREE.InstancedMesh(chSeatGeo, matteCharcoalMat, wsCount);
-  const chBacks = new THREE.InstancedMesh(chBackGeo, matteCharcoalMat, wsCount);
-  const chSpines = new THREE.InstancedMesh(chSpineGeo, bronzeFrameMat, wsCount);
-  const chColumns = new THREE.InstancedMesh(chColumnGeo, champagneMat, wsCount);
-  const chFootBars = new THREE.InstancedMesh(chFootBarGeo, bronzeFrameMat, wsCount * 2);
+  const chSeats = new THREE.InstancedMesh(chSeatGeo, wsCreamMat, wsCount);
+  const chWoodCradles = new THREE.InstancedMesh(chWoodCradleGeo, wsWalnutMat, wsCount);
+  const chBacks = new THREE.InstancedMesh(chBackGeo, wsCreamMat, wsCount);
+  const chBackWoods = new THREE.InstancedMesh(chBackWoodGeo, wsWalnutMat, wsCount);
+  const chWoodWings = new THREE.InstancedMesh(chWoodWingGeo, wsWalnutMat, wsCount * 2);
+  const chArmCaps = new THREE.InstancedMesh(chArmCapGeo, wsCreamMat, wsCount * 2);
+  const chColumns = new THREE.InstancedMesh(chColumnGeo, wsChromeMat, wsCount);
+  const chSpokes = new THREE.InstancedMesh(chSpokeGeo, wsChromeMat, wsCount * 5);
+  const chCasters = new THREE.InstancedMesh(chCasterGeo, wsCasterMat, wsCount * 5);
 
   // Split 16 textured developer screens across 8 InstancedMesh batches (2 instances per UI theme)
   const monScreenGroups = screens.devScreenMats.map(
     (sMat) => new THREE.InstancedMesh(monScreenGeo, sMat, 2),
   );
   const screenBucketCounters = new Array(8).fill(0);
+
+  const cOrigin = new THREE.Vector3();
+  const cQuat = new THREE.Quaternion();
+  const cEuler = new THREE.Euler();
+  const cPartPos = new THREE.Vector3();
+  const cPartQuat = new THREE.Quaternion();
+  const cPartScale = new THREE.Vector3(1, 1, 1);
+  const cPartMat = new THREE.Matrix4();
+
+  const setChairLocalMatrix = (instMesh, index, lx, ly, lz, rx = 0, ry = 0, rz = 0) => {
+    cPartPos.set(lx, ly, lz).applyQuaternion(cQuat).add(cOrigin);
+    cEuler.set(rx, ry, rz);
+    cPartQuat.setFromEuler(cEuler).premultiply(cQuat);
+    cPartMat.compose(cPartPos, cPartQuat, cPartScale);
+    instMesh.setMatrixAt(index, cPartMat);
+  };
 
   wsSeatSpots.forEach(({ side, x, z }, i) => {
     const monX = x + side * 0.34;
@@ -644,8 +651,7 @@ export function buildCorporateOfficeZones({
     const kbdX = x + side * 0.67;
     const mouseZ = z + (side < 0 ? 0.25 : -0.25);
     const chairX = x + side * 1.12;
-    const backX = chairX + side * 0.2;
-    const spineX = chairX + side * 0.205;
+    const chairRotY = side < 0 ? Math.PI / 2 : -Math.PI / 2;
 
     dummy.position.set(monX, 0.96, z);
     dummy.rotation.set(0, 0, 0);
@@ -675,29 +681,45 @@ export function buildCorporateOfficeZones({
     dummy.updateMatrix();
     mice.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(chairX, 0.5, z);
-    dummy.updateMatrix();
-    chSeats.setMatrixAt(i, dummy.matrix);
+    // Local Reference Image 8 Chair assembly (origin at y = 0.16 floor, front = +Z)
+    cOrigin.set(chairX, 0.16, z);
+    cEuler.set(0, chairRotY, 0);
+    cQuat.setFromEuler(cEuler);
 
-    dummy.position.set(backX, 0.76, z);
-    dummy.updateMatrix();
-    chBacks.setMatrixAt(i, dummy.matrix);
+    setChairLocalMatrix(chColumns, i, 0, 0.215, 0);
+    setChairLocalMatrix(chWoodCradles, i, 0, 0.305, 0.01);
+    setChairLocalMatrix(chSeats, i, 0, 0.342, 0.024);
+    setChairLocalMatrix(chBackWoods, i, 0, 0.45, -0.195, -0.1);
+    setChairLocalMatrix(chBacks, i, 0, 0.565, -0.17, -0.1);
 
-    dummy.position.set(spineX, 0.605, z);
-    dummy.updateMatrix();
-    chSpines.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(chairX, 0.335, z);
-    dummy.updateMatrix();
-    chColumns.setMatrixAt(i, dummy.matrix);
-
-    [Math.PI * 0.25, -Math.PI * 0.25].forEach((rotAngle, bIdx) => {
-      dummy.position.set(chairX, 0.178, z);
-      dummy.rotation.set(0, rotAngle, 0);
-      dummy.updateMatrix();
-      chFootBars.setMatrixAt(i * 2 + bIdx, dummy.matrix);
+    [-1, 1].forEach((armSide, aIdx) => {
+      setChairLocalMatrix(chWoodWings, i * 2 + aIdx, armSide * 0.255, 0.43, -0.015, -0.05, 0, armSide * -0.2);
+      setChairLocalMatrix(chArmCaps, i * 2 + aIdx, armSide * 0.275, 0.53, 0.01, 0, 0, armSide * -0.06);
     });
-    dummy.rotation.set(0, 0, 0);
+
+    for (let s = 0; s < 5; s += 1) {
+      const ang = (s * Math.PI * 2) / 5;
+      setChairLocalMatrix(
+        chSpokes,
+        i * 5 + s,
+        Math.sin(ang) * 0.125,
+        0.072,
+        Math.cos(ang) * 0.125,
+        0,
+        ang + Math.PI / 2,
+        -0.16,
+      );
+      setChairLocalMatrix(
+        chCasters,
+        i * 5 + s,
+        Math.sin(ang) * 0.24,
+        0.022,
+        Math.cos(ang) * 0.24,
+        0,
+        ang,
+        0,
+      );
+    }
   });
 
   [
@@ -709,10 +731,14 @@ export function buildCorporateOfficeZones({
     kbds,
     mice,
     chSeats,
+    chWoodCradles,
     chBacks,
-    chSpines,
+    chBackWoods,
+    chWoodWings,
+    chArmCaps,
     chColumns,
-    chFootBars,
+    chSpokes,
+    chCasters,
     ...monScreenGroups,
   ].forEach((inst) => {
     inst.instanceMatrix.needsUpdate = true;
@@ -720,45 +746,37 @@ export function buildCorporateOfficeZones({
   });
 
   // ========================
-  // 5. FULL-SCALE REAR PANORAMIC SOFT LOUNGE PAVILION (3.10m x 0.98m Sofa, scale 1.0)
+  // 5. FULL-SCALE REAR PANORAMIC SOFT LOUNGE PAVILION (Image 7 Executive Sofa + Image 8 Cream/Walnut Chairs)
   // ========================
   addBox(5.2, 0.024, 3.8, -0.1, 0.174, -14.0, wovenRugMat, false, true);
-  const { primaryMesh: rearLoungeSofa } = furniture.buildCurvedLoungeSofa({
+  const { primaryMesh: rearLoungeSofa } = furniture.buildLuxuryExecutiveSofa({
     x: -0.1,
     y: 0.16,
     z: -14.95,
     rotY: 0,
     scale: 1.0,
-    upholsteryMat: creamBoucleMat,
-    baseMat: darkOakMat,
-    pillowMats: [sageGreenMat, taupeLinenMat, creamBoucleMat],
     seatWidth: 3.1,
     seatDepth: 0.98,
-    pillowCount: 3,
     castShadow: false,
     parent: group,
   });
-  const { primaryMesh: rearLoungeChairL } = furniture.buildRoundedArmchair({
+  const { primaryMesh: rearLoungeChairL } = furniture.buildWalnutCreamChair({
     x: -1.78,
     y: 0.16,
     z: -13.38,
     rotY: Math.PI * 0.68,
-    scale: 0.94,
-    upholsteryMat: sageGreenMat,
-    baseMat: darkOakMat,
-    pillowMat: creamBoucleMat,
+    scale: 0.86,
+    highBack: false,
     castShadow: false,
     parent: group,
   });
-  const { primaryMesh: rearLoungeChairR } = furniture.buildRoundedArmchair({
+  const { primaryMesh: rearLoungeChairR } = furniture.buildWalnutCreamChair({
     x: 1.58,
     y: 0.16,
     z: -13.38,
     rotY: -Math.PI * 0.68,
-    scale: 0.94,
-    upholsteryMat: sageGreenMat,
-    baseMat: darkOakMat,
-    pillowMat: creamBoucleMat,
+    scale: 0.86,
+    highBack: false,
     castShadow: false,
     parent: group,
   });

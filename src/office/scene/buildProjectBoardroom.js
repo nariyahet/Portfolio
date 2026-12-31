@@ -213,35 +213,29 @@ export function buildProjectBoardroom({
   hubRing.position.set(centerX, 0.995, centerZ);
   boardroomGroup.add(audioHub, hubRing);
 
-  // 12 Black Leather High-Back Executive Conference Chairs
+  // 12 Executive Conference Chairs (Reference Image 8 Cream Leather + Dark Walnut Cradle + Chrome Base)
   const chairZOffsets = [-1.72, -0.86, 0, 0.86, 1.72];
   const chairs = [];
   chairZOffsets.forEach((dz) => {
     chairs.push(
-      furniture.buildExecutiveChair({
+      furniture.buildWalnutCreamChair({
         x: 6.4,
         y: 0.16,
         z: centerZ + dz,
         rotY: Math.PI / 2,
-        scale: 0.88,
-        outerMat: matteBlackMetalMat,
-        cushionMat: blackLeatherMat,
-        metalMat: champagneGoldMat,
+        scale: 0.86,
         highBack: true,
         castShadow: false,
         parent: boardroomGroup,
       }),
     );
     chairs.push(
-      furniture.buildExecutiveChair({
+      furniture.buildWalnutCreamChair({
         x: 8.9,
         y: 0.16,
         z: centerZ + dz,
         rotY: -Math.PI / 2,
-        scale: 0.88,
-        outerMat: matteBlackMetalMat,
-        cushionMat: blackLeatherMat,
-        metalMat: champagneGoldMat,
+        scale: 0.86,
         highBack: true,
         castShadow: false,
         parent: boardroomGroup,
@@ -249,42 +243,36 @@ export function buildProjectBoardroom({
     );
   });
   chairs.push(
-    furniture.buildExecutiveChair({
+    furniture.buildWalnutCreamChair({
       x: centerX,
       y: 0.16,
       z: centerZ + 3.04,
       rotY: Math.PI,
-      scale: 0.88,
-      outerMat: matteBlackMetalMat,
-      cushionMat: blackLeatherMat,
-      metalMat: champagneGoldMat,
+      scale: 0.86,
       highBack: true,
       castShadow: false,
       parent: boardroomGroup,
     }),
-    furniture.buildExecutiveChair({
+    furniture.buildWalnutCreamChair({
       x: centerX,
       y: 0.16,
       z: centerZ - 3.04,
       rotY: 0,
-      scale: 0.88,
-      outerMat: matteBlackMetalMat,
-      cushionMat: blackLeatherMat,
-      metalMat: champagneGoldMat,
+      scale: 0.86,
       highBack: true,
       castShadow: false,
       parent: boardroomGroup,
     }),
   );
 
-  // Executive Laptops on Conference Table showing live architecture & telemetry
+  // Executive Laptops on Conference Table (resting squarely on walnut sides outside marble inlay, facing seated participants)
   if (screenBank) {
     const lapBaseGeo = track(new THREE.BoxGeometry(0.32, 0.014, 0.22));
     const lapLidGeo = track(new THREE.BoxGeometry(0.32, 0.2, 0.012));
     const lapScrGeo = track(new THREE.PlaneGeometry(0.28, 0.17));
     [
-      [7.32, 0.4, Math.PI / 2 - 0.18, screenBank.ceoMat],
-      [7.98, -1.9, -Math.PI / 2 + 0.18, screenBank.meetingMat],
+      [7.26, 0.4, -Math.PI / 2 + 0.14, screenBank.ceoMat],
+      [8.04, -1.9, Math.PI / 2 - 0.14, screenBank.meetingMat],
     ].forEach(([lx, lz, lRotY, lScrMat]) => {
       const lg = new THREE.Group();
       lg.position.set(lx, 0.96, lz);

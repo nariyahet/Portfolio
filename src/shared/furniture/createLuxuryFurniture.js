@@ -342,6 +342,83 @@ function createMarbleTexture(track, baseColor = 0xe9ded0, veinColor = 0xcbb79e) 
   return map;
 }
 
+function createQuiltedCreamTextures(track, baseColor = 0xf1e8da) {
+  if (typeof document === "undefined") return { map: null, bumpMap: null };
+  const baseHex = toCssHex(baseColor);
+
+  const dCanvas = document.createElement("canvas");
+  dCanvas.width = 128;
+  dCanvas.height = 128;
+  const dCtx = dCanvas.getContext("2d");
+
+  const bCanvas = document.createElement("canvas");
+  bCanvas.width = 128;
+  bCanvas.height = 128;
+  const bCtx = bCanvas.getContext("2d");
+
+  if (!dCtx || !bCtx) return { map: null, bumpMap: null };
+
+  dCtx.fillStyle = baseHex;
+  dCtx.fillRect(0, 0, 128, 128);
+  bCtx.fillStyle = "#b0b0b0";
+  bCtx.fillRect(0, 0, 128, 128);
+
+  const step = 32;
+  dCtx.strokeStyle = "rgba(135, 114, 92, 0.24)";
+  dCtx.lineWidth = 1.6;
+  bCtx.strokeStyle = "#484848";
+  bCtx.lineWidth = 2.4;
+
+  for (let offset = -128; offset <= 256; offset += step) {
+    dCtx.beginPath();
+    dCtx.moveTo(offset, 0);
+    dCtx.lineTo(offset + 128, 128);
+    dCtx.stroke();
+    dCtx.beginPath();
+    dCtx.moveTo(offset + 128, 0);
+    dCtx.lineTo(offset, 128);
+    dCtx.stroke();
+
+    bCtx.beginPath();
+    bCtx.moveTo(offset, 0);
+    bCtx.lineTo(offset + 128, 128);
+    bCtx.stroke();
+    bCtx.beginPath();
+    bCtx.moveTo(offset + 128, 0);
+    bCtx.lineTo(offset, 128);
+    bCtx.stroke();
+  }
+
+  for (let y = 0; y <= 128; y += step) {
+    for (let x = 0; x <= 128; x += step) {
+      dCtx.fillStyle = "rgba(122, 98, 76, 0.34)";
+      dCtx.beginPath();
+      dCtx.arc(x, y, 2.2, 0, Math.PI * 2);
+      dCtx.fill();
+
+      bCtx.fillStyle = "#262626";
+      bCtx.beginPath();
+      bCtx.arc(x, y, 3.0, 0, Math.PI * 2);
+      bCtx.fill();
+    }
+  }
+
+  const map = track(new THREE.CanvasTexture(dCanvas));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(3, 2);
+  map.needsUpdate = true;
+
+  const bumpMap = track(new THREE.CanvasTexture(bCanvas));
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(3, 2);
+  bumpMap.needsUpdate = true;
+
+  return { map, bumpMap };
+}
+
 function createContactShadowTexture(track) {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
@@ -463,6 +540,48 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
         metalness,
       }),
     );
+
+  const makeQuiltedFabricMat = (color = 0xf1e8da, roughness = 0.78) => {
+    const tex = useTextures ? createQuiltedCreamTextures(track, color) : {};
+    return track(
+      new THREE.MeshStandardMaterial({
+        color: tex.map ? 0xffffff : color,
+        ...(tex.map ? { map: tex.map } : {}),
+        ...(tex.bumpMap ? { bumpMap: tex.bumpMap, bumpScale: 0.02 } : {}),
+        roughness,
+        metalness: 0.01,
+      }),
+    );
+  };
+
+  // Shared materials cached per factory for Reference Image 7 Sofa & Reference Image 8 Chairs
+  let sharedExecChairMats = null;
+  const getSharedExecChairMats = () => {
+    if (!sharedExecChairMats) {
+      sharedExecChairMats = {
+        creamLeather: makeLeatherMat(0xf0e7d7, 0.38),
+        walnutShell: makeWoodMat(0x432b1c, 0x26170e, 0.34),
+        polishedChrome: makeMetalMat(0xe5eaf0, 0.16, 0.92),
+        casterDark: makeMetalMat(0x1f2228, 0.55, 0.25),
+      };
+    }
+    return sharedExecChairMats;
+  };
+
+  let sharedExecSofaMats = null;
+  const getSharedExecSofaMats = () => {
+    if (!sharedExecSofaMats) {
+      sharedExecSofaMats = {
+        creamUpholstery: makeFabricMat(0xf1e8da, 0xe2d4be, 0.82),
+        tuftedCream: makeQuiltedFabricMat(0xf1e8da, 0.78),
+        chocolateWood: makeWoodMat(0x362219, 0x20130d, 0.34),
+        chocolateBand: makeLeatherMat(0x2a1b14, 0.54),
+        pipingDark: makeLeatherMat(0x412c22, 0.52),
+        champagneFoot: makeMetalMat(0xc8aa7b, 0.26, 0.86),
+      };
+    }
+    return sharedExecSofaMats;
+  };
 
   // ========================
   // 1. HIGH-BACK CONTOURED EXECUTIVE & OFFICE CHAIR (5-Star Base + Casters + Lumbar)
@@ -1181,16 +1300,412 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
     return { group, primaryMesh: top };
   };
 
+  // ========================
+  // 9. IMAGE 7 VISIONNAIRE-STYLE LUXURY EXECUTIVE SOFA
+  // (Flared Dark Chocolate Exterior + Champagne Reveal & Feet + Cream Tufted Interior + 2 Piped Cushions)
+  // ========================
+  const buildLuxuryExecutiveSofa = ({
+    x = 0,
+    y = 0,
+    z = 0,
+    rotY = 0,
+    scale = 1.0,
+    seatWidth = 2.68,
+    seatDepth = 0.96,
+    upholsteryMat = null,
+    tuftedMat = null,
+    woodFrameMat = null,
+    bandMat = null,
+    accentMat = null,
+    pipingMat = null,
+    castShadow = false,
+    parent = null,
+  }) => {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+    group.rotation.y = rotY;
+    group.scale.setScalar(scale);
+
+    const defaults = getSharedExecSofaMats();
+    const creamMat = upholsteryMat || defaults.creamUpholstery;
+    const quiltMat = tuftedMat || defaults.tuftedCream;
+    const woodMat = woodFrameMat || defaults.chocolateWood;
+    const lowerBandMat = bandMat || defaults.chocolateBand;
+    const goldMat = accentMat || defaults.champagneFoot;
+    const weltMat = pipingMat || defaults.pipingDark;
+
+    addShadowDecal(group, seatWidth + 0.48, seatDepth + 0.42);
+
+    // 1. Dark Plinth Base + Stepped Champagne-Gold Corner Feet
+    const plinthGeo = cachedGeo(
+      `luxSofaPlinth-${seatWidth}-${seatDepth}`,
+      () => createRoundedSlabGeometry(seatWidth - 0.14, seatDepth - 0.12, 0.085, 0.08, 0.014, curveSeg, 2),
+    );
+    const plinth = new THREE.Mesh(plinthGeo, lowerBandMat);
+    plinth.position.set(0, 0.045, 0.01);
+    group.add(plinth);
+
+    const cornerFootGeo = cachedGeo(
+      "luxSofaCornerFoot",
+      () => createRoundedSlabGeometry(0.11, 0.11, 0.095, 0.025, 0.01, 3, 1),
+    );
+    [
+      [-seatWidth * 0.5 + 0.09, seatDepth * 0.5 - 0.09],
+      [seatWidth * 0.5 - 0.09, seatDepth * 0.5 - 0.09],
+      [-seatWidth * 0.5 + 0.09, -seatDepth * 0.5 + 0.09],
+      [seatWidth * 0.5 - 0.09, -seatDepth * 0.5 + 0.09],
+    ].forEach(([fx, fz]) => {
+      const foot = new THREE.Mesh(cornerFootGeo, goldMat);
+      foot.position.set(fx, 0.048, fz);
+      group.add(foot);
+    });
+
+    // 2. Lower Textured Dark-Chocolate Wrap Waist + Champagne-Gold Trim Divider
+    const lowerBackGeo = cachedGeo(
+      `luxSofaLowerBack-${seatWidth}`,
+      () => createRoundedSlabGeometry(seatWidth - 0.04, 0.14, 0.3, 0.04, 0.012, 3, 1),
+    );
+    const lowerBack = new THREE.Mesh(lowerBackGeo, lowerBandMat);
+    lowerBack.position.set(0, 0.23, -seatDepth * 0.5 + 0.09);
+    lowerBack.rotation.x = -0.1;
+
+    const lowerTrimBackGeo = cachedGeo(
+      `luxSofaTrimBack-${seatWidth}`,
+      () => createRoundedSlabGeometry(seatWidth - 0.02, 0.15, 0.022, 0.03, 0.006, 2, 1),
+    );
+    const lowerTrimBack = new THREE.Mesh(lowerTrimBackGeo, goldMat);
+    lowerTrimBack.position.set(0, 0.385, -seatDepth * 0.5 + 0.075);
+
+    // Flared Dark Chocolate Wood Upper Exterior Back Shield
+    const upperWoodBackGeo = cachedGeo(
+      `luxSofaUpperBack-${seatWidth}`,
+      () => createRoundedSlabGeometry(seatWidth + 0.04, 0.12, 0.45, 0.045, 0.014, 3, 2),
+    );
+    const upperWoodBack = new THREE.Mesh(upperWoodBackGeo, woodMat);
+    upperWoodBack.position.set(0, 0.59, -seatDepth * 0.5 + 0.025);
+    upperWoodBack.rotation.x = -0.14;
+    upperWoodBack.castShadow = Boolean(shadows && castShadow);
+
+    group.add(lowerBack, lowerTrimBack, upperWoodBack);
+
+    // 3. Flared Trapezoid Dark-Wood & Quilted-Band Exterior Side Arms + Champagne Reveal Molding
+    const lowerSideGeo = cachedGeo(
+      `luxSofaLowerSide-${seatDepth}`,
+      () => createRoundedSlabGeometry(0.14, seatDepth - 0.08, 0.31, 0.04, 0.012, 3, 1),
+    );
+    const upperSideWoodGeo = cachedGeo(
+      `luxSofaUpperSide-${seatDepth}`,
+      () => createRoundedSlabGeometry(0.12, seatDepth - 0.02, 0.45, 0.045, 0.014, 3, 2),
+    );
+    const sideGoldRailGeo = cachedGeo(
+      `luxSofaSideGold-${seatDepth}`,
+      () => createRoundedSlabGeometry(0.135, seatDepth - 0.04, 0.022, 0.025, 0.006, 2, 1),
+    );
+    const frontWingPostGeo = cachedGeo(
+      "luxSofaFrontWingPost",
+      () => createRoundedSlabGeometry(0.12, 0.16, 0.68, 0.035, 0.012, 3, 1),
+    );
+    const topCreamRimSideGeo = cachedGeo(
+      `luxSofaRimSide-${seatDepth}`,
+      () => createRoundedSlabGeometry(0.18, seatDepth - 0.02, 0.048, 0.04, 0.012, 3, 1),
+    );
+
+    [-1, 1].forEach((side) => {
+      const lx = side * (seatWidth * 0.5 - 0.08);
+      const lSide = new THREE.Mesh(lowerSideGeo, lowerBandMat);
+      lSide.position.set(lx, 0.235, 0.01);
+      lSide.rotation.z = side * 0.08;
+
+      const sGold = new THREE.Mesh(sideGoldRailGeo, goldMat);
+      sGold.position.set(side * (seatWidth * 0.5 - 0.068), 0.39, 0.0);
+
+      const uSide = new THREE.Mesh(upperSideWoodGeo, woodMat);
+      uSide.position.set(side * (seatWidth * 0.5 - 0.035), 0.59, 0.0);
+      uSide.rotation.z = side * 0.14;
+      uSide.castShadow = Boolean(shadows && castShadow);
+
+      const wingPost = new THREE.Mesh(frontWingPostGeo, woodMat);
+      wingPost.position.set(side * (seatWidth * 0.5 - 0.06), 0.44, seatDepth * 0.5 - 0.09);
+      wingPost.rotation.z = side * 0.1;
+
+      const rimSide = new THREE.Mesh(topCreamRimSideGeo, creamMat);
+      rimSide.position.set(side * (seatWidth * 0.5 - 0.05), 0.79, -0.01);
+      rimSide.rotation.z = side * 0.08;
+
+      const armInnerPadGeo = cachedGeo(
+        `luxSofaArmIn-${seatDepth}`,
+        () => createRoundedSlabGeometry(0.14, seatDepth - 0.12, 0.42, 0.045, 0.02, 3, 2),
+      );
+      const armIn = new THREE.Mesh(armInnerPadGeo, quiltMat);
+      armIn.position.set(side * (seatWidth * 0.5 - 0.13), 0.57, 0.02);
+      armIn.rotation.z = side * 0.06;
+
+      group.add(lSide, sGold, uSide, wingPost, rimSide, armIn);
+    });
+
+    // Top Continuous Cream Piping Crest + Diamond-Tufted Cream Interior Backrest
+    const topCreamBackGeo = cachedGeo(
+      `luxSofaRimBack-${seatWidth}`,
+      () => createRoundedSlabGeometry(seatWidth + 0.06, 0.18, 0.048, 0.04, 0.012, 3, 1),
+    );
+    const topCreamBack = new THREE.Mesh(topCreamBackGeo, creamMat);
+    topCreamBack.position.set(0, 0.795, -seatDepth * 0.5 + 0.01);
+
+    const tuftedBackGeo = cachedGeo(
+      `luxSofaTuftBack-${seatWidth}`,
+      () => createRoundedSlabGeometry(seatWidth - 0.24, 0.15, 0.46, 0.045, 0.022, curveSeg, 2),
+    );
+    const tuftedBack = new THREE.Mesh(tuftedBackGeo, quiltMat);
+    tuftedBack.position.set(0, 0.57, -seatDepth * 0.5 + 0.145);
+    tuftedBack.rotation.x = -0.1;
+    tuftedBack.castShadow = Boolean(shadows && castShadow);
+
+    group.add(topCreamBack, tuftedBack);
+
+    // 4. Cream Upholstered Front Deck + 2 Wide Piped Plush Seat Cushions (Image 7 exact split)
+    const deckGeo = cachedGeo(
+      `luxSofaDeck-${seatWidth}-${seatDepth}`,
+      () => createRoundedSlabGeometry(seatWidth - 0.24, seatDepth - 0.14, 0.17, 0.06, 0.024, curveSeg, 2),
+    );
+    const deck = new THREE.Mesh(deckGeo, creamMat);
+    deck.position.set(0, 0.195, 0.03);
+    group.add(deck);
+
+    const innerSpan = seatWidth - 0.34;
+    const halfCushW = innerSpan * 0.5 - 0.012;
+    const cushDepth = seatDepth - 0.22;
+    const seatGeo = cachedGeo(
+      `luxSofaDualSeat-${seatWidth}-${seatDepth}`,
+      () => createRoundedSlabGeometry(halfCushW, cushDepth, 0.155, 0.065, 0.03, curveSeg, bevelSeg),
+    );
+    const weltFrontGeo = cachedGeo(
+      `luxSofaWelt-${seatWidth}`,
+      () => createRoundedSlabGeometry(halfCushW - 0.04, 0.02, 0.02, 0.01, 0.005, 2, 1),
+    );
+
+    [-1, 1].forEach((side) => {
+      const cx = side * (halfCushW * 0.5 + 0.01);
+      const cush = new THREE.Mesh(seatGeo, creamMat);
+      cush.position.set(cx, 0.345, 0.075);
+      cush.castShadow = Boolean(shadows && castShadow);
+
+      const weltTop = new THREE.Mesh(weltFrontGeo, weltMat);
+      weltTop.position.set(cx, 0.415, 0.075 + cushDepth * 0.46);
+      group.add(cush, weltTop);
+    });
+
+    // Dark espresso welt seam line bisecting the 2 seat cushions
+    const midSeamGeo = cachedGeo(
+      `luxSofaMidSeam-${seatDepth}`,
+      () => createRoundedSlabGeometry(0.016, cushDepth - 0.04, 0.03, 0.008, 0.004, 2, 1),
+    );
+    const midSeam = new THREE.Mesh(midSeamGeo, weltMat);
+    midSeam.position.set(0, 0.415, 0.075);
+    group.add(midSeam);
+
+    // 5. Four Tailored Piped Accent Throw Pillows (left corner pair + right-center pair like Image 7)
+    const pGeo = cachedGeo("sofaThrowPillow", () => createPinchedPillowGeometry(0.36, 0.32, 0.12, 8));
+    const pillowSpots = [
+      { px: -seatWidth * 0.34, pz: -seatDepth * 0.14, ry: 0.45, rz: 0.06 },
+      { px: -seatWidth * 0.24, pz: -seatDepth * 0.18, ry: 0.2, rz: -0.04 },
+      { px: seatWidth * 0.14, pz: -seatDepth * 0.19, ry: -0.14, rz: 0.05 },
+      { px: seatWidth * 0.29, pz: -seatDepth * 0.16, ry: -0.38, rz: -0.05 },
+    ];
+    pillowSpots.forEach(({ px, pz, ry, rz }) => {
+      const pillow = new THREE.Mesh(pGeo, creamMat);
+      pillow.scale.set(0.88, 0.86, 0.88);
+      pillow.position.set(px, 0.545, pz);
+      pillow.rotation.set(-0.22, ry, rz);
+      group.add(pillow);
+    });
+
+    if (parent) parent.add(group);
+    return { group, primaryMesh: deck };
+  };
+
+  // ========================
+  // 10. IMAGE 8 BENT-WALNUT SHELL & CREAM LEATHER EXECUTIVE / MEETING CHAIR
+  // (Polished Chrome 5-Star Wheeled Base + Walnut Side Cradle + Molded Cream Cushion, Backrest & Wing Arms)
+  // ========================
+  const buildWalnutCreamChair = ({
+    x = 0,
+    y = 0,
+    z = 0,
+    rotY = 0,
+    scale = 1.0,
+    highBack = true,
+    creamMat = null,
+    woodMat = null,
+    chromeMat = null,
+    wheelMat = null,
+    castShadow = false,
+    parent = null,
+  }) => {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+    group.rotation.y = rotY;
+    group.scale.setScalar(scale);
+
+    const defaults = getSharedExecChairMats();
+    const leatherMat = creamMat || defaults.creamLeather;
+    const walnutMat = woodMat || defaults.walnutShell;
+    const metalChrome = chromeMat || defaults.polishedChrome;
+    const darkWheelMat = wheelMat || defaults.casterDark;
+
+    addShadowDecal(group, 0.84, 0.84);
+
+    // 1. Polished Chrome 5-Star Arched Wheeled Base (casters resting flush on y = 0.002)
+    const hubGeo = cachedGeo(`wcChairHub-${cylSeg}`, () => new THREE.CylinderGeometry(0.05, 0.058, 0.065, cylSeg));
+    const hub = new THREE.Mesh(hubGeo, metalChrome);
+    hub.position.y = 0.115;
+    group.add(hub);
+
+    const spokeGeo = cachedGeo("wcChairSpoke", () => createRoundedSlabGeometry(0.3, 0.042, 0.032, 0.018, 0.008, 3, 1));
+    const tireGeo = cachedGeo("wcChairCasterTire", () => new THREE.CylinderGeometry(0.026, 0.026, 0.036, 10));
+    tireGeo.rotateZ(Math.PI / 2);
+    const rimGeo = cachedGeo("wcChairCasterRim", () => new THREE.CylinderGeometry(0.014, 0.014, 0.04, 8));
+    rimGeo.rotateZ(Math.PI / 2);
+
+    for (let i = 0; i < 5; i += 1) {
+      const ang = (i * Math.PI * 2) / 5;
+      const spoke = new THREE.Mesh(spokeGeo, metalChrome);
+      spoke.position.set(Math.sin(ang) * 0.155, 0.088, Math.cos(ang) * 0.155);
+      spoke.rotation.y = ang + Math.PI / 2;
+      spoke.rotation.z = -0.18;
+
+      const cx = Math.sin(ang) * 0.295;
+      const cz = Math.cos(ang) * 0.295;
+      const tire = new THREE.Mesh(tireGeo, darkWheelMat);
+      tire.position.set(cx, 0.027, cz);
+      tire.rotation.y = ang;
+
+      const rim = new THREE.Mesh(rimGeo, metalChrome);
+      rim.position.set(cx, 0.027, cz);
+      rim.rotation.y = ang;
+
+      group.add(spoke, tire, rim);
+    }
+
+    // Polished Chrome Pneumatic Column + Dark Under-Seat Tilt Mechanism
+    const stemGeo = cachedGeo(`wcChairStem-${cylSeg}`, () => new THREE.CylinderGeometry(0.028, 0.033, 0.24, cylSeg));
+    const stem = new THREE.Mesh(stemGeo, metalChrome);
+    stem.position.y = 0.255;
+
+    const mechGeo = cachedGeo("wcTiltMech", () => createRoundedSlabGeometry(0.22, 0.24, 0.045, 0.03, 0.01, 2, 1));
+    const mech = new THREE.Mesh(mechGeo, darkWheelMat);
+    mech.position.set(0, 0.365, -0.01);
+    group.add(stem, mech);
+
+    // 2. Curved Dark-Walnut Lower Bucket Cradle + Thick Cream Leather Seat Cushion
+    const walnutBucketGeo = cachedGeo(
+      "wcWalnutBucket",
+      () => createRoundedSlabGeometry(0.62, 0.57, 0.075, 0.16, 0.024, curveSeg, bevelSeg),
+    );
+    const walnutBucket = new THREE.Mesh(walnutBucketGeo, walnutMat);
+    walnutBucket.position.set(0, 0.388, 0.015);
+    walnutBucket.castShadow = Boolean(shadows && castShadow);
+
+    const creamSeatGeo = cachedGeo(
+      "wcCreamSeat",
+      () => createRoundedSlabGeometry(0.56, 0.52, 0.088, 0.14, 0.03, curveSeg, bevelSeg),
+    );
+    const creamSeat = new THREE.Mesh(creamSeatGeo, leatherMat);
+    creamSeat.position.set(0, 0.432, 0.035);
+    creamSeat.castShadow = Boolean(shadows && castShadow);
+    group.add(walnutBucket, creamSeat);
+
+    // 3. Reclined Seamless Cream Leather Backrest + Walnut Lower Lumbar Cradle
+    const backHeight = highBack ? 0.62 : 0.55;
+    const backGroup = new THREE.Group();
+    backGroup.position.set(0, 0.415, -0.22);
+    backGroup.rotation.x = -0.11;
+    group.add(backGroup);
+
+    const backWalnutCupGeo = cachedGeo(
+      `wcBackWoodCup-${highBack}`,
+      () => createRoundedSlabGeometry(0.54, 0.058, highBack ? 0.36 : 0.32, 0.12, 0.02, curveSeg, 2),
+    );
+    const backWoodCup = new THREE.Mesh(backWalnutCupGeo, walnutMat);
+    backWoodCup.position.set(0, 0.17, -0.022);
+
+    const backLeatherMainGeo = cachedGeo(
+      `wcBackCream-${highBack}`,
+      () => createRoundedSlabGeometry(0.49, 0.085, backHeight, 0.12, 0.03, curveSeg, bevelSeg),
+    );
+    const backCream = new THREE.Mesh(backLeatherMainGeo, leatherMat);
+    backCream.position.set(0, backHeight * 0.5 + 0.01, 0.02);
+    backCream.castShadow = Boolean(shadows && castShadow);
+
+    const lumbarCurveGeo = cachedGeo(
+      "wcLumbarCurve",
+      () => createRoundedSlabGeometry(0.43, 0.075, 0.18, 0.08, 0.024, 4, 2),
+    );
+    const lumbar = new THREE.Mesh(lumbarCurveGeo, leatherMat);
+    lumbar.position.set(0, 0.21, 0.045);
+
+    backGroup.add(backWoodCup, backCream, lumbar);
+
+    // Integrated Plush Headrest Bolster (matches tall right chair in Reference Image 8)
+    if (highBack) {
+      const headGeo = cachedGeo(
+        "wcHeadrestBolster",
+        () => createRoundedSlabGeometry(0.43, 0.095, 0.185, 0.07, 0.03, curveSeg, bevelSeg),
+      );
+      const headrest = new THREE.Mesh(headGeo, leatherMat);
+      headrest.position.set(0, backHeight + 0.1, 0.028);
+      headrest.rotation.x = 0.06;
+      backGroup.add(headrest);
+    }
+
+    // 4. Swept Flared Dark-Walnut Side Wings + Wrapped Cream Leather Wing Armrests & Inner Pads
+    const woodWingGeo = cachedGeo(
+      "wcWoodSideWing",
+      () => createRoundedSlabGeometry(0.055, 0.42, 0.28, 0.09, 0.018, curveSeg, 2),
+    );
+    const armBolsterInGeo = cachedGeo(
+      "wcArmBolsterIn",
+      () => createRoundedSlabGeometry(0.085, 0.34, 0.19, 0.06, 0.022, 4, 2),
+    );
+    const armCapGeo = cachedGeo(
+      "wcArmCapTop",
+      () => createRoundedSlabGeometry(0.115, 0.37, 0.052, 0.05, 0.02, 4, 2),
+    );
+
+    [-1, 1].forEach((side) => {
+      const wingWood = new THREE.Mesh(woodWingGeo, walnutMat);
+      wingWood.position.set(side * 0.315, 0.515, -0.02);
+      wingWood.rotation.z = side * -0.22;
+      wingWood.rotation.x = -0.06;
+
+      const bolsterIn = new THREE.Mesh(armBolsterInGeo, leatherMat);
+      bolsterIn.position.set(side * 0.285, 0.53, 0.0);
+      bolsterIn.rotation.z = side * -0.14;
+
+      const armCap = new THREE.Mesh(armCapGeo, leatherMat);
+      armCap.position.set(side * 0.345, 0.635, 0.015);
+      armCap.rotation.z = side * -0.08;
+      armCap.castShadow = Boolean(shadows && castShadow);
+
+      group.add(wingWood, bolsterIn, armCap);
+    });
+
+    if (parent) parent.add(group);
+    return { group, primaryMesh: creamSeat, backMesh: backCream };
+  };
+
   return {
     makeFabricMat,
     makeLeatherMat,
     makeWoodMat,
     makeMarbleMat,
     makeMetalMat,
+    makeQuiltedFabricMat,
     buildExecutiveChair,
     buildVisitorArmchair,
     buildCurvedLoungeSofa,
     buildRoundedArmchair,
+    buildLuxuryExecutiveSofa,
+    buildWalnutCreamChair,
     buildExecutiveDesk,
     buildLuxuryCoffeeTable,
     buildWorkstationDesk,
