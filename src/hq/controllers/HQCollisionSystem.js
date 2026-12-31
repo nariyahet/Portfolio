@@ -1,3 +1,10 @@
+import {
+  OFFICE_AUTO_DOOR_SPECS,
+  computeSlidingDoorLeafColliders,
+} from "../../office/config/officeLayoutColliders";
+
+const OFFICE_OFFSET_Z = 9.78;
+
 /**
  * Lightweight 2D XZ circle-vs-AABB collision solver and 3D ray-vs-AABB camera
  * obstruction solver supporting shared exterior/cabin bounds, active floor layers
@@ -7,10 +14,10 @@ export class HQCollisionSystem {
   constructor(bounds) {
     this.bounds = bounds;
     this.floor5Bounds = {
-      minX: -11.2,
-      maxX: 11.2,
+      minX: -11.8,
+      maxX: 11.9,
       minZ: -6.6,
-      maxZ: 26.88,
+      maxZ: 27.18,
       radius: 0.25,
     };
     this.staticBoxes = [];
@@ -77,15 +84,43 @@ export class HQCollisionSystem {
     this.floor5DoorBoxes.push({ minX, maxX, minZ, maxZ });
   }
 
-  addFloor5AutoDoorBox(id, minX, maxX, minZ, maxZ) {
-    this.floor5AutoDoorBoxes.push({ id, minX, maxX, minZ, maxZ, enabled: true });
+  addFloor5AutoDoorBox(id, minX, maxX, minZ, maxZ, parentId = null) {
+    this.floor5AutoDoorBoxes.push({
+      id,
+      parentId: parentId || id,
+      minX,
+      maxX,
+      minZ,
+      maxZ,
+      enabled: true,
+    });
   }
 
   setFloor5AutoDoorsState(doorStates = []) {
-    for (let i = 0; i < this.floor5AutoDoorBoxes.length; i += 1) {
-      const box = this.floor5AutoDoorBoxes[i];
-      const match = doorStates.find((d) => d.id === box.id);
-      if (match) box.enabled = !match.passable;
+    for (let i = 0; i < doorStates.length; i += 1) {
+      const door = doorStates[i];
+      const spec = OFFICE_AUTO_DOOR_SPECS.find((s) => s.id === door.id) || door;
+      const openAmt =
+        typeof door.openAmount === "number"
+          ? door.openAmount
+          : door.passable
+            ? 1
+            : 0;
+      const leaves = computeSlidingDoorLeafColliders(spec, openAmt);
+      for (let l = 0; l < leaves.length; l += 1) {
+        const lf = leaves[l];
+        const box = this.floor5AutoDoorBoxes.find((b) => b.id === lf.id);
+        if (!box) continue;
+        const x1 = -lf.minX;
+        const x2 = -lf.maxX;
+        const z1 = OFFICE_OFFSET_Z - lf.minZ;
+        const z2 = OFFICE_OFFSET_Z - lf.maxZ;
+        box.minX = Math.min(x1, x2);
+        box.maxX = Math.max(x1, x2);
+        box.minZ = Math.min(z1, z2);
+        box.maxZ = Math.max(z1, z2);
+        box.enabled = lf.enabled;
+      }
     }
   }
 

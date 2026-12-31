@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link } from "../../context/RouterContext";
-import projects, { getProjectBySlug } from "../../data/projects";
+import { getProjectBySlug } from "../../data/projects";
 import { OFFICE_ZONES } from "../../office/config/officeZones";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import OfficeInfoModal from "./OfficeInfoModal";
@@ -25,6 +25,7 @@ function OfficeHUD({
   onToggleMeetingDoor,
   onCycleSlide,
   onToggleProjectDetails,
+  onExitPresentation,
   onZoom,
   onExit,
   onReturnToHQ,
@@ -223,27 +224,6 @@ function OfficeHUD({
           </div>
         )}
 
-        {activeZone.id === "projects" && (
-          <div className="office-kiosk-shortcuts">
-            <span className="office-kiosk-label">PROJECT PRESENTATION</span>
-            <div className="office-kiosk-pills">
-              {projects.map((project) => (
-                <button
-                  key={project.slug}
-                  type="button"
-                  className={`office-kiosk-pill ${
-                    (hudState.selectedProjectSlug || hudState.boardroomSlideSlug) === project.slug
-                      ? "active"
-                      : ""
-                  }`}
-                  onClick={() => onSelectProject(project.slug)}
-                >
-                  {project.title}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </aside>
 
       {hudState.activeHint && !hasModalOpen && (
@@ -392,56 +372,39 @@ function OfficeHUD({
           <div
             className="meeting-room-hud"
             role="region"
-            aria-label={`${meetingCtx.roomLabel} controls`}
+            aria-label={`${meetingCtx.roomLabel} presentation controls`}
           >
-            <span className="meeting-hud-badge">{meetingCtx.roomLabel}</span>
             <button
               type="button"
               className="meeting-hud-btn"
-              onClick={() => onToggleMeetingDoor?.(meetingCtx.doorId)}
+              onClick={() => onCycleSlide?.(-1)}
+              aria-label="Previous presentation slide"
             >
-              {meetingCtx.doorOpen ? "Close Door" : "Open Door"}
+              ◀ PREV
+            </button>
+            <button
+              type="button"
+              className={`meeting-hud-btn ${meetingCtx.detailsOpen ? "is-active" : "is-primary"}`}
+              onClick={() => onToggleProjectDetails?.()}
+            >
+              CASE STUDY
             </button>
             <button
               type="button"
               className="meeting-hud-btn"
-              onClick={onTriggerHint}
+              onClick={() => onCycleSlide?.(1)}
+              aria-label="Next presentation slide"
             >
-              {meetingCtx.isSeated ? "Stand Up (E)" : "Sit / Interact (E)"}
+              NEXT ▶
             </button>
-            {meetingCtx.hasPresentationControls && (
-              <>
-                <button
-                  type="button"
-                  className="meeting-hud-btn"
-                  onClick={() => onCycleSlide?.(-1)}
-                  aria-label="Previous presentation slide"
-                >
-                  ◀ Prev
-                </button>
-                <span className="meeting-hud-slide">
-                  {meetingCtx.slideIndex}/{meetingCtx.totalSlides}
-                </span>
-                <button
-                  type="button"
-                  className="meeting-hud-btn"
-                  onClick={() => onCycleSlide?.(1)}
-                  aria-label="Next presentation slide"
-                >
-                  Next ▶
-                </button>
-                <button
-                  type="button"
-                  className={`meeting-hud-btn ${meetingCtx.detailsOpen ? "is-active" : "is-primary"}`}
-                  onClick={() => onToggleProjectDetails?.()}
-                >
-                  {meetingCtx.detailsOpen ? "Close Details" : "Project Details"}
-                </button>
-                {meetingCtx.detailsOpen && (
-                  <span className="meeting-hud-esc">Esc · Close</span>
-                )}
-              </>
-            )}
+            <button
+              type="button"
+              className="meeting-hud-btn is-exit"
+              onClick={() => onExitPresentation?.()}
+              aria-label="Exit meeting presentation"
+            >
+              EXIT
+            </button>
           </div>
         )}
 

@@ -1287,84 +1287,82 @@
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-  padding: 7px 11px;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 8px;
   max-width: 100%;
-  border: 1px solid rgba(220, 225, 229, 0.34);
-  border-radius: 14px;
-  background: rgba(26, 29, 34, 0.9);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(220, 225, 229, 0.28);
+  border-radius: 12px;
+  background: rgba(18, 21, 26, 0.88);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
-.meeting-hud-badge {
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(197, 164, 119, 0.2);
-  border: 1px solid rgba(197, 164, 119, 0.42);
-  color: #f3e4cf;
-  font-size: 0.66rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
 .meeting-hud-btn {
-  padding: 5px 9px;
-  border: 1px solid rgba(137, 147, 157, 0.4);
-  border-radius: 999px;
-  background: rgba(54, 59, 67, 0.82);
-  color: #dce1e5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid rgba(137, 147, 157, 0.36);
+  border-radius: 8px;
+  background: rgba(46, 51, 59, 0.85);
+  color: #e4e9ee;
   font-family: inherit;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .meeting-hud-btn:hover {
   border-color: rgba(220, 225, 229, 0.75);
-  background: rgba(88, 96, 108, 0.82);
+  background: rgba(74, 82, 93, 0.9);
   color: #ffffff;
 }
 
 .meeting-hud-btn.is-primary,
 .meeting-hud-btn.is-active {
-  border-color: #dce1e5;
-  background: rgba(220, 225, 229, 0.22);
-  color: #ffffff;
+  border-color: rgba(220, 225, 229, 0.65);
+  background: rgba(197, 164, 119, 0.24);
+  color: #fff6ea;
 }
 
-.meeting-hud-slide,
-.meeting-hud-esc {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #b8c2cc;
-  white-space: nowrap;
-  padding: 0 4px;
+.meeting-hud-btn.is-exit {
+  border-color: rgba(220, 120, 110, 0.42);
+  background: rgba(95, 42, 42, 0.46);
+  color: #ffdcd8;
+}
+
+.meeting-hud-btn.is-exit:hover {
+  border-color: rgba(240, 150, 140, 0.78);
+  background: rgba(132, 52, 52, 0.68);
+  color: #ffffff;
 }
 
 @media (max-width: 820px) {
   .office-bottom-right-stack {
     width: 100%;
-    align-items: stretch;
+    align-items: center;
     gap: 6px;
     margin-left: 0;
   }
 
   .meeting-room-hud {
-    width: 100%;
+    width: fit-content;
+    max-width: 100%;
     justify-content: center;
-    padding: 5px 8px;
-    gap: 4px;
+    padding: 5px 6px;
+    gap: 5px;
   }
 
   .meeting-hud-btn {
-    padding: 4px 7px;
-    font-size: 0.65rem;
+    height: 32px;
+    padding: 0 9px;
+    font-size: 0.66rem;
   }
 }

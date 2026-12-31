@@ -25,6 +25,7 @@ function HeadquartersHUD({
   onToggleFloor5MeetingDoor,
   onCycleFloor5Slide,
   onToggleFloor5ProjectDetails,
+  onExitFloor5Presentation,
   onToggleReceptionDialog,
   onToggleDoors,
   onTriggerInteract,
@@ -594,56 +595,39 @@ function HeadquartersHUD({
           <div
             className="meeting-room-hud"
             role="region"
-            aria-label={`${floor5MeetingContext.roomLabel} controls`}
+            aria-label={`${floor5MeetingContext.roomLabel} presentation controls`}
           >
-            <span className="meeting-hud-badge">{floor5MeetingContext.roomLabel}</span>
             <button
               type="button"
               className="meeting-hud-btn"
-              onClick={() => onToggleFloor5MeetingDoor?.(floor5MeetingContext.doorId)}
+              onClick={() => onCycleFloor5Slide?.(-1)}
+              aria-label="Previous presentation slide"
             >
-              {floor5MeetingContext.doorOpen ? "Close Door" : "Open Door"}
+              ◀ PREV
+            </button>
+            <button
+              type="button"
+              className={`meeting-hud-btn ${floor5MeetingContext.detailsOpen ? "is-active" : "is-primary"}`}
+              onClick={() => onToggleFloor5ProjectDetails?.()}
+            >
+              CASE STUDY
             </button>
             <button
               type="button"
               className="meeting-hud-btn"
-              onClick={onTriggerInteract}
+              onClick={() => onCycleFloor5Slide?.(1)}
+              aria-label="Next presentation slide"
             >
-              {floor5MeetingContext.isSeated ? "Stand Up (E)" : "Sit / Interact (E)"}
+              NEXT ▶
             </button>
-            {floor5MeetingContext.hasPresentationControls && (
-              <>
-                <button
-                  type="button"
-                  className="meeting-hud-btn"
-                  onClick={() => onCycleFloor5Slide?.(-1)}
-                  aria-label="Previous presentation slide"
-                >
-                  ◀ Prev
-                </button>
-                <span className="meeting-hud-slide">
-                  {floor5MeetingContext.slideIndex}/{floor5MeetingContext.totalSlides}
-                </span>
-                <button
-                  type="button"
-                  className="meeting-hud-btn"
-                  onClick={() => onCycleFloor5Slide?.(1)}
-                  aria-label="Next presentation slide"
-                >
-                  Next ▶
-                </button>
-                <button
-                  type="button"
-                  className={`meeting-hud-btn ${floor5MeetingContext.detailsOpen ? "is-active" : "is-primary"}`}
-                  onClick={() => onToggleFloor5ProjectDetails?.()}
-                >
-                  {floor5MeetingContext.detailsOpen ? "Close Details" : "Project Details"}
-                </button>
-                {floor5MeetingContext.detailsOpen && (
-                  <span className="meeting-hud-esc">Esc · Close</span>
-                )}
-              </>
-            )}
+            <button
+              type="button"
+              className="meeting-hud-btn is-exit"
+              onClick={() => onExitFloor5Presentation?.()}
+              aria-label="Exit meeting presentation"
+            >
+              EXIT
+            </button>
           </div>
         )}
 

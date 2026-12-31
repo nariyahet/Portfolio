@@ -39,24 +39,24 @@ export function getZoneIndexForPosition(pos) {
   const x = pos.x;
   const z = pos.z;
 
-  if (z >= 9.9) return 0; // Entrance Vestibule
+  if (z >= 10.0) return 0; // Entrance Vestibule
 
-  if (x >= 5.0) {
-    if (z <= -5.6) return 6; // Grand CEO Executive Suite R3
-    if (z <= 3.8) return 4; // Main Executive Conference Room R2
-    return 1; // Lower-Right Private Office / Reception wing
+  if (x >= 5.3) {
+    if (z <= -6.0) return 6; // Grand CEO Executive Suite R3
+    if (z <= 3.7) return 4; // Main Executive Conference Room R2
+    return 1; // Lower-Right Private Office R1
   }
 
-  if (x <= -5.3) {
-    if (z >= 3.8) return 2; // Front-Left Private Office L1
-    if (z <= -9.6) return 5; // Rear-Left Private Office L4
+  if (x <= -5.5) {
+    if (z >= 3.7) return 2; // Front-Left Private Office L1
+    if (z <= -10.5) return 5; // Rear-Left Private Office L4
     return 3; // Left Meeting Room L2 & L3 Private Office
   }
 
-  if (z <= -11.5) return 5; // Panoramic Rear Soft Lounge
-  if (z < 3.8) return 3; // Central Engineering Workstations
+  if (z <= -11.6) return 5; // Panoramic Rear Soft Lounge
+  if (z < 3.7) return 3; // Central Engineering Workstations
 
-  return 1; // Grand Reception & Visitor Waiting Lounge
+  return 1; // Visitor Waiting Lounge
 }
 
 /**
@@ -287,6 +287,32 @@ export class CameraRig {
 
   getActiveZoneIndex() {
     return this.activeZoneIndex;
+  }
+
+  restoreSavedCamera(visitorPos, saved = null) {
+    if (saved?.camera) {
+      if (typeof saved.camera.azimuth === "number" && Number.isFinite(saved.camera.azimuth)) {
+        this.followAzimuth = saved.camera.azimuth;
+      }
+      if (typeof saved.camera.pitch === "number" && Number.isFinite(saved.camera.pitch)) {
+        this.followPitch = clamp(saved.camera.pitch, this.minPitch, this.maxPitch);
+      }
+      if (typeof saved.camera.distance === "number" && Number.isFinite(saved.camera.distance)) {
+        this.desiredDistance = clamp(saved.camera.distance, this.minDistance, this.maxDistance);
+        this.actualDistance = this.desiredDistance;
+      }
+    }
+    const physicalZone = getZoneIndexForPosition(visitorPos);
+    this.activeZoneIndex = physicalZone;
+    this.targetZoneIndex =
+      typeof saved?.zoneIndex === "number" && saved.zoneIndex >= 0 && saved.zoneIndex < OFFICE_ZONES.length
+        ? saved.zoneIndex
+        : physicalZone;
+    this.mode = saved?.mode === "free" ? "free" : "scroll";
+    this.followTarget.set(visitorPos.x, visitorPos.y + 1.46, visitorPos.z);
+    this.targetProgress = OFFICE_ZONES[this.activeZoneIndex]?.scrollAt ?? 0;
+    this.currentProgress = this.targetProgress;
+    this._applyCameraTransform(this.followTarget);
   }
 
   _applyCameraTransform(target) {

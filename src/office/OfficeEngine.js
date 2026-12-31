@@ -13,11 +13,16 @@ import { KeyboardController } from "./controllers/KeyboardController";
 import { InteractionManager } from "./controllers/InteractionManager";
 import { AnimationController } from "./controllers/AnimationController";
 import { OfficeCollisionSystem } from "./controllers/OfficeCollisionSystem";
+import { EXPANDED_OFFICE_LOCAL_BOUNDS } from "./config/officeLayoutColliders";
 import {
   OFFICE_LOCAL_SEATS,
   findNearestInteractableSeatWithDistance,
   getSeatById,
 } from "../shared/furniture/seatingSystem";
+import {
+  loadOfficePlayerState,
+  saveOfficePlayerState,
+} from "../shared/utils/playerPersistence";
 
 export class OfficeEngine {
   constructor(container, callbacks = {}) {
@@ -41,6 +46,9 @@ export class OfficeEngine {
     this.activeHint = null;
     this.pendingArrivalPanel = null;
     this.prevRecState = "seated";
+    this.presentationDismissedRoomId = null;
+    this.lastPersistTime = 0;
+    this.lastSavedSignature = "";
 
     this.tourStatus = "idle"; // "idle" | "running" | "paused" | "completed"
     this.tourStep = 0;
@@ -135,6 +143,7 @@ export class OfficeEngine {
       () => this.emitState(),
     );
     this.cameraRig.setCollisionSystem(this.collisionSystem);
+    this.restoreSavedPlayerState();
 
     this.scrollController = new ScrollController(container, this.cameraRig);
     this.keyboardController = new KeyboardController(this.cameraRig, {
@@ -258,7 +267,13 @@ export class OfficeEngine {
       "webglcontextrestored",
       this.handleContextRestored,
     );
+    this.handleBeforeUnload = () => {
+      this.persistPlayerState(true);
+    };
+
     window.addEventListener("resize", this.handleResize, { passive: true });
+    window.addEventListener("pagehide", this.handleBeforeUnload);
+    window.addEventListener("beforeunload", this.handleBeforeUnload);
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
 
     // Initial synchronous frame + state sync
@@ -305,6 +320,9 @@ export class OfficeEngine {
     }
 
     if (payload.interactionType === "panel" && payload.panelId) {
+      if (payload.panelId === "skills") {
+        this.presentationDismissedRoomId = null;
+      }
       const zoneMatch = OFFICE_ZONES.findIndex((z) => z.panelId === payload.panelId);
       if (
         zoneMatch >= 0 &&
@@ -317,17 +335,30 @@ export class OfficeEngine {
       return;
     }
 
+    if (payload.interactionType === "toggle_office_door" && payload.doorId) {
+      this.interior?.toggleDoorManualOverride?.(payload.doorId);
+      this.emitState(true);
+      return;
+    }
+
     if (payload.interactionType === "project" && payload.projectSlug) {
+      this.presentationDismissedRoomId = null;
       this.setSelectedProject(payload.projectSlug);
       return;
     }
 
     if (payload.interactionType === "project_slide") {
-      this.interior?.boardroom?.cycleSlide?.(payload.delta || 1);
-      if (this.selectedProjectSlug) {
-        const nextProj = this.interior?.boardroom?.getCurrentProject?.();
-        if (nextProj?.slug) {
-          this.selectedProjectSlug = nextProj.slug;
+      this.presentationDismissedRoomId = null;
+      const roomCtx = this.computeMeetingRoomContext(this.characters?.visitor?.root?.position, true);
+      if (roomCtx?.roomId === "l2" && this.interior?.l2Board?.cycleSlide) {
+        this.interior.l2Board.cycleSlide(payload.delta || 1);
+      } else {
+        this.interior?.boardroom?.cycleSlide?.(payload.delta || 1);
+        if (this.selectedProjectSlug) {
+          const nextProj = this.interior?.boardroom?.getCurrentProject?.();
+          if (nextProj?.slug) {
+            this.selectedProjectSlug = nextProj.slug;
+          }
         }
       }
       this.emitState(true);
@@ -335,6 +366,12 @@ export class OfficeEngine {
     }
 
     if (payload.interactionType === "project_current") {
+      this.presentationDismissedRoomId = null;
+      const roomCtx = this.computeMeetingRoomContext(this.characters?.visitor?.root?.position, true);
+      if (roomCtx?.roomId === "l2") {
+        this.setActivePanel("skills");
+        return;
+      }
       const activeProject = this.interior?.boardroom?.getCurrentProject?.();
       if (activeProject?.slug) {
         this.setSelectedProject(activeProject.slug);
@@ -356,6 +393,11 @@ export class OfficeEngine {
   }
 
   toggleActiveProjectDetails() {
+    const roomCtx = this.computeMeetingRoomContext(this.characters?.visitor?.root?.position, true);
+    if (roomCtx?.roomId === "l2") {
+      this.setActivePanel(this.activePanel === "skills" ? null : "skills");
+      return;
+    }
     if (this.selectedProjectSlug) {
       this.setSelectedProject(null);
       return;
@@ -366,38 +408,74 @@ export class OfficeEngine {
     }
   }
 
-  computeMeetingRoomContext(vPos) {
-    if (!vPos) return null;
-    const doors = this.interior?.getDoorStates?.() || [];
-    const inR2Room = vPos.x >= 5.35 && vPos.z >= -5.95 && vPos.z <= 3.85;
-    const nearR2Door = Math.hypot(vPos.x - 5.45, vPos.z - 2.05) <= 2.35;
-    const inL2Room = vPos.x <= -5.55 && vPos.z >= -3.45 && vPos.z <= 3.85;
-    const nearL2Door = Math.hypot(vPos.x - -5.65, vPos.z - 0.3) <= 2.35;
+  exitPresentationMode() {
+    const roomCtx = this.computeMeetingRoomContext(this.characters?.visitor?.root?.position, true);
+    if (roomCtx?.roomId) {
+      this.presentationDismissedRoomId = roomCtx.roomId;
+    }
+    this.selectedProjectSlug = null;
+    if (this.activePanel === "skills") {
+      this.activePanel = null;
+    }
+    this.emitState(true);
+  }
 
-    if (!inR2Room && !nearR2Door && !inL2Room && !nearL2Door) {
+  computeMeetingRoomContext(vPos, ignoreDismissed = false) {
+    if (!vPos) return null;
+    const inR2Room = vPos.x >= 5.85 && vPos.z >= -6.05 && vPos.z <= 3.65;
+    const inL2Room = vPos.x <= -6.05 && vPos.z >= -3.65 && vPos.z <= 3.65;
+
+    if (!inR2Room && !inL2Room) {
+      this.presentationDismissedRoomId = null;
       return null;
     }
 
-    const isR2 = inR2Room || (!inL2Room && nearR2Door);
-    const doorId = isR2 ? "auto-door-r2" : "auto-door-l2";
+    const roomId = inR2Room ? "r2" : "l2";
+    if (!ignoreDismissed && this.presentationDismissedRoomId === roomId) {
+      return null;
+    }
+
+    const doors = this.interior?.getDoorStates?.() || [];
+    const doorId = inR2Room ? "auto-door-r2" : "auto-door-l2";
     const door = doors.find((d) => d.id === doorId);
     const activeProj = this.interior?.boardroom?.getCurrentProject?.();
     const activeIdx = activeProj
       ? Math.max(0, projects.findIndex((p) => p.slug === activeProj.slug))
       : 0;
+    const l2Idx = this.interior?.l2Board?.getSlideIndex?.() ?? 0;
+    const l2Count = this.interior?.l2Board?.getSlideCount?.() ?? 4;
 
     return {
-      roomId: isR2 ? "r2" : "l2",
+      roomId,
       doorId,
-      roomLabel: isR2 ? "Conference Room R2" : "Meeting Room L2",
+      roomLabel: inR2Room ? "Conference Room R2" : "Meeting Room L2",
       doorOpen: Boolean(door?.isOpen),
       isSeated: Boolean(this.animationController?.isVisitorSeatedOrSitting()),
-      hasPresentationControls: isR2,
-      slideTitle: activeProj?.title || "",
-      slideIndex: activeIdx + 1,
-      totalSlides: projects.length,
-      detailsOpen: Boolean(this.selectedProjectSlug),
+      hasPresentationControls: true,
+      slideTitle: inR2Room ? activeProj?.title || "" : "Skills & Tech Stack",
+      slideIndex: inR2Room ? activeIdx + 1 : l2Idx + 1,
+      totalSlides: inR2Room ? projects.length : l2Count,
+      detailsOpen: inR2Room ? Boolean(this.selectedProjectSlug) : this.activePanel === "skills",
     };
+  }
+
+  findNearbyOfficeDoor(vPos) {
+    const doors = this.interior?.getDoorStates?.() || [];
+    let bestDoor = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < doors.length; i += 1) {
+      const door = doors[i];
+      const dx = Math.abs(vPos.x - door.wallX);
+      if (dx > 1.45 || vPos.z < door.minZ - 0.45 || vPos.z > door.maxZ + 0.45) {
+        continue;
+      }
+      const dist = Math.hypot(dx, vPos.z - door.centerZ);
+      if (dist <= 1.85 && dist < bestDist) {
+        bestDist = dist;
+        bestDoor = door;
+      }
+    }
+    return bestDoor;
   }
 
   computeProximityHint(vPos) {
@@ -411,17 +489,31 @@ export class OfficeEngine {
       };
     }
 
-    const inProjectsZone = vPos.x >= 5.2 && vPos.z >= -5.9 && vPos.z <= 3.8;
-    const inContactZone = vPos.x >= 5.2 && vPos.z < -5.9;
-    const inLeftMeetingZone = vPos.x <= -5.45 && vPos.z >= -3.4 && vPos.z <= 3.8;
+    const inProjectsZone = vPos.x >= 5.85 && vPos.z >= -6.05 && vPos.z <= 3.65;
+    const inContactZone = vPos.x >= 5.85 && vPos.z < -6.15;
+    const inLeftMeetingZone = vPos.x <= -6.05 && vPos.z >= -3.65 && vPos.z <= 3.65;
 
-    const clampedTvZ = Math.max(-2.7, Math.min(0.7, vPos.z));
-    const distToTvFront = Math.hypot(vPos.x - 10.1, vPos.z - clampedTvZ);
+    const nearDoor = this.findNearbyOfficeDoor(vPos);
+    const insidePrivateRoom =
+      vPos.x >= 5.85 || vPos.x <= -6.05;
+    if (nearDoor && (!nearDoor.passable || !insidePrivateRoom)) {
+      return {
+        id: `door-${nearDoor.id}`,
+        title: `${nearDoor.label} · Sliding Glass Door`,
+        actionText: nearDoor.passable
+          ? "Walk Inside or Press E / Click Door to Close"
+          : "Press E or Click Glass Door to Open",
+        payload: { interactionType: "toggle_office_door", doorId: nearDoor.id },
+      };
+    }
+
+    const clampedTvZ = Math.max(-4.35, Math.min(-0.95, vPos.z));
+    const distToTvFront = Math.hypot(vPos.x - 10.95, vPos.z - clampedTvZ);
     const inBoardroomDoorway =
-      vPos.x >= 5.0 && vPos.x <= 6.85 && vPos.z >= 1.35 && vPos.z <= 3.25;
+      vPos.x >= 5.85 && vPos.x <= 7.15 && vPos.z >= -0.15 && vPos.z <= 2.35;
     const inCeoDoorway =
-      vPos.x >= 5.0 && vPos.x <= 6.5 && vPos.z >= -9.6 && vPos.z <= -7.3;
-    const distToCeoDeskFront = Math.hypot(vPos.x - 8.4, vPos.z - -11.2);
+      vPos.x >= 5.85 && vPos.x <= 7.1 && vPos.z >= -10.0 && vPos.z <= -7.5;
+    const distToCeoDeskFront = Math.hypot(vPos.x - 8.85, vPos.z - -11.35);
     const activeBoardroomProject = this.interior?.boardroom?.getCurrentProject?.();
     const boardroomTvHint = this.interior?.boardroom
       ? {
@@ -429,7 +521,7 @@ export class OfficeEngine {
           title: activeBoardroomProject
             ? `Giant Presentation TV · ${activeBoardroomProject.title}`
             : "Giant Presentation TV",
-          actionText: "E — View Project Presentation · Click ◀ ▶ to Switch",
+          actionText: "E — View Case Study · Use Bottom HUD Controls",
           payload: { interactionType: "project_current" },
         }
       : null;
@@ -444,12 +536,12 @@ export class OfficeEngine {
       Boolean(boardroomTvHint) &&
       inProjectsZone &&
       (inBoardroomDoorway ||
-        (distToTvFront <= 1.25 && (!seatMatch || distToTvFront < seatMatch.distance - 0.08)));
+        (distToTvFront <= 1.35 && (!seatMatch || distToTvFront < seatMatch.distance - 0.08)));
 
     const contactTakesPriority =
       inContactZone &&
       (inCeoDoorway ||
-        Math.hypot(vPos.x - 6.4, vPos.z - -11.2) <= 0.65 ||
+        Math.hypot(vPos.x - 6.85, vPos.z - -11.35) <= 0.65 ||
         (distToCeoDeskFront <= 1.3 &&
           (!seatMatch || distToCeoDeskFront <= seatMatch.distance + 0.25)));
 
@@ -472,9 +564,9 @@ export class OfficeEngine {
     const candidates = [
       {
         id: "contact",
-        x: 8.4,
-        z: -11.2,
-        radius: 4.0,
+        x: 8.85,
+        z: -11.35,
+        radius: 4.2,
         allowed: inContactZone,
         title: "Executive Office & Contact",
         actionText: "Press E or Click to Open Contact Panel",
@@ -482,9 +574,9 @@ export class OfficeEngine {
       },
       {
         id: "skills",
-        x: -8.65,
-        z: 0.25,
-        radius: 4.2,
+        x: -9.35,
+        z: 0.0,
+        radius: 4.4,
         allowed: inLeftMeetingZone,
         title: "Meeting Room L2 · Skills & Tech Stack",
         actionText: "Press E or Click TV/Laptop to View Skills",
@@ -495,9 +587,9 @@ export class OfficeEngine {
     if (boardroomTvHint) {
       candidates.push({
         id: boardroomTvHint.id,
-        x: 8.25,
-        z: -1.0,
-        radius: 5.0,
+        x: 8.85,
+        z: -2.65,
+        radius: 5.5,
         allowed: inProjectsZone,
         title: boardroomTvHint.title,
         actionText: boardroomTvHint.actionText,
@@ -569,16 +661,20 @@ export class OfficeEngine {
     this.gateOpenAmount = 1;
     const distToReception = Math.hypot(vPos.x - 0, vPos.z - 7.1);
     const nearReception =
-      vPos.z < 9.4 && distToReception < 3.2 && Math.abs(vPos.x) <= 3.35;
+      vPos.z < 9.6 && distToReception < 3.4 && Math.abs(vPos.x) <= 3.55;
 
-    // Update smart automatic private office doors (open smoothly on visitor/receptionist approach)
+    // Update sliding double-leaf glass doors (auto-open ONLY during guided/zone auto-walk; manual WASD toggles via E/Click)
     if (this.interior?.updateDoors) {
-      const doorActors = [vPos];
+      const visitorAutoOpen =
+        this.cameraRig?.mode === "scroll" ||
+        Boolean(this.animationController?.visitorWaypoints?.length);
+      const doorActors = [{ x: vPos.x, z: vPos.z, autoOpen: visitorAutoOpen }];
       if (
         this.characters?.receptionist?.root &&
         this.animationController?.receptionState !== "seated"
       ) {
-        doorActors.push(this.characters.receptionist.root.position);
+        const rp = this.characters.receptionist.root.position;
+        doorActors.push({ x: rp.x, z: rp.z, autoOpen: true });
       }
       const states = this.interior.updateDoors(
         deltaSeconds,
@@ -706,6 +802,68 @@ export class OfficeEngine {
       gateOpen: this.gateOpenAmount > 0.35,
       nearReception,
       meetingRoomContext,
+    });
+    this.persistPlayerState(false, timestamp);
+  }
+
+  restoreSavedPlayerState() {
+    const saved = loadOfficePlayerState();
+    const visitor = this.characters?.visitor?.root;
+    if (!saved || !visitor) return;
+    const x = Math.max(
+      EXPANDED_OFFICE_LOCAL_BOUNDS.minX + 0.45,
+      Math.min(EXPANDED_OFFICE_LOCAL_BOUNDS.maxX - 0.45, saved.x),
+    );
+    const z = Math.max(
+      EXPANDED_OFFICE_LOCAL_BOUNDS.minZ + 0.45,
+      Math.min(EXPANDED_OFFICE_LOCAL_BOUNDS.maxZ - 0.45, saved.z),
+    );
+    const pos = new THREE.Vector3(x, visitor.position.y, z);
+    // Pre-open any interior door the saved position sits near so doorway threshold restores cleanly
+    if (this.interior?.updateDoors) {
+      const states = this.interior.updateDoors(0.25, [pos], true);
+      this.collisionSystem?.setAutoDoorsState?.(states);
+    }
+    this.collisionSystem?.resolveWalk?.(pos, 0.28);
+    if (this.animationController?._separateVisitorFromNpcs) {
+      this.animationController._separateVisitorFromNpcs(pos);
+      this.collisionSystem?.resolveWalk?.(pos, 0.28);
+    }
+    visitor.position.set(pos.x, visitor.position.y, pos.z);
+    if (typeof saved.rotY === "number" && Number.isFinite(saved.rotY)) {
+      visitor.rotation.y = saved.rotY;
+    }
+    this.visitorTarget.copy(visitor.position);
+    this.animationController?.visitorTargetGoal?.copy?.(visitor.position);
+    this.cameraRig?.restoreSavedCamera?.(visitor.position, saved);
+  }
+
+  persistPlayerState(force = false, timestamp = performance.now()) {
+    if (this.disposed || !this.characters?.visitor?.root || !this.cameraRig) return;
+    if (!force && timestamp - this.lastPersistTime < 350) return;
+
+    const vp = this.characters.visitor.root.position;
+    const rotY = this.characters.visitor.root.rotation.y;
+    const mode = this.cameraRig.mode === "free" ? "free" : "scroll";
+    const zoneIndex = this.cameraRig.getActiveZoneIndex();
+    const sig = `${zoneIndex}|${mode}|${vp.x.toFixed(2)}|${vp.z.toFixed(2)}|${rotY.toFixed(2)}|${this.cameraRig.followAzimuth.toFixed(2)}`;
+    if (!force && sig === this.lastSavedSignature) {
+      return;
+    }
+    this.lastPersistTime = timestamp;
+    this.lastSavedSignature = sig;
+    saveOfficePlayerState({
+      zoneIndex,
+      mode,
+      x: vp.x,
+      y: vp.y,
+      z: vp.z,
+      rotY,
+      camera: {
+        azimuth: this.cameraRig.followAzimuth,
+        pitch: this.cameraRig.followPitch,
+        distance: this.cameraRig.desiredDistance,
+      },
     });
   }
 
@@ -1002,6 +1160,7 @@ export class OfficeEngine {
 
   dispose() {
     if (this.disposed) return;
+    this.persistPlayerState(true);
     this.disposed = true;
 
     if (this.qualityApplyRaf) {
@@ -1027,6 +1186,8 @@ export class OfficeEngine {
       );
     }
     window.removeEventListener("resize", this.handleResize);
+    window.removeEventListener("pagehide", this.handleBeforeUnload);
+    window.removeEventListener("beforeunload", this.handleBeforeUnload);
     document.removeEventListener("visibilitychange", this.handleVisibilityChange);
 
     if (this.interactionManager) this.interactionManager.dispose();

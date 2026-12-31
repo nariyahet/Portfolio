@@ -620,6 +620,53 @@ export class HQCameraController {
     this.camera.lookAt(this.controls.target);
   }
 
+  restoreCameraAngles({ viewMode, theta, phi, radius } = {}) {
+    const mode = viewMode && viewMode !== "elevator" ? viewMode : "follow";
+    this.setViewMode(mode, { snap: true, preserveAngle: false });
+    if (!isFollowMode(this.viewMode)) {
+      return;
+    }
+    const profile = this.getFollowProfile(this.viewMode);
+    if (typeof theta === "number" && Number.isFinite(theta)) {
+      this.followTheta = theta;
+    }
+    if (typeof phi === "number" && Number.isFinite(phi)) {
+      this.followPhi = clamp(phi, profile.minPhi, profile.maxPhi);
+    }
+    if (typeof radius === "number" && Number.isFinite(radius)) {
+      this.unobstructedRadius = clamp(radius, profile.minDist, Math.max(profile.maxDist, radius));
+      this.currentActualRadius = this.unobstructedRadius;
+      this.userZoomedFollow = true;
+    }
+    const vp = this.visitorRoot.position;
+    this.controls.target.set(vp.x, vp.y + profile.lookAtHeight, vp.z);
+    this.computeFollowCameraPos(
+      this.controls.target,
+      this.unobstructedRadius,
+      this.followPhi,
+      this.followTheta,
+      this.unobstructedPos,
+    );
+    if (this.collisionSystem) {
+      this.currentActualRadius = this.collisionSystem.resolveCameraRay(
+        this.controls.target.x,
+        this.controls.target.y,
+        this.controls.target.z,
+        this.unobstructedPos.x,
+        this.unobstructedPos.y,
+        this.unobstructedPos.z,
+        this.resolvedPos,
+        0.34,
+        0.45,
+        this.viewMode === "lobby" && vp.z < 4.0,
+      );
+      this.camera.position.copy(this.resolvedPos);
+    } else {
+      this.camera.position.copy(this.unobstructedPos);
+    }
+    this.controls.update();
+  }
+
   dispose() {
     this.controls.removeEventListener("start", this.handleStart);
     this.controls.removeEventListener("end", this.handleEnd);

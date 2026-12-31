@@ -8,8 +8,8 @@ function wrapAngle(angle) {
 }
 
 /**
- * Complete unoccupied interactive seating across the 6,510 sq ft Floor 05 Corporate Office.
- * Every chair approachPos sits outside its chair collider with ample walking clearance.
+ * Complete unoccupied interactive seating across the 6,960.4 sq ft Floor 05 Corporate Office.
+ * Every chair approachPos sits outside its chair collider with generous door & aisle clearance.
  */
 export const OFFICE_LOCAL_SEATS = [
   // Grand Entrance Visitor Waiting Lounge
@@ -17,8 +17,8 @@ export const OFFICE_LOCAL_SEATS = [
     id: "off-wait-sofa",
     title: "Visitor Lounge Sofa",
     seatType: "sofa",
-    approachPos: { x: -1.48, z: 4.35 },
-    seatPos: { x: -2.15, y: 0.16, z: 4.52 },
+    approachPos: { x: -1.58, z: 4.45 },
+    seatPos: { x: -2.25, y: 0.16, z: 4.62 },
     facingRotY: Math.PI / 2,
     seatedY: 0.562,
     triggerRadius: 1.05,
@@ -27,8 +27,8 @@ export const OFFICE_LOCAL_SEATS = [
     id: "off-wait-chair",
     title: "Visitor Lounge Chair",
     seatType: "chair",
-    approachPos: { x: 0.35, z: 3.85 },
-    seatPos: { x: 0.25, y: 0.16, z: 4.65 },
+    approachPos: { x: 0.3, z: 3.95 },
+    seatPos: { x: 0.2, y: 0.16, z: 4.75 },
     facingRotY: -Math.PI * 0.42,
     seatedY: 0.545,
     triggerRadius: 0.85,
@@ -38,8 +38,8 @@ export const OFFICE_LOCAL_SEATS = [
     id: "off-rear-sofa",
     title: "Panoramic Lounge Sofa",
     seatType: "sofa",
-    approachPos: { x: -0.75, z: -15.12 },
-    seatPos: { x: -0.72, y: 0.16, z: -15.78 },
+    approachPos: { x: -0.75, z: -15.4 },
+    seatPos: { x: -0.72, y: 0.16, z: -16.08 },
     facingRotY: 0,
     seatedY: 0.562,
     triggerRadius: 1.05,
@@ -48,8 +48,8 @@ export const OFFICE_LOCAL_SEATS = [
     id: "off-rear-chair-l",
     title: "Lounge Executive Chair",
     seatType: "chair",
-    approachPos: { x: -2.55, z: -13.9 },
-    seatPos: { x: -1.85, y: 0.16, z: -14.35 },
+    approachPos: { x: -2.65, z: -14.15 },
+    seatPos: { x: -1.95, y: 0.16, z: -14.6 },
     facingRotY: Math.PI * 0.68,
     seatedY: 0.545,
     triggerRadius: 0.82,
@@ -58,20 +58,20 @@ export const OFFICE_LOCAL_SEATS = [
     id: "off-rear-chair-r",
     title: "Lounge Executive Chair",
     seatType: "chair",
-    approachPos: { x: 2.35, z: -13.9 },
-    seatPos: { x: 1.65, y: 0.16, z: -14.35 },
+    approachPos: { x: 2.45, z: -14.15 },
+    seatPos: { x: 1.75, y: 0.16, z: -14.6 },
     facingRotY: -Math.PI * 0.68,
     seatedY: 0.545,
     triggerRadius: 0.82,
   },
-  // Left Meeting Room L2 (expanded 430 sq ft: centered at x = -8.65, z = 0.25)
+  // Left Meeting Room L2 (478 sq ft: centered at x = -9.35, z = 0.00, 2.50m sliding doorway)
   ...[-1.05, 0, 1.05].map((dz, idx) => ({
     id: `off-lmeet-e${idx + 1}`,
     title: "Meeting Room Chair",
     seatType: "chair",
     roomId: "l2",
-    approachPos: { x: -6.92, z: 0.25 + dz },
-    seatPos: { x: -7.57, y: 0.16, z: 0.25 + dz },
+    approachPos: { x: -7.58, z: dz },
+    seatPos: { x: -8.26, y: 0.16, z: dz },
     facingRotY: -Math.PI / 2,
     seatedY: 0.535,
     triggerRadius: 0.66,
@@ -81,19 +81,19 @@ export const OFFICE_LOCAL_SEATS = [
     title: "Meeting Room Chair",
     seatType: "chair",
     roomId: "l2",
-    approachPos: { x: -10.32, z: 0.25 + dz },
-    seatPos: { x: -9.73, y: 0.16, z: 0.25 + dz },
+    approachPos: { x: -11.0, z: dz },
+    seatPos: { x: -10.44, y: 0.16, z: dz },
     facingRotY: Math.PI / 2,
     seatedY: 0.535,
-    triggerRadius: 0.66,
+    triggerRadius: 0.64,
   })),
   {
     id: "off-lmeet-n",
     title: "Meeting Room Chair",
     seatType: "chair",
     roomId: "l2",
-    approachPos: { x: -8.65, z: 3.05 },
-    seatPos: { x: -8.65, y: 0.16, z: 2.42 },
+    approachPos: { x: -9.35, z: 2.92 },
+    seatPos: { x: -9.35, y: 0.16, z: 2.28 },
     facingRotY: Math.PI,
     seatedY: 0.535,
     triggerRadius: 0.68,
@@ -103,22 +103,22 @@ export const OFFICE_LOCAL_SEATS = [
     title: "Meeting Room Chair",
     seatType: "chair",
     roomId: "l2",
-    approachPos: { x: -8.65, z: -2.55 },
-    seatPos: { x: -8.65, y: 0.16, z: -1.92 },
+    approachPos: { x: -9.35, z: -2.92 },
+    seatPos: { x: -9.35, y: 0.16, z: -2.28 },
     facingRotY: 0,
     seatedY: 0.535,
     triggerRadius: 0.68,
   },
   // Private Offices Visitor Chairs (L1, L3, L4, R1)
   ...[
-    { id: "off-l1-vchair", x: -7.58, appX: -6.92, z: 6.27, rotY: -Math.PI / 2 },
-    { id: "off-l1-vchair-2", x: -7.58, appX: -6.92, z: 7.43, rotY: -Math.PI / 2 },
-    { id: "off-l3-vchair", x: -7.58, appX: -6.92, z: -7.33, rotY: -Math.PI / 2 },
-    { id: "off-l3-vchair-2", x: -7.58, appX: -6.92, z: -6.17, rotY: -Math.PI / 2 },
-    { id: "off-l4-vchair", x: -7.58, appX: -6.92, z: -14.23, rotY: -Math.PI / 2 },
-    { id: "off-l4-vchair-2", x: -7.58, appX: -6.92, z: -13.07, rotY: -Math.PI / 2 },
-    { id: "off-r1-vchair", x: 7.53, appX: 6.86, z: 6.27, rotY: Math.PI / 2 },
-    { id: "off-r1-vchair-2", x: 7.53, appX: 6.86, z: 7.43, rotY: Math.PI / 2 },
+    { id: "off-l1-vchair", x: -8.03, appX: -7.32, z: 6.27, rotY: -Math.PI / 2 },
+    { id: "off-l1-vchair-2", x: -8.03, appX: -7.32, z: 7.43, rotY: -Math.PI / 2 },
+    { id: "off-l3-vchair", x: -8.03, appX: -7.32, z: -7.58, rotY: -Math.PI / 2 },
+    { id: "off-l3-vchair-2", x: -8.03, appX: -7.32, z: -6.42, rotY: -Math.PI / 2 },
+    { id: "off-l4-vchair", x: -8.03, appX: -7.32, z: -14.58, rotY: -Math.PI / 2 },
+    { id: "off-l4-vchair-2", x: -8.03, appX: -7.32, z: -13.42, rotY: -Math.PI / 2 },
+    { id: "off-r1-vchair", x: 7.93, appX: 7.22, z: 6.27, rotY: Math.PI / 2 },
+    { id: "off-r1-vchair-2", x: 7.93, appX: 7.22, z: 7.43, rotY: Math.PI / 2 },
   ].map((vc) => ({
     id: vc.id,
     title: "Office Visitor Chair",
@@ -134,8 +134,8 @@ export const OFFICE_LOCAL_SEATS = [
     id: "off-ceo-vchair-1",
     title: "Executive Visitor Chair",
     seatType: "chair",
-    approachPos: { x: 7.22, z: -12.05 },
-    seatPos: { x: 7.97, y: 0.19, z: -12.05 },
+    approachPos: { x: 7.66, z: -12.2 },
+    seatPos: { x: 8.42, y: 0.19, z: -12.2 },
     facingRotY: Math.PI / 2 - 0.18,
     seatedY: 0.565,
     triggerRadius: 0.64,
@@ -144,8 +144,8 @@ export const OFFICE_LOCAL_SEATS = [
     id: "off-ceo-vchair-mid",
     title: "Executive Visitor Chair",
     seatType: "chair",
-    approachPos: { x: 7.22, z: -11.2 },
-    seatPos: { x: 7.97, y: 0.19, z: -11.2 },
+    approachPos: { x: 7.66, z: -11.35 },
+    seatPos: { x: 8.42, y: 0.19, z: -11.35 },
     facingRotY: Math.PI / 2,
     seatedY: 0.565,
     triggerRadius: 0.64,
@@ -154,8 +154,8 @@ export const OFFICE_LOCAL_SEATS = [
     id: "off-ceo-vchair-2",
     title: "Executive Visitor Chair",
     seatType: "chair",
-    approachPos: { x: 7.22, z: -10.35 },
-    seatPos: { x: 7.97, y: 0.19, z: -10.35 },
+    approachPos: { x: 7.66, z: -10.5 },
+    seatPos: { x: 8.42, y: 0.19, z: -10.5 },
     facingRotY: Math.PI / 2 + 0.18,
     seatedY: 0.565,
     triggerRadius: 0.64,
@@ -164,56 +164,56 @@ export const OFFICE_LOCAL_SEATS = [
     id: "off-ceo-sofa",
     title: "Executive Lounge Sofa",
     seatType: "sofa",
-    approachPos: { x: 6.72, z: -15.2 },
-    seatPos: { x: 8.15, y: 0.19, z: -15.85 },
+    approachPos: { x: 7.18, z: -15.4 },
+    seatPos: { x: 8.65, y: 0.19, z: -16.1 },
     facingRotY: 0,
     seatedY: 0.592,
     triggerRadius: 1.05,
   },
-  // 12 Executive Conference Room R2 Chairs (expanded 600 sq ft: centered at x = 8.05, z = -1.00)
-  ...[-1.72, -0.86, 0, 0.86, 1.72].map((dz, idx) => ({
+  // 12 Executive Conference Room R2 Chairs (664.6 sq ft: center (8.85, -2.65), 1.64m doorway-to-chair clearance)
+  ...[-1.64, -0.82, 0, 0.82, 1.64].map((dz, idx) => ({
     id: `off-board-w${idx + 1}`,
     title: "Boardroom Executive Chair",
     seatType: "chair",
     roomId: "r2",
-    approachPos: { x: 6.2, z: -1.0 + dz },
-    seatPos: { x: 6.82, y: 0.16, z: -1.0 + dz },
+    approachPos: { x: 6.94, z: -2.65 + dz },
+    seatPos: { x: 7.62, y: 0.16, z: -2.65 + dz },
     facingRotY: Math.PI / 2,
     seatedY: 0.535,
-    triggerRadius: 0.56,
+    triggerRadius: 0.6,
   })),
-  ...[-1.72, -0.86, 0, 0.86, 1.72].map((dz, idx) => ({
+  ...[-1.64, -0.82, 0, 0.82, 1.64].map((dz, idx) => ({
     id: `off-board-e${idx + 1}`,
     title: "Boardroom Executive Chair",
     seatType: "chair",
     roomId: "r2",
-    approachPos: { x: 9.95, z: -1.0 + dz },
-    seatPos: { x: 9.28, y: 0.16, z: -1.0 + dz },
+    approachPos: { x: 10.74, z: -2.65 + dz },
+    seatPos: { x: 10.08, y: 0.16, z: -2.65 + dz },
     facingRotY: -Math.PI / 2,
     seatedY: 0.535,
-    triggerRadius: 0.52,
+    triggerRadius: 0.58,
   })),
   {
     id: "off-board-n",
     title: "Boardroom Executive Chair",
     seatType: "chair",
     roomId: "r2",
-    approachPos: { x: 8.05, z: 2.68 },
-    seatPos: { x: 8.05, y: 0.16, z: 2.04 },
+    approachPos: { x: 8.85, z: 0.44 },
+    seatPos: { x: 8.85, y: 0.16, z: -0.22 },
     facingRotY: Math.PI,
     seatedY: 0.535,
-    triggerRadius: 0.65,
+    triggerRadius: 0.68,
   },
   {
     id: "off-board-s",
     title: "Boardroom Executive Chair",
     seatType: "chair",
     roomId: "r2",
-    approachPos: { x: 8.05, z: -4.68 },
-    seatPos: { x: 8.05, y: 0.16, z: -4.04 },
+    approachPos: { x: 8.85, z: -5.66 },
+    seatPos: { x: 8.85, y: 0.16, z: -5.08 },
     facingRotY: 0,
     seatedY: 0.535,
-    triggerRadius: 0.65,
+    triggerRadius: 0.68,
   },
 ];
 
@@ -268,28 +268,20 @@ export function findNearestInteractableSeatWithDistance(seatList, pos, collision
 
   for (let i = 0; i < seatList.length; i += 1) {
     const seat = seatList[i];
-    const distToApproach = Math.hypot(
-      pos.x - seat.approachPos.x,
-      pos.z - seat.approachPos.z,
-    );
-    const distToSeat = Math.hypot(pos.x - seat.seatPos.x, pos.z - seat.seatPos.z);
-    const effectiveDist = Math.min(distToApproach, distToSeat);
-    if (effectiveDist > seat.triggerRadius) continue;
-
     if (
-      collisionSystem &&
-      typeof collisionSystem.hasPartitionWallBetween === "function" &&
-      collisionSystem.hasPartitionWallBetween(pos.x, pos.z, seat.seatPos.x, seat.seatPos.z)
+      collisionSystem?.isSeparatedByWall &&
+      collisionSystem.isSeparatedByWall(pos.x, pos.z, seat.seatPos.x, seat.seatPos.z)
     ) {
       continue;
     }
-
-    if (effectiveDist < bestDist) {
-      bestDist = effectiveDist;
+    const distApproach = Math.hypot(pos.x - seat.approachPos.x, pos.z - seat.approachPos.z);
+    const distSeat = Math.hypot(pos.x - seat.seatPos.x, pos.z - seat.seatPos.z);
+    const dist = Math.min(distApproach, distSeat);
+    if (dist <= seat.triggerRadius && dist < bestDist) {
+      bestDist = dist;
       closest = seat;
     }
   }
-
   return closest ? { seat: closest, distance: bestDist } : null;
 }
 

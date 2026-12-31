@@ -21,6 +21,7 @@ import {
   findNearestInteractableSeatWithDistance,
   getSeatById,
 } from "../shared/furniture/seatingSystem";
+import { loadHQPlayerState, saveHQPlayerState } from "../shared/utils/playerPersistence";
 
 export class HQEngine {
   constructor(container, callbacks = {}) {
@@ -45,8 +46,12 @@ export class HQEngine {
     this.floorModal = null;
     this.floor5OfficePanel = null;
     this.floor5ProjectSlug = null;
+    this.floor5PresentationDismissedRoomId = null;
     this.activeFloorInstance = null;
     this.nearestStation = null;
+    this.pendingRestoreState = loadHQPlayerState();
+    this.lastPersistTime = 0;
+    this.lastSavedSignature = "";
 
     this.lastReportedState = {
       viewMode: "overview",
@@ -145,6 +150,11 @@ export class HQEngine {
         this.nearestStation = null;
         this.shadowNeedsRefresh = true;
         this.updateInteractiveTargets(floorNumber, floorInstance);
+        if (this.pendingRestoreState && this.pendingRestoreState.floor === floorNumber) {
+          const restoreState = this.pendingRestoreState;
+          this.pendingRestoreState = null;
+          this.applyRestoredPositionOnMountedFloor(floorNumber, floorInstance, restoreState);
+        }
         this.emitState(true);
       },
     });
@@ -211,6 +221,11 @@ export class HQEngine {
     };
 
     this.attachInputControllers(1, null);
+    this.restoreSavedHQState();
+
+    this.handleBeforeUnload = () => {
+      this.persistHQState(true);
+    };
 
     this.renderer.domElement.addEventListener(
       "webglcontextlost",
@@ -221,6 +236,8 @@ export class HQEngine {
       this.handleContextRestored,
     );
     window.addEventListener("resize", this.handleResize, { passive: true });
+    window.addEventListener("pagehide", this.handleBeforeUnload);
+    window.addEventListener("beforeunload", this.handleBeforeUnload);
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
 
     this.renderer.render(this.scene, this.camera);
@@ -358,25 +375,31 @@ export class HQEngine {
               this.movementController?.startSit(seat);
             }
           }
+        } else if (payload.interactionType === "toggle_office_door" && payload.doorId && this.elevatorController?.currentFloor === 5) {
+          this.activeFloorInstance?.toggleDoorManualOverride?.(payload.doorId);
+          this.emitState(true);
         } else if (payload.interactionType === "reception" && this.elevatorController?.currentFloor === 5) {
           this.setFloor5OfficePanel("reception");
         } else if (payload.interactionType === "panel" && payload.panelId && this.elevatorController?.currentFloor === 5) {
+          if (payload.panelId === "skills") {
+            this.floor5PresentationDismissedRoomId = null;
+          }
           this.setFloor5OfficePanel(payload.panelId);
         } else if (payload.interactionType === "project" && payload.projectSlug && this.elevatorController?.currentFloor === 5) {
+          this.floor5PresentationDismissedRoomId = null;
           this.setFloor5Project(payload.projectSlug);
         } else if (payload.interactionType === "project_slide" && this.elevatorController?.currentFloor === 5) {
-          this.activeFloorInstance?.boardroom?.cycleSlide?.(payload.delta || 1);
-          if (this.floor5ProjectSlug) {
-            const nextProj = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
-            if (nextProj?.slug) {
-              this.floor5ProjectSlug = nextProj.slug;
-            }
-          }
-          this.emitState(true);
+          this.cycleFloor5PresentationSlide(payload.delta || 1);
         } else if (payload.interactionType === "project_current" && this.elevatorController?.currentFloor === 5) {
-          const activeProject = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
-          if (activeProject?.slug) {
-            this.setFloor5Project(activeProject.slug);
+          this.floor5PresentationDismissedRoomId = null;
+          const roomCtx = this.computeFloor5MeetingContext(this.visitor?.root?.position, 5, true);
+          if (roomCtx?.roomId === "l2") {
+            this.setFloor5OfficePanel("skills");
+          } else {
+            const activeProject = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
+            if (activeProject?.slug) {
+              this.setFloor5Project(activeProject.slug);
+            }
           }
         } else if (payload.interactionType === "floor_station") {
           const station = this.activeFloorInstance?.stations?.find(
@@ -635,6 +658,8 @@ export class HQEngine {
 
       const nearFloor5Portal =
         Math.abs(vp.x) < 2.35 && vp.z > -2.55 && vp.z < 2.25;
+      const inFloor5Threshold =
+        Math.abs(vp.x) < 1.55 && Math.abs(vp.z - -0.15) < 0.85;
       const crossedFloor5Portal =
         Math.abs(vp.x) < 2.5 &&
         ((this.prevVisitorZ <= -0.15 && vp.z > -0.15) ||
@@ -647,9 +672,10 @@ export class HQEngine {
       this.wasNearFloor5Door = nearFloor5Portal;
 
       const shouldOpenF5 =
-        this.floor5DoorOverride !== null
+        (inFloor5Threshold && this.floor5DoorOpenAmount > 0.24) ||
+        (this.floor5DoorOverride !== null
           ? this.floor5DoorOverride
-          : nearFloor5Portal;
+          : nearFloor5Portal);
       const targetPortalOpen = shouldOpenF5 ? 1 : 0;
       const portalStep = reducedMotion ? 1 : Math.min(1, dt * 5.2);
       const prevF5Door = this.floor5DoorOpenAmount;
@@ -665,11 +691,15 @@ export class HQEngine {
         this.elevator.floor5RightDoor.position.x =
           0.59 + this.floor5DoorOpenAmount * 1.04;
       }
-      this.collisionSystem.setFloor5DoorsPassable(this.floor5DoorOpenAmount > 0.65);
+      this.collisionSystem.setFloor5DoorsPassable(this.floor5DoorOpenAmount >= 0.85);
     }
     // Entrance Glass Doors Proximity + Manual Override Logic (Floor 1 only)
     const distToDoor = Math.hypot(vp.x, vp.z - HQ_CONFIG.facadeFrontZ);
     const nearDoor = isFloor1 && distToDoor < 4.6;
+    const inDoorThreshold =
+      isFloor1 &&
+      Math.abs(vp.x) < 2.25 &&
+      Math.abs(vp.z - HQ_CONFIG.facadeFrontZ) < 0.82;
     const crossedDoor =
       isFloor1 &&
       Math.abs(vp.x) < 2.5 &&
@@ -685,9 +715,10 @@ export class HQEngine {
     this.prevVisitorZ = vp.z;
 
     const shouldOpen = isFloor1
-      ? this.doorOverride !== null
-        ? this.doorOverride
-        : nearDoor
+      ? (inDoorThreshold && this.doorOpenAmount > 0.24) ||
+        (this.doorOverride !== null
+          ? this.doorOverride
+          : nearDoor)
       : false;
     const targetOpen = shouldOpen ? 1 : 0;
     const doorStep = reducedMotion ? 1 : Math.min(1, dt * 5.2);
@@ -701,7 +732,7 @@ export class HQEngine {
     this.exterior.leftEntranceDoor.position.x = -1.08 - this.doorOpenAmount * 1.82;
     this.exterior.rightEntranceDoor.position.x = 1.08 + this.doorOpenAmount * 1.82;
 
-    this.collisionSystem.setDoorsPassable(isFloor1 && this.doorOpenAmount > 0.65);
+    this.collisionSystem.setDoorsPassable(isFloor1 && this.doorOpenAmount >= 0.85);
 
     const insideVestibule = isFloor1 && vp.z < 5.35 && Math.abs(vp.x) < 10.2;
     const nearReception = this.isNearFloor1Reception(vp, isFloor1);
@@ -748,7 +779,13 @@ export class HQEngine {
         this.elevator.updateFloor5Landing(elapsed, dt, vp, reducedMotion);
       }
       if (this.activeFloorInstance?.onUpdate) {
-        this.activeFloorInstance.onUpdate(elapsed, dt, vp, reducedMotion);
+        const visitorAutoOpen = Boolean(
+          this.movementController?.autoWalkTarget ||
+          this.movementController?.autoWalkQueue?.length,
+        );
+        this.activeFloorInstance.onUpdate(elapsed, dt, vp, reducedMotion, {
+          visitorAutoOpen,
+        });
       }
     }
 
@@ -836,31 +873,46 @@ export class HQEngine {
             )
           : null;
         const inFloor5Boardroom =
-          vp.x <= -5.2 && vp.z >= 5.98 && vp.z <= 15.68;
+          vp.x <= -5.85 && vp.z >= 6.13 && vp.z <= 15.83;
         const inFloor5Contact =
-          vp.x <= -5.2 && vp.z > 15.68;
+          vp.x <= -5.85 && vp.z > 15.93;
+        const localX = -vp.x;
+        const localZ = 9.78 - vp.z;
+        const doorStates = this.activeFloorInstance?.getDoorStates?.() || [];
+        let nearOfficeDoor = null;
+        let bestDoorDist = Infinity;
+        for (let i = 0; i < doorStates.length; i += 1) {
+          const d = doorStates[i];
+          const dx = Math.abs(localX - d.wallX);
+          if (dx > 1.45 || localZ < d.minZ - 0.45 || localZ > d.maxZ + 0.45) {
+            continue;
+          }
+          const dist = Math.hypot(dx, localZ - d.centerZ);
+          if (dist <= 1.85 && dist < bestDoorDist) {
+            bestDoorDist = dist;
+            nearOfficeDoor = d;
+          }
+        }
+        const insidePrivateRoom = localX >= 5.85 || localX <= -6.05;
+
         let tvTakesPriority = false;
         let contactTakesPriority = false;
         if (inFloor5Boardroom) {
-          const localX = -vp.x;
-          const localZ = 9.78 - vp.z;
-          const clampedTvZ = Math.max(-2.7, Math.min(0.7, localZ));
-          const distToTvFront = Math.hypot(localX - 10.1, localZ - clampedTvZ);
+          const clampedTvZ = Math.max(-4.35, Math.min(-0.95, localZ));
+          const distToTvFront = Math.hypot(localX - 10.95, localZ - clampedTvZ);
           const inDoorway =
-            localX >= 5.0 && localX <= 6.85 && localZ >= 1.35 && localZ <= 3.25;
+            localX >= 5.85 && localX <= 7.15 && localZ >= -0.15 && localZ <= 2.35;
           tvTakesPriority =
             inDoorway ||
-            (distToTvFront <= 1.25 && (!seatMatch || distToTvFront < seatMatch.distance - 0.08));
+            (distToTvFront <= 1.35 && (!seatMatch || distToTvFront < seatMatch.distance - 0.08));
         }
         if (inFloor5Contact) {
-          const localX = -vp.x;
-          const localZ = 9.78 - vp.z;
           const inCeoDoorway =
-            localX >= 5.0 && localX <= 6.5 && localZ >= -9.6 && localZ <= -7.3;
-          const distToCeoDeskFront = Math.hypot(localX - 8.4, localZ - -11.2);
+            localX >= 5.85 && localX <= 7.1 && localZ >= -10.0 && localZ <= -7.5;
+          const distToCeoDeskFront = Math.hypot(localX - 8.85, localZ - -11.35);
           contactTakesPriority =
             inCeoDoorway ||
-            Math.hypot(localX - 6.4, localZ - -11.2) <= 0.65 ||
+            Math.hypot(localX - 6.85, localZ - -11.35) <= 0.65 ||
             (distToCeoDeskFront <= 1.3 &&
               (!seatMatch || distToCeoDeskFront <= seatMatch.distance + 0.25));
         }
@@ -878,6 +930,15 @@ export class HQEngine {
             title: "Floor 05 Reception Concierge",
             actionText: "Press E or Click Receptionist for Guided Assistance",
             panelId: "reception",
+          };
+        } else if (nearOfficeDoor && (!nearOfficeDoor.passable || !insidePrivateRoom)) {
+          this.activeHint = {
+            id: `f5-door-${nearOfficeDoor.id}`,
+            title: `${nearOfficeDoor.label} · Sliding Glass Door`,
+            actionText: nearOfficeDoor.passable
+              ? "Walk Inside or Press E / Click Door to Close"
+              : "Press E or Click Glass Door to Open",
+            doorId: nearOfficeDoor.id,
           };
         } else if (seatMatch && !tvTakesPriority && !contactTakesPriority) {
           this.activeHint = {
@@ -954,6 +1015,122 @@ export class HQEngine {
 
     this.renderer.render(this.scene, this.camera);
     this.emitState(false);
+    this.persistHQState(false, timestamp);
+  }
+
+  restoreSavedHQState() {
+    const saved = this.pendingRestoreState;
+    if (!saved) return;
+    if (saved.floor === 1) {
+      this.pendingRestoreState = null;
+      const pos = new THREE.Vector3(saved.x, 0.08, saved.z);
+      if (Math.abs(pos.x) < 2.25 && Math.abs(pos.z - HQ_CONFIG.facadeFrontZ) < 1.35) {
+        this.doorOverride = true;
+        this.doorOpenAmount = 1;
+        this.exterior.leftEntranceDoor.position.x = -1.08 - 1.82;
+        this.exterior.rightEntranceDoor.position.x = 1.08 + 1.82;
+        this.collisionSystem.setDoorsPassable(true);
+      }
+      this.collisionSystem.resolve(pos, 0.34);
+      this.visitor.root.position.set(pos.x, 0.08, pos.z);
+      if (typeof saved.rotY === "number" && Number.isFinite(saved.rotY)) {
+        this.visitor.root.rotation.y = saved.rotY;
+      }
+      this.cameraController?.restoreCameraAngles({
+        viewMode: saved.viewMode || "follow",
+        ...saved.camera,
+      });
+      this.renderer.render(this.scene, this.camera);
+      this.emitState(true);
+      return;
+    }
+
+    this.elevatorController?.restoreFloorState?.(saved.floor);
+  }
+
+  applyRestoredPositionOnMountedFloor(floorNumber, floorInstance, saved) {
+    if (!saved || !this.visitor?.root) return;
+    const yFloor = floorNumber === 5 ? 0.1 : 0.08;
+    const pos = new THREE.Vector3(saved.x, yFloor, saved.z);
+
+    if (floorNumber === 5) {
+      if (Math.abs(pos.x) < 2.35 && Math.abs(pos.z - -0.15) < 1.45) {
+        this.floor5DoorOverride = true;
+        this.floor5DoorOpenAmount = 1;
+        if (this.elevator?.floor5LeftDoor && this.elevator?.floor5RightDoor) {
+          this.elevator.floor5LeftDoor.position.x = -0.59 - 1.04;
+          this.elevator.floor5RightDoor.position.x = 0.59 + 1.04;
+        }
+        this.collisionSystem.setFloor5DoorsPassable(true);
+      }
+      if (floorInstance?.updateDoors) {
+        const localVec = new THREE.Vector3(-pos.x, yFloor, 9.78 - pos.z);
+        const states = floorInstance.updateDoors(0.25, [localVec], true);
+        this.collisionSystem.setAutoDoorsState?.(states);
+      }
+    }
+
+    this.collisionSystem.resolve(pos, 0.34);
+    this.visitor.root.position.set(pos.x, yFloor, pos.z);
+    if (typeof saved.rotY === "number" && Number.isFinite(saved.rotY)) {
+      this.visitor.root.rotation.y = saved.rotY;
+    }
+    const defaultMode = floorNumber === 5 ? "upper_landing" : "upper_floor";
+    this.cameraController?.restoreCameraAngles({
+      viewMode: saved.viewMode && saved.viewMode !== "overview" ? saved.viewMode : defaultMode,
+      ...saved.camera,
+    });
+    this.shadowNeedsRefresh = true;
+  }
+
+  persistHQState(force = false, timestamp = performance.now()) {
+    if (
+      this.disposed ||
+      this.suspended ||
+      !this.visitor?.root ||
+      !this.cameraController ||
+      !this.elevatorController
+    ) {
+      return;
+    }
+    if (this.pendingRestoreState || this.elevatorController.isMountingFloor) {
+      return;
+    }
+    if (!force && timestamp - this.lastPersistTime < 350) {
+      return;
+    }
+    const elevState = this.elevatorController.fsm?.state || "IDLE";
+    if (this.elevatorController.fsm?.isBusy?.() || elevState === "SELECTING") {
+      return;
+    }
+
+    const floor = this.elevatorController.currentFloor || 1;
+    const vp = this.visitor.root.position;
+    const rotY = this.visitor.root.rotation.y;
+    const viewMode = this.cameraController.viewMode;
+    const theta = this.cameraController.followTheta ?? 0;
+    const phi = this.cameraController.followPhi ?? 1.24;
+    const radius = this.cameraController.unobstructedRadius ?? 4.2;
+    const zoneHint = floor === 5 ? this.getFloor5OfficeZoneHint(vp) : null;
+    const zone = zoneHint?.id || "";
+
+    const sig = `${floor}|${viewMode}|${vp.x.toFixed(2)}|${vp.z.toFixed(2)}|${rotY.toFixed(2)}|${theta.toFixed(2)}`;
+    if (!force && sig === this.lastSavedSignature) {
+      return;
+    }
+    this.lastPersistTime = timestamp;
+    this.lastSavedSignature = sig;
+
+    saveHQPlayerState({
+      floor,
+      zone,
+      x: vp.x,
+      y: vp.y,
+      z: vp.z,
+      rotY,
+      viewMode,
+      camera: { theta, phi, radius },
+    });
   }
 
   isNearFloor1Reception(vp, isFloor1 = (this.elevatorController?.currentFloor || 1) === 1) {
@@ -984,8 +1161,8 @@ export class HQEngine {
   }
 
   getFloor5OfficeZoneHint(vp) {
-    // Coordinates mapped from 6,510 sq ft (22.4m x 27.0m) office: worldX = -localX, worldZ = 9.78 - localZ
-    if (vp.x <= -5.2 && vp.z > 15.68) {
+    // Strictly inside glass-enclosed offices on 6,989.9 sq ft office: worldX = -localX, worldZ = 9.78 - localZ
+    if (vp.x <= -5.85 && vp.z > 15.93) {
       return {
         id: "f5-zone-contact",
         title: "Executive Office & Contact",
@@ -993,18 +1170,18 @@ export class HQEngine {
         panelId: "contact",
       };
     }
-    if (vp.x <= -5.2 && vp.z >= 5.98 && vp.z <= 15.68) {
+    if (vp.x <= -5.85 && vp.z >= 6.13 && vp.z <= 15.83) {
       const activeProject = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
       return {
         id: "f5-zone-projects",
         title: activeProject
           ? `Giant Presentation TV · ${activeProject.title}`
           : "Giant Presentation TV",
-        actionText: "E — View Project Presentation · Click ◀ ▶ to Switch",
+        actionText: "E — View Case Study · Use Bottom HUD Controls",
         projectSlug: activeProject?.slug || null,
       };
     }
-    if (vp.x >= 5.45 && vp.z >= 5.98 && vp.z <= 13.18) {
+    if (vp.x >= 6.05 && vp.z >= 6.13 && vp.z <= 13.43) {
       return {
         id: "f5-zone-skills-l2",
         title: "Meeting Room L2 · Skills & Tech Stack",
@@ -1015,40 +1192,48 @@ export class HQEngine {
     return null;
   }
 
-  computeFloor5MeetingContext(vp, curFloorNum) {
-    if (curFloorNum !== 5 || !vp) return null;
+  computeFloor5MeetingContext(vp, curFloorNum, ignoreDismissed = false) {
+    if (curFloorNum !== 5 || !vp) {
+      this.floor5PresentationDismissedRoomId = null;
+      return null;
+    }
     const localX = -vp.x;
     const localZ = 9.78 - vp.z;
-    const doors = this.activeFloorInstance?.getDoorStates?.() || [];
 
-    const inR2 = localX >= 5.35 && localZ >= -5.95 && localZ <= 3.85;
-    const nearR2Door = Math.hypot(localX - 5.45, localZ - 2.05) <= 2.35;
-    const inL2 = localX <= -5.55 && localZ >= -3.45 && localZ <= 3.85;
-    const nearL2Door = Math.hypot(localX - -5.65, localZ - 0.3) <= 2.35;
+    const inR2 = localX >= 5.85 && localZ >= -6.05 && localZ <= 3.65;
+    const inL2 = localX <= -6.05 && localZ >= -3.65 && localZ <= 3.65;
 
-    if (!inR2 && !nearR2Door && !inL2 && !nearL2Door) {
+    if (!inR2 && !inL2) {
+      this.floor5PresentationDismissedRoomId = null;
       return null;
     }
 
-    const isR2 = inR2 || (!inL2 && nearR2Door);
-    const doorId = isR2 ? "auto-door-r2" : "auto-door-l2";
+    const roomId = inR2 ? "r2" : "l2";
+    if (!ignoreDismissed && this.floor5PresentationDismissedRoomId === roomId) {
+      return null;
+    }
+
+    const doors = this.activeFloorInstance?.getDoorStates?.() || [];
+    const doorId = inR2 ? "auto-door-r2" : "auto-door-l2";
     const door = doors.find((d) => d.id === doorId);
     const activeProj = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
     const activeIdx = activeProj
       ? Math.max(0, projects.findIndex((p) => p.slug === activeProj.slug))
       : 0;
+    const l2Idx = this.activeFloorInstance?.l2Board?.getSlideIndex?.() ?? 0;
+    const l2Count = this.activeFloorInstance?.l2Board?.getSlideCount?.() ?? 4;
 
     return {
-      roomId: isR2 ? "r2" : "l2",
+      roomId,
       doorId,
-      roomLabel: isR2 ? "Conference Room R2" : "Meeting Room L2",
+      roomLabel: inR2 ? "Conference Room R2" : "Meeting Room L2",
       doorOpen: Boolean(door?.isOpen),
       isSeated: Boolean(this.movementController?.isSeatedOrSitting()),
-      hasPresentationControls: isR2,
-      slideTitle: activeProj?.title || "",
-      slideIndex: activeIdx + 1,
-      totalSlides: projects.length,
-      detailsOpen: Boolean(this.floor5ProjectSlug),
+      hasPresentationControls: true,
+      slideTitle: inR2 ? activeProj?.title || "" : "Skills & Tech Stack",
+      slideIndex: inR2 ? activeIdx + 1 : l2Idx + 1,
+      totalSlides: inR2 ? projects.length : l2Count,
+      detailsOpen: inR2 ? Boolean(this.floor5ProjectSlug) : this.floor5OfficePanel === "skills",
     };
   }
 
@@ -1063,17 +1248,28 @@ export class HQEngine {
 
   cycleFloor5PresentationSlide(delta = 1) {
     if (this.elevatorController?.currentFloor !== 5) return;
-    this.activeFloorInstance?.boardroom?.cycleSlide?.(delta);
-    if (this.floor5ProjectSlug) {
-      const nextProj = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
-      if (nextProj?.slug) {
-        this.floor5ProjectSlug = nextProj.slug;
+    this.floor5PresentationDismissedRoomId = null;
+    const roomCtx = this.computeFloor5MeetingContext(this.visitor?.root?.position, 5, true);
+    if (roomCtx?.roomId === "l2" && this.activeFloorInstance?.l2Board?.cycleSlide) {
+      this.activeFloorInstance.l2Board.cycleSlide(delta);
+    } else {
+      this.activeFloorInstance?.boardroom?.cycleSlide?.(delta);
+      if (this.floor5ProjectSlug) {
+        const nextProj = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
+        if (nextProj?.slug) {
+          this.floor5ProjectSlug = nextProj.slug;
+        }
       }
     }
     this.emitState(true);
   }
 
   toggleFloor5ProjectDetails() {
+    const roomCtx = this.computeFloor5MeetingContext(this.visitor?.root?.position, 5, true);
+    if (roomCtx?.roomId === "l2") {
+      this.setFloor5OfficePanel(this.floor5OfficePanel === "skills" ? null : "skills");
+      return;
+    }
     if (this.floor5ProjectSlug) {
       this.setFloor5Project(null);
       return;
@@ -1082,6 +1278,18 @@ export class HQEngine {
     if (activeProject?.slug) {
       this.setFloor5Project(activeProject.slug);
     }
+  }
+
+  exitFloor5PresentationMode() {
+    const roomCtx = this.computeFloor5MeetingContext(this.visitor?.root?.position, 5, true);
+    if (roomCtx?.roomId) {
+      this.floor5PresentationDismissedRoomId = roomCtx.roomId;
+    }
+    this.floor5ProjectSlug = null;
+    if (this.floor5OfficePanel === "skills") {
+      this.floor5OfficePanel = null;
+    }
+    this.emitState(true);
   }
 
   emitState(force = false) {
@@ -1267,27 +1475,27 @@ export class HQEngine {
     if (curFloor === 5 && vp.z >= -0.2) {
       this.floor5DoorOverride = true;
       const points = [];
-      let laneX = vp.x >= 0 ? 4.25 : -4.1;
-      if (vp.x <= -5.2 && vp.z > 15.68) {
-        points.push({ x: -4.1, z: 18.23 });
-        laneX = -4.1;
-      } else if (vp.x <= -5.2 && vp.z >= 5.98 && vp.z <= 15.68) {
-        points.push({ x: -6.1, z: 7.73 }, { x: -4.1, z: 7.73 });
-        laneX = -4.1;
-      } else if (vp.x >= 5.45 && vp.z >= 19.98) {
-        points.push({ x: 4.25, z: 23.43 });
-        laneX = 4.25;
-      } else if (vp.x >= 5.45 && vp.z >= 13.18) {
-        points.push({ x: 4.25, z: 16.53 });
-        laneX = 4.25;
-      } else if (vp.x >= 5.45 && vp.z >= 5.98) {
-        points.push({ x: 4.25, z: 9.48 });
-        laneX = 4.25;
-      } else if (vp.x >= 5.45 && vp.z < 5.98) {
-        points.push({ x: 4.25, z: 2.93 });
-        laneX = 4.25;
+      let laneX = vp.x >= 0 ? 4.35 : -4.2;
+      if (vp.x <= -5.45 && vp.z > 15.88) {
+        points.push({ x: -4.2, z: 18.53 });
+        laneX = -4.2;
+      } else if (vp.x <= -5.45 && vp.z >= 6.08 && vp.z <= 15.88) {
+        points.push({ x: -6.1, z: 8.68 }, { x: -4.2, z: 8.68 });
+        laneX = -4.2;
+      } else if (vp.x >= 5.65 && vp.z >= 20.33) {
+        points.push({ x: 4.35, z: 23.78 });
+        laneX = 4.35;
+      } else if (vp.x >= 5.65 && vp.z >= 13.48) {
+        points.push({ x: 4.35, z: 16.78 });
+        laneX = 4.35;
+      } else if (vp.x >= 5.65 && vp.z >= 6.08) {
+        points.push({ x: 4.35, z: 9.78 });
+        laneX = 4.35;
+      } else if (vp.x >= 5.65 && vp.z < 6.08) {
+        points.push({ x: 4.35, z: 2.83 });
+        laneX = 4.35;
       } else if (vp.z > 21.4) {
-        points.push({ x: laneX, z: 22.93 });
+        points.push({ x: laneX, z: 22.58 });
       }
       if (vp.z > 1.8) {
         points.push({ x: laneX, z: 1.38 }, { x: 0, z: 1.38 });
@@ -1478,46 +1686,46 @@ export class HQEngine {
       lobby: { x: -1.05, z: -2.95 },
       entrance: { x: -0.25, z: 1.38 },
       reception: { x: -2.2, z: -3.35 },
-      about: { x: 6.45, z: 2.93 },
-      skills: { x: 2.4, z: 10.28 },
-      projects: { x: -6.75, z: 7.73 },
-      services: { x: 0.1, z: 22.93 },
-      contact: { x: -6.4, z: 20.98 },
+      about: { x: 6.75, z: 2.83 },
+      skills: { x: 2.45, z: 10.28 },
+      projects: { x: -6.4, z: 8.68 },
+      services: { x: 0.1, z: 22.58 },
+      contact: { x: -6.85, z: 21.13 },
     };
     const faceTargets = {
       reception: { x: -3.4, z: -4.2 },
       entrance: { x: -1.55, z: 2.33 },
-      about: { x: 8.7, z: 2.93 },
+      about: { x: 9.15, z: 2.93 },
       skills: { x: 0.1, z: 10.28 },
-      projects: { x: -10.94, z: 10.78 },
-      services: { x: 0.1, z: 25.4 },
-      contact: { x: -9.83, z: 20.98 },
+      projects: { x: -11.62, z: 12.43 },
+      services: { x: 0.1, z: 25.58 },
+      contact: { x: -10.28, z: 21.13 },
     };
     const dest = zoneTargets[zoneId] || zoneTargets.entrance;
     const pts = [];
 
-    // Clear longitudinal highways: East-HQ (+4.25), West-HQ (-4.10), Front spine (z = 1.38), Rear spine (z = 22.93)
+    // Clear longitudinal highways: East-HQ (-4.20), West-HQ (+4.35), Front spine (z = 1.38), Rear spine (z = 22.58)
     const curXStart = vp.x;
     const curZStart = vp.z;
 
     // 1. Exit any enclosed glass cabin cleanly through its wide doorway onto the adjacent highway
     if (curZStart >= -0.15) {
-      if (curXStart <= -5.2 && curZStart > 15.68 && zoneId !== "contact") {
-        pts.push({ x: -4.1, z: 18.23 });
-      } else if (curXStart <= -5.2 && curZStart >= 5.98 && curZStart <= 15.68 && zoneId !== "projects") {
-        pts.push({ x: -6.1, z: 7.73 }, { x: -4.1, z: 7.73 });
-      } else if (curXStart >= 5.45 && curZStart >= 19.98) {
-        pts.push({ x: 4.25, z: 23.43 });
-      } else if (curXStart >= 5.45 && curZStart >= 13.18) {
-        pts.push({ x: 4.25, z: 16.53 });
-      } else if (curXStart >= 5.45 && curZStart >= 5.98) {
-        pts.push({ x: 4.25, z: 9.48 });
-      } else if (curXStart >= 5.45 && curZStart < 5.98 && zoneId !== "about") {
-        pts.push({ x: 4.25, z: 2.93 });
-      } else if (curXStart <= -5.2 && curZStart < 5.98) {
-        pts.push({ x: -4.1, z: 2.93 });
-      } else if (Math.abs(curXStart - 0.1) < 1.8 && curZStart >= 7.8 && curZStart <= 20.6) {
-        pts.push({ x: curXStart >= 0.1 ? 4.25 : -4.1, z: curZStart });
+      if (curXStart <= -5.45 && curZStart > 15.88 && zoneId !== "contact") {
+        pts.push({ x: -4.2, z: 18.53 });
+      } else if (curXStart <= -5.45 && curZStart >= 6.08 && curZStart <= 15.88 && zoneId !== "projects") {
+        pts.push({ x: -6.1, z: 8.68 }, { x: -4.2, z: 8.68 });
+      } else if (curXStart >= 5.65 && curZStart >= 20.33) {
+        pts.push({ x: 4.35, z: 23.78 });
+      } else if (curXStart >= 5.65 && curZStart >= 13.48) {
+        pts.push({ x: 4.35, z: 16.78 });
+      } else if (curXStart >= 5.65 && curZStart >= 6.08) {
+        pts.push({ x: 4.35, z: 9.78 });
+      } else if (curXStart >= 5.65 && curZStart < 6.08 && zoneId !== "about") {
+        pts.push({ x: 4.35, z: 2.83 });
+      } else if (curXStart <= -5.45 && curZStart < 6.08) {
+        pts.push({ x: -4.2, z: 2.93 });
+      } else if (Math.abs(curXStart - 0.1) < 1.9 && curZStart >= 7.8 && curZStart <= 20.6) {
+        pts.push({ x: curXStart >= 0.1 ? 4.35 : -4.2, z: curZStart });
       }
     }
 
@@ -1529,7 +1737,7 @@ export class HQEngine {
     } else if (lastPt.z >= -0.15 && dest.z < -0.15) {
       this.floor5DoorOverride = true;
       if (lastPt.z > 2.2) {
-        const laneX = lastPt.x >= 0 ? 4.25 : -4.1;
+        const laneX = lastPt.x >= 0 ? 4.35 : -4.2;
         if (Math.abs(lastPt.x - laneX) > 0.3) {
           pts.push({ x: laneX, z: lastPt.z });
         }
@@ -1542,14 +1750,14 @@ export class HQEngine {
     const afterPortal = pts.length > 0 ? pts[pts.length - 1] : { x: curXStart, z: curZStart };
     if (dest.z >= -0.15 && zoneId !== "entrance") {
       const targetSide =
-        zoneId === "projects" || zoneId === "contact" ? -4.1 : 4.25;
-      const curLaneX = afterPortal.x >= 0 ? 4.25 : -4.1;
+        zoneId === "projects" || zoneId === "contact" ? -4.2 : 4.35;
+      const curLaneX = afterPortal.x >= 0 ? 4.35 : -4.2;
       const needsCross =
         Math.abs(afterPortal.x) < 2.2 ||
         Math.sign(afterPortal.x) !== Math.sign(targetSide);
 
       if (needsCross) {
-        const crossZ = afterPortal.z >= 14.5 ? 22.93 : 1.38;
+        const crossZ = afterPortal.z >= 14.5 ? 22.58 : 1.38;
         if (Math.abs(afterPortal.x) >= 2.2 && Math.abs(afterPortal.z - crossZ) > 0.4) {
           pts.push({ x: curLaneX, z: crossZ });
         }
@@ -1559,17 +1767,17 @@ export class HQEngine {
       }
 
       if (zoneId === "projects") {
-        pts.push({ x: -4.1, z: 7.73 }, { x: -6.1, z: 7.73 });
+        pts.push({ x: -4.2, z: 8.68 }, { x: -6.1, z: 8.68 });
       } else if (zoneId === "contact") {
-        pts.push({ x: -4.1, z: 18.23 }, { x: -6.4, z: 18.23 });
+        pts.push({ x: -4.2, z: 18.53 }, { x: -6.85, z: 18.53 });
       } else if (zoneId === "services") {
         const preX = pts.length > 0 ? pts[pts.length - 1].x : curLaneX;
         const preZ = pts.length > 0 ? pts[pts.length - 1].z : afterPortal.z;
         if (preZ < 21.8) {
-          pts.push({ x: preX, z: 22.93 });
+          pts.push({ x: preX, z: 22.58 });
         }
       } else if (zoneId === "skills") {
-        pts.push({ x: 4.25, z: 9.48 });
+        pts.push({ x: 4.35, z: 9.78 });
       } else {
         pts.push({ x: targetSide, z: dest.z });
       }
@@ -1610,6 +1818,11 @@ export class HQEngine {
       if (curFloor === 5) {
         if (this.movementController?.isSeatedOrSitting()) {
           this.movementController.standUp();
+          return;
+        }
+        if (this.activeHint?.doorId) {
+          this.activeFloorInstance?.toggleDoorManualOverride?.(this.activeHint.doorId);
+          this.emitState(true);
           return;
         }
         if (this.activeHint?.seatId) {
@@ -1713,6 +1926,7 @@ export class HQEngine {
 
   dispose() {
     if (this.disposed) return;
+    this.persistHQState(true);
     this.disposed = true;
 
     if (this.qualityApplyRaf) {
@@ -1738,6 +1952,8 @@ export class HQEngine {
       );
     }
     window.removeEventListener("resize", this.handleResize);
+    window.removeEventListener("pagehide", this.handleBeforeUnload);
+    window.removeEventListener("beforeunload", this.handleBeforeUnload);
     document.removeEventListener("visibilitychange", this.handleVisibilityChange);
 
     this.interactionManager?.dispose();

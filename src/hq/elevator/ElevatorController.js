@@ -118,6 +118,45 @@ export class ElevatorController {
     );
   }
 
+  isVisitorInDoorway() {
+    const vp = this.visitor.root.position;
+    if (this.currentFloor === 1) {
+      const f1 = getElevatorPose(1);
+      return (
+        vp.x >= f1.portalX - 0.55 &&
+        vp.x <= f1.portalX + 0.9 &&
+        Math.abs(vp.z - f1.portalZ) < 1.35
+      );
+    }
+    return (
+      Math.abs(vp.x) < 1.4 &&
+      vp.z >= ELEVATOR_CONFIG.portalZ - 0.55 &&
+      vp.z <= ELEVATOR_CONFIG.portalZ + 0.9
+    );
+  }
+
+  restoreFloorState(floorNumber) {
+    const target = Math.max(1, Math.min(10, Math.round(floorNumber || 1)));
+    this.currentFloor = target;
+    this.displayFloor = target;
+    this.targetFloor = target;
+    this.fsm.forceSafeReset?.();
+    this.floorSelectOpen = false;
+    this.justArrivedInCabin = false;
+    this.wasInsideCabinIdle = this.isVisitorInsideCabin();
+    this.doors.snapClosed();
+    this.swapStageToFloor(target);
+    this.assembly.updateFloorDisplay(
+      target,
+      "",
+      ELEVATOR_FLOORS[target - 1]?.statusLabel || "",
+      null,
+      false,
+    );
+    this.statusNote = "";
+    this.onStateChange?.();
+  }
+
   /**
    * Called when visitor clicks elevator portal / call button or presses E near Alcove.
    */
@@ -450,8 +489,12 @@ export class ElevatorController {
         this.assembly.cabinGroup.position.y = 0;
 
         const insideCabinNow = this.isVisitorInsideCabin();
+        const inDoorwayNow = this.isVisitorInDoorway();
         if (!insideCabinNow) {
           this.justArrivedInCabin = false;
+        }
+        if (inDoorwayNow && this.doors.openAmount > 0.16) {
+          this.doors.setTargetOpen(true);
         }
 
         // Entering the open elevator cabin manually via WASD immediately activates Floor 1-10 selection
@@ -555,11 +598,16 @@ export class ElevatorController {
       }
 
       case ELEVATOR_STATES.CLOSING: {
-        // Pin visitor safely inside cabin while closing doors
+        // Pin visitor cleanly inside cabin (strictly clear of closing door panels)
         const b = getElevatorPose(this.currentFloor).cabinBounds;
         const vp = this.visitor.root.position;
-        vp.x = Math.max(b.minX, Math.min(b.maxX, vp.x));
-        vp.z = Math.max(b.minZ, Math.min(b.maxZ, vp.z));
+        if (this.currentFloor === 1) {
+          vp.x = Math.max(b.minX + 0.08, Math.min(b.maxX - 0.18, vp.x));
+          vp.z = Math.max(b.minZ + 0.08, Math.min(b.maxZ - 0.08, vp.z));
+        } else {
+          vp.x = Math.max(b.minX + 0.08, Math.min(b.maxX - 0.08, vp.x));
+          vp.z = Math.max(b.minZ + 0.08, Math.min(b.maxZ - 0.18, vp.z));
+        }
         if (this.doors.isFullyClosed()) {
           this.fsm.transition(ELEVATOR_STATES.MOVING);
           this.statusNote = `Traveling from Floor ${this.travelStartFloor} to Floor ${this.targetFloor}...`;

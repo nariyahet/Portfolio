@@ -70,9 +70,9 @@ function addMappedCameraBox(
 }
 
 /**
- * Mounts the 6,510 sq ft (22.40m x 27.00m = 604.80 m²) Luxury Corporate Floor 05
- * seamlessly behind Floor 05's sliding glass portal (x in [-11.20..+11.20], z in [-17.10..+9.90]),
- * cleanly synced with colliders, smart doors, and enlarged Meeting/Conference rooms.
+ * Mounts the 6,960.4 sq ft (23.60m x 27.40m = 646.64 m²) Luxury Corporate Floor 05
+ * seamlessly behind Floor 05's sliding glass portal (x in [-11.80..+11.80], z in [-17.40..+10.00]),
+ * cleanly synced with colliders, smart doors, and enlarged Meeting/Conference/CEO rooms.
  */
 export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
   const root = new THREE.Group();
@@ -146,44 +146,45 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
   twoWayGlass.depthWrite = false;
   twoWayGlass.needsUpdate = true;
 
-  // Flanking front wing closure walls at local z = +9.95 where 12.6m Lobby meets 22.4m Office
-  addShellBox(0.32, 4.1, 0.3, -6.38, 2.05, 9.9, wallMat);
-  addShellBox(0.32, 4.1, 0.3, 6.38, 2.05, 9.9, wallMat);
-  [-8.79, 8.79].forEach((fx) => {
-    addShellBox(5.02, 0.44, 0.3, fx, 0.22, 9.95, warmMats.stoneSill);
-    addShellBox(5.02, 3.36, 0.08, fx, 2.12, 9.95, twoWayGlass);
-    addShellBox(5.06, 0.36, 0.32, fx, 3.92, 9.95, wallMat);
+  // Flanking front wing closure walls at local z = +10.05 where 12.6m Lobby meets 23.7m Office
+  addShellBox(0.32, 4.1, 0.3, -6.38, 2.05, 10.0, wallMat);
+  addShellBox(0.32, 4.1, 0.3, 6.38, 2.05, 10.0, wallMat);
+  [-9.1, 9.15].forEach((fx) => {
+    const w = fx > 0 ? 5.7 : 5.6;
+    addShellBox(w, 0.44, 0.3, fx, 0.22, 10.05, warmMats.stoneSill);
+    addShellBox(w, 3.36, 0.08, fx, 2.12, 10.05, twoWayGlass);
+    addShellBox(w + 0.04, 0.36, 0.32, fx, 3.92, 10.05, wallMat);
   });
 
-  // Full-height sunlit curtain windows flanking the 22.40m x 27.00m Floor 05 suite (x = ±11.28)
-  addShellBox(0.32, 0.42, 27.4, -11.28, 0.21, -3.6, warmMats.stoneSill);
-  addShellBox(0.32, 0.42, 27.4, 11.28, 0.21, -3.6, warmMats.stoneSill);
-  addShellBox(0.36, 0.26, 27.5, -11.28, 3.94, -3.6, wallMat);
-  addShellBox(0.36, 0.26, 27.5, 11.28, 3.94, -3.6, wallMat);
-  addShellBox(0.08, 3.38, 27.25, -11.28, 2.16, -3.6, twoWayGlass);
-  addShellBox(0.08, 3.38, 27.25, 11.28, 2.16, -3.6, twoWayGlass);
+  // Full-height sunlit curtain windows flanking the 23.70m x 27.40m Floor 05 suite (x in [-11.88..+11.98])
+  addShellBox(0.32, 0.42, 27.8, -11.88, 0.21, -3.7, warmMats.stoneSill);
+  addShellBox(0.32, 0.42, 27.8, 11.98, 0.21, -3.7, warmMats.stoneSill);
+  addShellBox(0.36, 0.26, 27.9, -11.88, 3.94, -3.7, wallMat);
+  addShellBox(0.36, 0.26, 27.9, 11.98, 3.94, -3.7, wallMat);
+  addShellBox(0.08, 3.38, 27.65, -11.88, 2.16, -3.7, twoWayGlass);
+  addShellBox(0.08, 3.38, 27.65, 11.98, 2.16, -3.7, twoWayGlass);
 
-  // Rear North panoramic daylight curtain wall (z = -17.18)
-  addShellBox(22.8, 0.44, 0.34, 0, 0.22, -17.18, warmMats.stoneSill);
-  addShellBox(22.9, 0.28, 0.38, 0, 3.94, -17.18, wallMat);
-  [-10.95, -5.65, 5.45, 10.95].forEach((px) => {
-    addShellBox(0.62, 3.44, 0.34, px, 2.18, -17.18, wallMat);
+  // Rear North panoramic daylight curtain wall (z = -17.48)
+  addShellBox(24.1, 0.44, 0.34, 0.05, 0.22, -17.48, warmMats.stoneSill);
+  addShellBox(24.2, 0.28, 0.38, 0.05, 3.94, -17.48, wallMat);
+  [-11.55, -5.8, 5.6, 11.65].forEach((px) => {
+    addShellBox(0.62, 3.44, 0.34, px, 2.18, -17.48, wallMat);
   });
-  addShellBox(4.7, 3.38, 0.08, -8.3, 2.16, -17.18, twoWayGlass);
-  addShellBox(10.5, 3.38, 0.08, -0.1, 2.16, -17.18, twoWayGlass);
-  addShellBox(4.9, 3.38, 0.08, 8.2, 2.16, -17.18, twoWayGlass);
+  addShellBox(5.15, 3.38, 0.08, -8.68, 2.16, -17.48, twoWayGlass);
+  addShellBox(10.8, 3.38, 0.08, -0.1, 2.16, -17.48, twoWayGlass);
+  addShellBox(5.45, 3.38, 0.08, 8.63, 2.16, -17.48, twoWayGlass);
 
   // Instanced Bronze Mullions + Acoustic Coffered Ceiling + Honey Oak Beams
   const mullGeo = trackRes(new THREE.BoxGeometry(0.11, 3.48, 0.11));
   const mullPts = [];
-  for (let z = -16.6; z <= 9.6; z += 3.2) {
-    mullPts.push([-11.28, 2.18, z], [11.28, 2.18, z]);
+  for (let z = -16.9; z <= 9.6; z += 3.2) {
+    mullPts.push([-11.88, 2.18, z], [11.98, 2.18, z]);
   }
-  [-9.5, -7.1, -3.1, -0.1, 2.9, 6.8, 9.4].forEach((rx) => {
-    mullPts.push([rx, 2.18, -17.18]);
+  [-10.1, -7.5, -3.2, -0.1, 3.0, 7.2, 10.1].forEach((rx) => {
+    mullPts.push([rx, 2.18, -17.48]);
   });
-  [-9.7, -7.7, 7.7, 9.7].forEach((fx) => {
-    mullPts.push([fx, 2.18, 9.95]);
+  [-10.4, -8.0, 8.0, 10.5].forEach((fx) => {
+    mullPts.push([fx, 2.18, 10.05]);
   });
   const mullions = new THREE.InstancedMesh(mullGeo, trimMat, mullPts.length);
   const dummy = new THREE.Object3D();
@@ -195,15 +196,15 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
   mullions.instanceMatrix.needsUpdate = true;
   officeGroup.add(mullions);
 
-  addShellBox(22.8, 0.16, 27.45, 0, 4.08, -3.6, warmMats.creamCeiling);
-  [-5.65, 5.45].forEach((bx) => {
-    addShellBox(0.16, 0.14, 26.8, bx, 3.92, -3.6, warmMats.honeyOak);
+  addShellBox(24.1, 0.16, 27.85, 0.05, 4.08, -3.7, warmMats.creamCeiling);
+  [-5.8, 5.6].forEach((bx) => {
+    addShellBox(0.16, 0.14, 27.2, bx, 3.92, -3.7, warmMats.honeyOak);
   });
-  [8.2, 3.8, -1.0, -5.9, -10.5, -15.0].forEach((bz) => {
-    addShellBox(22.3, 0.14, 0.16, 0, 3.92, bz, warmMats.honeyOak);
+  [8.2, 3.7, -1.2, -6.1, -10.6, -15.0].forEach((bz) => {
+    addShellBox(23.6, 0.14, 0.16, 0.05, 3.92, bz, warmMats.honeyOak);
   });
 
-  // Register walkable & camera collision bounds across exact 5,877 sq ft Floor 05 suite
+  // Register walkable & camera collision bounds across exact 6,960 sq ft Floor 05 suite
   collisionSystem?.clearLayer("floor5Office");
   if (collisionSystem) {
     OFFICE_INTERIOR_BOXES.forEach((box) => {
@@ -245,6 +246,7 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
         Math.max(x1, x2),
         Math.min(z1, z2),
         Math.max(z1, z2),
+        box.parentId,
       );
     });
   }
@@ -270,16 +272,28 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
 
   const localVisitorPos = new THREE.Vector3();
   const doorActors = [];
-  const onUpdate = (elapsed, dt, worldVisitorPos, reducedMotion) => {
+  const onUpdate = (elapsed, dt, worldVisitorPos, reducedMotion, options = {}) => {
     if (!characters) return;
     let ceoGreeting = false;
     doorActors.length = 0;
     if (worldVisitorPos) {
       localVisitorPos.set(-worldVisitorPos.x, 0.16, OFFICE_OFFSET_Z - worldVisitorPos.z);
-      doorActors.push(localVisitorPos);
+      doorActors.push({
+        x: localVisitorPos.x,
+        z: localVisitorPos.z,
+        autoOpen: Boolean(options.visitorAutoOpen),
+      });
       ceoGreeting =
-        worldVisitorPos.x <= -5.45 &&
-        worldVisitorPos.z > 15.68;
+        worldVisitorPos.x <= -5.6 &&
+        worldVisitorPos.z > 15.88;
+    }
+    const patrolChar = (characters.employees || []).find((e) => e?.role === "patrol");
+    if (patrolChar?.root?.position) {
+      doorActors.push({
+        x: patrolChar.root.position.x,
+        z: patrolChar.root.position.z,
+        autoOpen: false, // Patrol walks strictly down central corridor (1.4m clear) without opening private doors
+      });
     }
     if (interior?.updateDoors) {
       const states = interior.updateDoors(dt, doorActors, Boolean(reducedMotion));
@@ -308,15 +322,17 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
     group: root,
     interior,
     stations: [
-      { id: "f5-about", title: "Private Offices", interactPos: { x: 6.75, z: 2.93 } },
+      { id: "f5-about", title: "Private Offices", interactPos: { x: 6.75, z: 2.83 } },
       { id: "f5-skills", title: "Workstations", interactPos: { x: 2.45, z: 10.28 } },
-      { id: "f5-projects", title: "Conference Room", interactPos: { x: -6.0, z: 10.78 } },
-      { id: "f5-services", title: "Rear Lounge", interactPos: { x: 0.1, z: 22.38 } },
-      { id: "f5-contact", title: "CEO Office", interactPos: { x: -6.75, z: 20.98 } },
+      { id: "f5-projects", title: "Conference Room", interactPos: { x: -6.4, z: 8.68 } },
+      { id: "f5-services", title: "Rear Lounge", interactPos: { x: 0.1, z: 22.58 } },
+      { id: "f5-contact", title: "CEO Office", interactPos: { x: -6.85, z: 21.13 } },
     ],
     boardroom: interior?.boardroom || null,
+    l2Board: interior?.l2Board || null,
     interactiveMeshes,
     setDoorManualOverride: interior?.setDoorManualOverride,
+    toggleDoorManualOverride: interior?.toggleDoorManualOverride,
     getDoorStates: interior?.getDoorStates,
     onUpdate,
     dispose: () => {

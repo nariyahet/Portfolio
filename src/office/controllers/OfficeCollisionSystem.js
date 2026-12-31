@@ -3,6 +3,7 @@ import {
   EXPANDED_OFFICE_LOCAL_BOUNDS,
   OFFICE_AUTO_DOOR_BOXES,
   OFFICE_INTERIOR_BOXES,
+  computeSlidingDoorLeafColliders,
 } from "../config/officeLayoutColliders";
 
 const DEFAULT_WALK_RADIUS = 0.25;
@@ -58,7 +59,10 @@ export class OfficeCollisionSystem {
   }
 
   _buildColliders() {
-    this._add(createBox("ext-north", -6.35, 6.35, 0, 4.18, 12.38, 12.85, { isPartitionWall: true }));
+    // Solid vestibule north curtain glass wall & side glazing walls (standalone /office)
+    this._add(createBox("ext-north", -6.45, 6.45, 0, 4.18, 12.42, 12.88, { isPartitionWall: true }));
+    this._add(createBox("vestibule-wall-w", -6.48, -6.12, 0, 4.18, 9.95, 12.8, { isPartitionWall: true }));
+    this._add(createBox("vestibule-wall-e", 6.12, 6.48, 0, 4.18, 9.95, 12.8, { isPartitionWall: true }));
     OFFICE_INTERIOR_BOXES.forEach((box) => {
       this._add(createBox(box.id, box.minX, box.maxX, box.minY, box.maxY, box.minZ, box.maxZ, box));
     });
@@ -88,8 +92,17 @@ export class OfficeCollisionSystem {
   setAutoDoorsState(doorStates = []) {
     for (let i = 0; i < doorStates.length; i += 1) {
       const door = doorStates[i];
-      const box = this.colliderMap.get(door.id);
-      if (box) box.enabled = !door.passable;
+      const leaves = computeSlidingDoorLeafColliders(door, door.openAmount ?? (door.passable ? 1 : 0));
+      for (let l = 0; l < leaves.length; l += 1) {
+        const lf = leaves[l];
+        const box = this.colliderMap.get(lf.id);
+        if (!box) continue;
+        box.minX = lf.minX;
+        box.maxX = lf.maxX;
+        box.minZ = lf.minZ;
+        box.maxZ = lf.maxZ;
+        box.enabled = lf.enabled;
+      }
     }
   }
 

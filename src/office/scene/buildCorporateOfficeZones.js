@@ -90,50 +90,80 @@ export function buildCorporateOfficeZones({
     addBox(w + 0.04, 0.06, d + 0.04, x, 0.16 + h, z, bronzeFrameMat, false, false);
   };
 
-  const createAutoGlassDoorLeaf = (hingeX, hingeZ, closedRotY, openRotY, width = 0.88, height = 2.34) => {
-    const doorPivot = new THREE.Group();
-    doorPivot.position.set(hingeX, 0.16, hingeZ);
-    doorPivot.rotation.y = closedRotY;
+  const doorInteractiveMeshes = [];
 
-    const glass = new THREE.Mesh(track(new THREE.BoxGeometry(0.03, height, width)), glassMat);
-    glass.position.set(0, height / 2, width / 2);
+  const createSlidingDoubleGlassDoor = (spec, height = 2.34) => {
+    const { id, wallX, minZ, maxZ, centerZ, slideTrackZ } = spec;
+    const width = (maxZ - minZ) * 0.5;
 
-    const stileHinge = new THREE.Mesh(track(new THREE.BoxGeometry(0.05, height, 0.045)), bronzeFrameMat);
-    stileHinge.position.set(0, height / 2, 0.02);
+    // Overhead anodized bronze sliding rail track spanning clear travel range
+    const railTrack = new THREE.Mesh(
+      track(new THREE.BoxGeometry(0.12, 0.075, slideTrackZ || width * 4)),
+      bronzeFrameMat,
+    );
+    railTrack.position.set(wallX, 0.16 + height + 0.04, centerZ);
+    group.add(railTrack);
 
-    const stileLock = new THREE.Mesh(track(new THREE.BoxGeometry(0.05, height, 0.045)), bronzeFrameMat);
-    stileLock.position.set(0, height / 2, width - 0.02);
+    const makeLeaf = (initialCenterZ, dirSign) => {
+      const leafGroup = new THREE.Group();
+      leafGroup.position.set(wallX, 0.16, initialCenterZ);
 
-    const railTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.05, 0.055, width)), bronzeFrameMat);
-    railTop.position.set(0, height - 0.025, width / 2);
+      const glass = new THREE.Mesh(track(new THREE.BoxGeometry(0.032, height, width)), glassMat);
+      glass.position.set(0, height / 2, 0);
 
-    const railBot = new THREE.Mesh(track(new THREE.BoxGeometry(0.05, 0.08, width)), bronzeFrameMat);
-    railBot.position.set(0, 0.04, width / 2);
+      const stileOuter = new THREE.Mesh(track(new THREE.BoxGeometry(0.052, height, 0.042)), bronzeFrameMat);
+      stileOuter.position.set(0, height / 2, dirSign * (width * 0.5 - 0.02));
 
-    [-0.04, 0.04].forEach((hx) => {
-      const handle = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 8)),
-        champagneMat,
-      );
-      handle.position.set(hx, 1.08, width - 0.12);
-      doorPivot.add(handle);
-    });
+      const stileInner = new THREE.Mesh(track(new THREE.BoxGeometry(0.052, height, 0.042)), bronzeFrameMat);
+      stileInner.position.set(0, height / 2, -dirSign * (width * 0.5 - 0.02));
 
-    doorPivot.add(glass, stileHinge, stileLock, railTop, railBot);
-    group.add(doorPivot);
-    return { pivot: doorPivot, closedRotY, openRotY };
+      const railTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.052, 0.055, width)), bronzeFrameMat);
+      railTop.position.set(0, height - 0.025, 0);
+
+      const railBot = new THREE.Mesh(track(new THREE.BoxGeometry(0.052, 0.08, width)), bronzeFrameMat);
+      railBot.position.set(0, 0.04, 0);
+
+      const payload = { interactionType: "toggle_office_door", doorId: id };
+      [glass, stileOuter, stileInner, railTop, railBot].forEach((m) => {
+        m.userData = payload;
+        doorInteractiveMeshes.push(m);
+      });
+
+      [-0.04, 0.04].forEach((hx) => {
+        const handle = new THREE.Mesh(
+          track(new THREE.CylinderGeometry(0.013, 0.013, 0.56, 8)),
+          champagneMat,
+        );
+        handle.position.set(hx, 1.08, -dirSign * (width * 0.5 - 0.11));
+        handle.userData = payload;
+        doorInteractiveMeshes.push(handle);
+        leafGroup.add(handle);
+      });
+
+      leafGroup.add(glass, stileOuter, stileInner, railTop, railBot);
+      group.add(leafGroup);
+      return {
+        leafGroup,
+        closedZ: initialCenterZ,
+        openZ: initialCenterZ + dirSign * width,
+        width,
+        dirSign,
+      };
+    };
+
+    const leafA = makeLeaf(centerZ + width * 0.5, 1);
+    const leafB = makeLeaf(centerZ - width * 0.5, -1);
+    return [leafA, leafB];
   };
 
-  // Smart Automatic Private Office Doors (L1, L2, L3, L4, R1, R2, R3) — start CLOSED
+  // Architectural Sliding Double-Leaf Glass Doors (L1, L2, L3, L4, R1, R2, R3) — start CLOSED
   const autoDoorControllers = OFFICE_AUTO_DOOR_SPECS.map((spec) => ({
     ...spec,
     isOpen: false,
     manualOverride: null,
     openAmount: 0,
     passable: false,
-    leafRigs: spec.leaves.map((leaf) =>
-      createAutoGlassDoorLeaf(leaf.hingeX, leaf.hingeZ, leaf.closedRotY, leaf.openRotY, leaf.width),
-    ),
+    leafRigs: createSlidingDoubleGlassDoor(spec),
   }));
 
   const credBodyGeo = track(createRoundedSlabGeometry(2.1, 0.44, 0.64, 0.04, 0.012, 3, 1));
@@ -253,38 +283,38 @@ export function buildCorporateOfficeZones({
   };
 
   // ========================
-  // 1. LEFT WING GLASS PARTITIONS & WIDENED DOORWAYS (6,510 sq ft: x in [-11.20..-5.65])
+  // 1. LEFT WING GLASS PARTITIONS & WIDENED DOORWAYS (6,960 sq ft: x in [-11.80..-5.80])
   // ========================
-  addGlassPartition(5.55, 0.09, -8.425, 3.8, 2.45);
-  addGlassPartition(5.55, 0.09, -8.425, -3.4, 2.45);
-  addGlassPartition(5.55, 0.09, -8.425, -10.2, 2.45);
+  addGlassPartition(6.0, 0.09, -8.8, 3.7, 2.45);
+  addGlassPartition(6.0, 0.09, -8.8, -3.7, 2.45);
+  addGlassPartition(6.0, 0.09, -8.8, -10.55, 2.45);
 
   const leftFrontLegs = [
-    [7.75, 9.9], // L1 [door 5.95..7.75]
-    [3.8, 5.95],
-    [1.4, 3.8], // L2 Meeting [double door -0.80..+1.40]
-    [-3.4, -0.8],
-    [-5.85, -3.4], // L3 [door -7.65..-5.85]
-    [-10.2, -7.65],
-    [-12.75, -10.2], // L4 [door -14.55..-12.75]
-    [-17.1, -14.55],
+    [7.9, 10.0], // L1 [door 6.00..7.90]
+    [3.7, 6.0],
+    [1.25, 3.7], // L2 Meeting [double door -1.25..+1.25]
+    [-3.7, -1.25],
+    [-6.05, -3.7], // L3 [door -7.95..-6.05]
+    [-10.55, -7.95],
+    [-13.05, -10.55], // L4 [door -14.95..-13.05]
+    [-17.4, -14.95],
   ];
   leftFrontLegs.forEach(([z0, z1]) => {
-    addGlassPartition(0.09, z1 - z0, -5.65, (z0 + z1) * 0.5, 2.45);
+    addGlassPartition(0.09, z1 - z0, -5.8, (z0 + z1) * 0.5, 2.45);
   });
 
   const postGeo = track(new THREE.BoxGeometry(0.12, 2.48, 0.12));
-  const leftPostZ = [9.9, 7.75, 5.95, 3.8, 1.4, -0.8, -3.4, -5.85, -7.65, -10.2, -12.75, -14.55, -17.1];
-  const rightPostZ = [9.9, 7.75, 5.95, 3.8, 3.25, 0.85, -5.9, -7.3, -9.6, -17.1];
+  const leftPostZ = [10.0, 7.9, 6.0, 3.7, 1.25, -1.25, -3.7, -6.05, -7.95, -10.55, -13.05, -14.95, -17.4];
+  const rightPostZ = [10.0, 7.8, 5.9, 3.7, 2.35, -0.15, -6.1, -7.5, -10.0, -17.4];
   const postsInst = new THREE.InstancedMesh(postGeo, bronzeFrameMat, leftPostZ.length + rightPostZ.length);
   let pIdx = 0;
   leftPostZ.forEach((pz) => {
-    dummy.position.set(-5.65, 1.4, pz);
+    dummy.position.set(-5.8, 1.4, pz);
     dummy.updateMatrix();
     postsInst.setMatrixAt(pIdx++, dummy.matrix);
   });
   rightPostZ.forEach((pz) => {
-    dummy.position.set(5.45, 1.4, pz);
+    dummy.position.set(5.6, 1.4, pz);
     dummy.updateMatrix();
     postsInst.setMatrixAt(pIdx++, dummy.matrix);
   });
@@ -292,61 +322,62 @@ export function buildCorporateOfficeZones({
   group.add(postsInst);
 
   [
-    [-5.65, 6.85, 1.86],
-    [-5.65, 0.3, 2.26],
-    [-5.65, -6.75, 1.86],
-    [-5.65, -13.65, 1.86],
-    [5.45, 6.85, 1.86],
-    [5.45, 2.05, 2.46],
-    [5.45, -8.45, 2.36],
+    [-5.8, 6.95, 1.96],
+    [-5.8, 0.0, 2.56],
+    [-5.8, -7.0, 1.96],
+    [-5.8, -14.0, 1.96],
+    [5.6, 6.85, 1.96],
+    [5.6, 1.1, 2.56],
+    [5.6, -8.75, 2.56],
   ].forEach(([dx, dz, dw]) => {
     addBox(0.12, 0.08, dw, dx, 2.58, dz, bronzeFrameMat, false, false);
   });
 
-  // Build L1, L3, L4 Spacious Private Offices with generous door clearance
+  // Build L1, L3, L4 Spacious 6.00m Private Offices with generous door clearance
   buildPrivateOfficeFurniture({
-    deskX: -8.7,
+    deskX: -9.15,
     deskZ: 6.85,
     facingEast: true,
-    credX: -8.75,
-    credZ: 9.48,
+    credX: -9.15,
+    credZ: 9.55,
     credRotY: 0,
-    rugX: -8.4,
+    rugX: -8.8,
     rugZ: 6.85,
     monScreenMat: screens.devScreenMats[0],
     laptopScreenMat: screens.devScreenMats[6],
   });
   buildPrivateOfficeFurniture({
-    deskX: -8.7,
-    deskZ: -6.75,
+    deskX: -9.15,
+    deskZ: -7.0,
     facingEast: true,
-    credX: -10.78,
-    credZ: -8.5,
+    credX: -11.36,
+    credZ: -8.8,
     credRotY: Math.PI / 2,
-    rugX: -8.4,
-    rugZ: -6.75,
+    rugX: -8.8,
+    rugZ: -7.0,
     monScreenMat: screens.devScreenMats[2],
     laptopScreenMat: screens.devScreenMats[1],
   });
   buildPrivateOfficeFurniture({
-    deskX: -8.7,
-    deskZ: -13.65,
+    deskX: -9.15,
+    deskZ: -14.0,
     facingEast: true,
-    credX: -10.78,
-    credZ: -15.4,
+    credX: -11.36,
+    credZ: -15.7,
     credRotY: Math.PI / 2,
-    rugX: -8.4,
-    rugZ: -13.65,
+    rugX: -8.8,
+    rugZ: -14.0,
     monScreenMat: screens.devScreenMats[3],
     laptopScreenMat: screens.devScreenMats[5],
   });
 
-  // L2 Dedicated Left-Wing Meeting Room (Expanded 430 sq ft: z in [-3.40..+3.80], x in [-11.20..-5.65])
-  addBox(4.4, 0.022, 5.4, -8.5, 0.174, 0.25, wovenRugMat, false, true);
+  // L2 Dedicated Left-Wing Meeting Room (Expanded 478 sq ft: z in [-3.70..+3.70], x in [-11.80..-5.80],
+  // 2.50m sliding doorway z in [-1.25..+1.25], >= 2.08m door-to-chair entrance clearance)
+  addBox(4.8, 0.022, 5.8, -9.25, 0.174, 0.0, wovenRugMat, false, true);
   furniture.buildConferenceTable({
-    x: -8.65,
+    x: -9.35,
     y: 0.16,
-    z: 0.25,
+    z: 0.0,
     rotY: Math.PI / 2,
     width: 3.2,
     depth: 1.22,
@@ -359,9 +390,9 @@ export function buildCorporateOfficeZones({
     castShadow: false,
     parent: group,
   });
-  // Clickable Open Laptops on Left Meeting Room Table (surface at y = 0.95, clean outside marble strip facing each row)
-  const l2LaptopW = addOpenLaptop(group, -9.03, 0.95, 0.95, -Math.PI / 2 + 0.12, screens.meetingMat);
-  const l2LaptopE = addOpenLaptop(group, -8.27, 0.95, -0.45, Math.PI / 2 - 0.12, screens.devScreenMats[4]);
+  // Clickable Open Laptops on Left Meeting Room Table (surface y = 0.95, clear outside marble strip facing each row)
+  const l2LaptopW = addOpenLaptop(group, -9.73, 0.95, 0.7, -Math.PI / 2 + 0.12, screens.meetingMat);
+  const l2LaptopE = addOpenLaptop(group, -8.97, 0.95, -0.7, Math.PI / 2 - 0.12, screens.devScreenMats[4]);
   const meetingPanelMeshes = [];
   [l2LaptopW, l2LaptopE].forEach((lap) => {
     (lap.userData?._laptopMeshes || []).forEach((m) => {
@@ -372,9 +403,9 @@ export function buildCorporateOfficeZones({
 
   [-1.05, 0, 1.05].forEach((dz) => {
     furniture.buildWalnutCreamChair({
-      x: -9.73,
+      x: -10.44,
       y: 0.16,
-      z: 0.25 + dz,
+      z: dz,
       rotY: Math.PI / 2,
       scale: 0.8,
       highBack: false,
@@ -382,9 +413,9 @@ export function buildCorporateOfficeZones({
       parent: group,
     });
     furniture.buildWalnutCreamChair({
-      x: -7.57,
+      x: -8.26,
       y: 0.16,
-      z: 0.25 + dz,
+      z: dz,
       rotY: -Math.PI / 2,
       scale: 0.8,
       highBack: false,
@@ -393,9 +424,9 @@ export function buildCorporateOfficeZones({
     });
   });
   furniture.buildWalnutCreamChair({
-    x: -8.65,
+    x: -9.35,
     y: 0.16,
-    z: 2.42,
+    z: 2.28,
     rotY: Math.PI,
     scale: 0.8,
     highBack: false,
@@ -403,9 +434,9 @@ export function buildCorporateOfficeZones({
     parent: group,
   });
   furniture.buildWalnutCreamChair({
-    x: -8.65,
+    x: -9.35,
     y: 0.16,
-    z: -1.92,
+    z: -2.28,
     rotY: 0,
     scale: 0.8,
     highBack: false,
@@ -413,51 +444,69 @@ export function buildCorporateOfficeZones({
     parent: group,
   });
 
-  // West Wall Presentation Display + Credenza inside L2 Meeting Room
-  addOakCredenza(-10.82, 0.25, Math.PI / 2);
-  const l2TvBezel = addBox(0.06, 1.12, 1.98, -11.05, 2.02, 0.25, monBodyMat);
+  // West Wall Presentation Display (multi-slide deck) + Flush Credenza inside L2 Meeting Room
+  addOakCredenza(-11.49, 0.0, Math.PI / 2);
+  const l2SlideBank = [
+    screens.meetingMat,
+    screens.devScreenMats[0],
+    screens.devScreenMats[1],
+    screens.devScreenMats[4],
+  ];
+  let l2SlideIdx = 0;
+  const l2TvBezel = addBox(0.06, 1.12, 1.98, -11.68, 2.04, 0.0, monBodyMat);
   const l2TvFrame = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.02, 1.16, 2.02)),
     champagneMat,
   );
-  l2TvFrame.position.set(-11.07, 2.02, 0.25);
+  l2TvFrame.position.set(-11.7, 2.04, 0.0);
   const l2TvScr = new THREE.Mesh(
     track(new THREE.PlaneGeometry(1.86, 1.0)),
-    screens.meetingMat,
+    l2SlideBank[0],
   );
-  l2TvScr.position.set(-11.015, 2.02, 0.25);
+  l2TvScr.position.set(-11.645, 2.04, 0.0);
   l2TvScr.rotation.y = Math.PI / 2;
   l2TvBezel.userData = { interactionType: "panel", panelId: "skills" };
   l2TvScr.userData = { interactionType: "panel", panelId: "skills" };
   meetingPanelMeshes.push(l2TvBezel, l2TvScr);
   group.add(l2TvBezel, l2TvFrame, l2TvScr);
-  addBox(0.14, 0.045, 2.8, -8.5, 3.45, 0.25, warmCoveMat, false, false);
+  addBox(0.14, 0.045, 2.8, -9.25, 3.45, 0.0, warmCoveMat, false, false);
+
+  const l2Board = {
+    cycleSlide: (delta = 1) => {
+      l2SlideIdx = (l2SlideIdx + delta + l2SlideBank.length) % l2SlideBank.length;
+      l2TvScr.material = l2SlideBank[l2SlideIdx];
+      l2TvScr.material.needsUpdate = true;
+      return l2SlideIdx;
+    },
+    getSlideIndex: () => l2SlideIdx,
+    getSlideCount: () => l2SlideBank.length,
+  };
 
   // ========================
-  // 2. RIGHT WING PARTITIONS & LOWER-RIGHT PRIVATE OFFICE R1 (6,510 sq ft: x in [+5.45..+11.20])
+  // 2. RIGHT WING PARTITIONS & LOWER-RIGHT PRIVATE OFFICE R1 (6,989.9 sq ft: x in [+5.60..+11.90])
   // ========================
-  addGlassPartition(5.75, 0.09, 8.325, 3.8, 2.45);
-  addGlassPartition(5.75, 0.09, 8.325, -5.9, 2.45);
+  addGlassPartition(6.3, 0.09, 8.75, 3.7, 2.45);
+  addGlassPartition(6.3, 0.09, 8.75, -6.1, 2.45);
 
   [
-    [7.75, 9.9],
-    [3.8, 5.95],
-    [3.25, 3.8],
-    [-5.9, 0.85],
-    [-7.3, -5.9],
-    [-17.1, -9.6],
+    [7.8, 10.0],
+    [3.7, 5.9],
+    [2.35, 3.7],
+    [-6.1, -0.15],
+    [-7.5, -6.1],
+    [-17.4, -10.0],
   ].forEach(([z0, z1]) => {
-    addGlassPartition(0.09, z1 - z0, 5.45, (z0 + z1) * 0.5, 2.45);
+    addGlassPartition(0.09, z1 - z0, 5.6, (z0 + z1) * 0.5, 2.45);
   });
 
   buildPrivateOfficeFurniture({
-    deskX: 8.65,
+    deskX: 9.0,
     deskZ: 6.85,
     facingEast: false,
-    credX: 8.75,
-    credZ: 9.48,
+    credX: 9.05,
+    credZ: 9.55,
     credRotY: 0,
-    rugX: 8.3,
+    rugX: 8.7,
     rugZ: 6.85,
     monScreenMat: screens.devScreenMats[5],
     laptopScreenMat: screens.devScreenMats[7],
@@ -466,12 +515,11 @@ export function buildCorporateOfficeZones({
   // ========================
   // 3. UNOBSTRUCTED ENTRANCE VISITOR WAITING LOUNGE (Unwanted brown desk removed)
   // ========================
-  // Wait Sofa + Swivel Chair + Marble Table
-  addBox(3.25, 0.022, 3.45, -1.35, 0.174, 5.15, wovenRugMat, false, true);
+  addBox(3.25, 0.022, 3.45, -1.45, 0.174, 5.25, wovenRugMat, false, true);
   const { primaryMesh: waitSofa } = furniture.buildLuxuryExecutiveSofa({
-    x: -2.25,
+    x: -2.35,
     y: 0.16,
-    z: 5.15,
+    z: 5.25,
     rotY: Math.PI / 2,
     scale: 1.0,
     seatWidth: 2.65,
@@ -480,9 +528,9 @@ export function buildCorporateOfficeZones({
     parent: group,
   });
   const { primaryMesh: waitChair } = furniture.buildWalnutCreamChair({
-    x: 0.25,
+    x: 0.2,
     y: 0.16,
-    z: 4.65,
+    z: 4.75,
     rotY: -Math.PI * 0.42,
     scale: 0.86,
     highBack: false,
@@ -490,9 +538,9 @@ export function buildCorporateOfficeZones({
     parent: group,
   });
   furniture.buildLuxuryCoffeeTable({
-    x: -0.9,
+    x: -0.95,
     y: 0.16,
-    z: 5.15,
+    z: 5.25,
     rotY: Math.PI / 2,
     width: 1.24,
     depth: 0.72,
@@ -708,13 +756,13 @@ export function buildCorporateOfficeZones({
   });
 
   // ========================
-  // 5. FULL-SCALE REAR PANORAMIC SOFT LOUNGE PAVILION (Expanded into 6,510 sq ft north bay)
+  // 5. FULL-SCALE REAR PANORAMIC SOFT LOUNGE PAVILION (Expanded into 6,960 sq ft north bay)
   // ========================
-  addBox(5.6, 0.024, 3.8, -0.1, 0.174, -15.0, wovenRugMat, false, true);
+  addBox(5.8, 0.024, 4.0, -0.1, 0.174, -15.25, wovenRugMat, false, true);
   const { primaryMesh: rearLoungeSofa } = furniture.buildLuxuryExecutiveSofa({
     x: -0.1,
     y: 0.16,
-    z: -15.95,
+    z: -16.25,
     rotY: 0,
     scale: 1.0,
     seatWidth: 3.1,
@@ -723,9 +771,9 @@ export function buildCorporateOfficeZones({
     parent: group,
   });
   const { primaryMesh: rearLoungeChairL } = furniture.buildWalnutCreamChair({
-    x: -1.85,
+    x: -1.95,
     y: 0.16,
-    z: -14.35,
+    z: -14.6,
     rotY: Math.PI * 0.68,
     scale: 0.86,
     highBack: false,
@@ -733,9 +781,9 @@ export function buildCorporateOfficeZones({
     parent: group,
   });
   const { primaryMesh: rearLoungeChairR } = furniture.buildWalnutCreamChair({
-    x: 1.65,
+    x: 1.75,
     y: 0.16,
-    z: -14.35,
+    z: -14.6,
     rotY: -Math.PI * 0.68,
     scale: 0.86,
     highBack: false,
@@ -745,7 +793,7 @@ export function buildCorporateOfficeZones({
   const { primaryMesh: rearLoungeTable } = furniture.buildLuxuryCoffeeTable({
     x: -0.1,
     y: 0.16,
-    z: -14.35,
+    z: -14.6,
     width: 1.34,
     depth: 0.78,
     height: 0.38,
@@ -758,8 +806,8 @@ export function buildCorporateOfficeZones({
     parent: group,
   });
 
-  const OPEN_RADIUS = 2.45;
-  const CLOSE_RADIUS = 2.95;
+  const OPEN_RADIUS = 1.95;
+  const CLOSE_RADIUS = 2.65;
 
   const setDoorManualOverride = (doorId, openOrNull) => {
     const door = autoDoorControllers.find((d) => d.id === doorId);
@@ -772,41 +820,66 @@ export function buildCorporateOfficeZones({
     return true;
   };
 
+  const toggleDoorManualOverride = (doorId) => {
+    const door = autoDoorControllers.find((d) => d.id === doorId);
+    if (!door) return false;
+    const currentlyOpen = door.isOpen || door.openAmount > 0.5;
+    door.manualOverride = !currentlyOpen;
+    return door.manualOverride;
+  };
+
+  /**
+   * Updates all 7 sliding double-leaf glass doors cleanly:
+   * - Closed doors remain SOLID (`manualOverride === false` or manual closed state is never bypassed on impact).
+   * - Open doors auto-hold whenever any character occupies the doorway track (`inTrackDanger`),
+   *   preventing leaves from ever closing through a standing visitor or NPC.
+   * - Auto-opening triggers ONLY for actors flagged `{ autoOpen: true }` (e.g., guided tour,
+   *   zone quick-nav, patrol NPC), while manual player `WASD` tests closed doors realistically
+   *   until the visitor opens them via E or Clicking the glass door.
+   */
   const updateDoors = (dt = 0.016, actors = [], reducedMotion = false) => {
     const safeDt = Math.min(Math.max(dt || 0.016, 0.001), 0.08);
     for (let i = 0; i < autoDoorControllers.length; i += 1) {
       const door = autoDoorControllers[i];
       let minDist = Infinity;
-      let thresholdOccupied = false;
+      let autoOpenDist = Infinity;
+      let inTrackDanger = false;
 
       for (let a = 0; a < actors.length; a += 1) {
         const actor = actors[a];
         if (!actor) continue;
-        const dx = actor.x - door.wallX;
-        const dz = actor.z - door.centerZ;
+        const pos = actor.pos || actor;
+        const dx = pos.x - door.wallX;
+        const dz = pos.z - door.centerZ;
         const dist = Math.hypot(dx, dz);
         if (dist < minDist) minDist = dist;
+        if (actor.autoOpen && dist < autoOpenDist) {
+          autoOpenDist = dist;
+        }
 
         if (
-          Math.abs(dx) <= 0.78 &&
-          actor.z >= door.minZ - 0.34 &&
-          actor.z <= door.maxZ + 0.34
+          Math.abs(dx) <= 0.62 &&
+          pos.z >= door.minZ - 0.16 &&
+          pos.z <= door.maxZ + 0.16
         ) {
-          thresholdOccupied = true;
+          inTrackDanger = true;
         }
       }
 
-      if (door.manualOverride !== null && minDist > CLOSE_RADIUS + 0.65) {
+      if (door.manualOverride !== null && minDist > CLOSE_RADIUS + 0.75) {
         door.manualOverride = null;
       }
 
       let wantsOpen;
-      if (thresholdOccupied) {
+      if (door.openAmount > 0.24 && inTrackDanger) {
+        // Safety pause: never slide glass door leaves through a character standing inside doorway track
         wantsOpen = true;
       } else if (door.manualOverride !== null) {
         wantsOpen = door.manualOverride;
       } else {
-        wantsOpen = door.isOpen ? minDist <= CLOSE_RADIUS : minDist <= OPEN_RADIUS;
+        wantsOpen = door.isOpen
+          ? autoOpenDist <= CLOSE_RADIUS
+          : autoOpenDist <= OPEN_RADIUS;
       }
       door.isOpen = wantsOpen;
 
@@ -814,7 +887,7 @@ export function buildCorporateOfficeZones({
       if (reducedMotion) {
         door.openAmount = target;
       } else {
-        const rate = wantsOpen ? 9.5 : 5.5;
+        const rate = wantsOpen ? 8.8 : 5.8;
         door.openAmount += (target - door.openAmount) * Math.min(1, safeDt * rate);
         if (Math.abs(target - door.openAmount) < 0.002) {
           door.openAmount = target;
@@ -823,11 +896,11 @@ export function buildCorporateOfficeZones({
 
       for (let l = 0; l < door.leafRigs.length; l += 1) {
         const leaf = door.leafRigs[l];
-        leaf.pivot.rotation.y =
-          leaf.closedRotY + (leaf.openRotY - leaf.closedRotY) * door.openAmount;
+        leaf.leafGroup.position.z =
+          leaf.closedZ + (leaf.openZ - leaf.closedZ) * door.openAmount;
       }
 
-      door.passable = thresholdOccupied || door.openAmount > 0.42;
+      door.passable = door.openAmount >= 0.94;
     }
     return autoDoorControllers;
   };
@@ -839,8 +912,11 @@ export function buildCorporateOfficeZones({
     receptionTargets: [waitSofa, waitChair].filter(Boolean),
     loungeTargets: [rearLoungeSofa, rearLoungeChairL, rearLoungeChairR, rearLoungeTable].filter(Boolean),
     meetingPanelMeshes,
+    doorInteractiveMeshes,
+    l2Board,
     updateDoors,
     getDoorStates,
     setDoorManualOverride,
+    toggleDoorManualOverride,
   };
 }

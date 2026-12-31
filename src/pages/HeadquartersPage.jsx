@@ -327,6 +327,9 @@ function HeadquartersPage() {
   const handleOfficeToggleDetails = useCallback(() => {
     officeEngineRef.current?.toggleActiveProjectDetails();
   }, []);
+  const handleOfficeExitPresentation = useCallback(() => {
+    officeEngineRef.current?.exitPresentationMode();
+  }, []);
   const handleFloor5ToggleMeetingDoor = useCallback((doorId) => {
     engineRef.current?.toggleFloor5MeetingDoor(doorId);
   }, []);
@@ -335,6 +338,9 @@ function HeadquartersPage() {
   }, []);
   const handleFloor5ToggleDetails = useCallback(() => {
     engineRef.current?.toggleFloor5ProjectDetails();
+  }, []);
+  const handleFloor5ExitPresentation = useCallback(() => {
+    engineRef.current?.exitFloor5PresentationMode();
   }, []);
 
   const handleOfficeZoom = useCallback((delta) => {
@@ -384,6 +390,7 @@ function HeadquartersPage() {
             onToggleMeetingDoor={handleOfficeToggleMeetingDoor}
             onCycleSlide={handleOfficeCycleSlide}
             onToggleProjectDetails={handleOfficeToggleDetails}
+            onExitPresentation={handleOfficeExitPresentation}
             onZoom={handleOfficeZoom}
             onExit={handleExitToPortfolio}
             onReturnToHQ={handleReturnToHQ}
@@ -437,6 +444,7 @@ function HeadquartersPage() {
             onToggleFloor5MeetingDoor={handleFloor5ToggleMeetingDoor}
             onCycleFloor5Slide={handleFloor5CycleSlide}
             onToggleFloor5ProjectDetails={handleFloor5ToggleDetails}
+            onExitFloor5Presentation={handleFloor5ExitPresentation}
             onToggleReceptionDialog={handleToggleReceptionDialog}
             onToggleDoors={handleToggleDoors}
             onTriggerInteract={handleTriggerInteract}

@@ -74,10 +74,10 @@ export function createOfficeScene(quality) {
   const zoneMarkers = [];
 
   const interactiveObjects = [
-    ...exterior.gateMeshes,
-    ...interior.receptionMeshes,
-    ...interior.panelMeshes,
-    ...characters.interactiveMeshes,
+    ...(exterior.gateMeshes || []),
+    ...(interior.receptionMeshes || []),
+    ...(interior.panelMeshes || []),
+    ...(characters.interactiveMeshes || []),
     ...(interior.boardroom?.interactiveMeshes || []),
   ];
 

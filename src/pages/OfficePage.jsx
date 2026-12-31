@@ -142,6 +142,10 @@ function OfficePage() {
     engineRef.current?.toggleActiveProjectDetails();
   }, []);
 
+  const handleExitPresentation = useCallback(() => {
+    engineRef.current?.exitPresentationMode();
+  }, []);
+
   const handleZoom = useCallback((delta) => {
     engineRef.current?.zoomBy(delta);
   }, []);
@@ -192,6 +196,7 @@ function OfficePage() {
           onToggleMeetingDoor={handleToggleMeetingDoor}
           onCycleSlide={handleCycleSlide}
           onToggleProjectDetails={handleToggleProjectDetails}
+          onExitPresentation={handleExitPresentation}
           onZoom={handleZoom}
           onExit={handleExit}
           onCycleQuality={handleCycleQuality}
