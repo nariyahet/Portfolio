@@ -480,6 +480,39 @@ export function buildProjectBoardroom({
   tvGroup.add(tvOuterRim, tvBezel, tvScreen);
   interactiveMeshes.push(tvScreen, tvBezel);
 
+  // North Foyer Visitor Executive Sofa + Round Marble Side Table (clear >= 2.1m of North head chair & doorway)
+  const { primaryMesh: boardroomSofa } = furniture.buildLuxuryExecutiveSofa({
+    x: 9.1,
+    y: 0.16,
+    z: 2.98,
+    rotY: Math.PI,
+    scale: 1.0,
+    seatWidth: 2.02,
+    seatDepth: 0.86,
+    castShadow: false,
+    parent: boardroomGroup,
+  });
+  if (boardroomSofa) {
+    boardroomSofa.userData = { interactionType: "seat", seatId: "off-board-sofa" };
+    interactiveMeshes.push(boardroomSofa);
+  }
+  furniture.buildLuxuryCoffeeTable({
+    x: 7.7,
+    y: 0.16,
+    z: 2.98,
+    width: 0.5,
+    depth: 0.5,
+    height: 0.48,
+    round: true,
+    topMat: furniture.makeMarbleMat(0xf0e7db, 0xcab9a3, 0.2),
+    baseMat: matteBlackMetalMat,
+    woodMat: walnutMat,
+    accentMat: champagneGoldMat,
+    withDecor: false,
+    castShadow: false,
+    parent: boardroomGroup,
+  });
+
   const cycleSlide = (delta = 1) => {
     if (slideList.length === 0) return null;
     activeSlideIndex = (activeSlideIndex + delta + slideList.length) % slideList.length;

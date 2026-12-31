@@ -7,6 +7,17 @@ const HQ_STORAGE_KEY = "hetnariya_hq_player_state_v1";
 const OFFICE_STORAGE_KEY = "hetnariya_office_player_state_v1";
 const STATE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
+export const DEFAULT_FRESH_HQ_SPAWN = {
+  floor: 5,
+  zone: "entrance",
+  x: 0.0,
+  y: 0.1,
+  z: 2.85,
+  rotY: 0,
+  viewMode: "upper_landing",
+  camera: null,
+};
+
 function readStorage(key) {
   if (typeof window === "undefined" || !window.localStorage) return null;
   try {

@@ -5,7 +5,10 @@ import { HQ_CONFIG } from "../hq/config/hqConfig";
 import { ELEVATOR_FLOORS } from "../hq/elevator/elevatorConfig";
 import HeadquartersHUD from "../components/hq/HeadquartersHUD";
 import OfficeFallback from "../components/office/OfficeFallback";
-import { loadHQPlayerState } from "../shared/utils/playerPersistence";
+import {
+  DEFAULT_FRESH_HQ_SPAWN,
+  loadHQPlayerState,
+} from "../shared/utils/playerPersistence";
 import "../styles/hq.css";
 
 const INITIAL_OFFICE_HUD = {
@@ -37,14 +40,18 @@ function HeadquartersPage() {
   const { navigate } = useRouter();
 
   const initialSavedHQ = useRef(loadHQPlayerState()).current;
-  const initialFloor = initialSavedHQ?.floor >= 1 && initialSavedHQ?.floor <= 10 ? initialSavedHQ.floor : 1;
+  const initialFloor =
+    initialSavedHQ?.floor >= 1 && initialSavedHQ?.floor <= 10
+      ? initialSavedHQ.floor
+      : DEFAULT_FRESH_HQ_SPAWN.floor;
   const initialFloorInfo = ELEVATOR_FLOORS[initialFloor - 1] || ELEVATOR_FLOORS[0];
-  const loadingMessage =
-    initialFloor === 5
+  const loadingMessage = !initialSavedHQ
+    ? "Loading Floor 05 — Main Portfolio Office..."
+    : initialFloor === 5
       ? "Restoring Floor 05 — Main Portfolio Office..."
       : initialFloor > 1
         ? `Restoring Floor ${String(initialFloor).padStart(2, "0")} — ${initialFloorInfo.title}...`
-        : "Preparing Corporate Headquarters exterior...";
+        : "Restoring Corporate Headquarters...";
 
   const [webglFailed, setWebglFailed] = useState(false);
   const [isSceneReady, setIsSceneReady] = useState(false);
@@ -52,22 +59,27 @@ function HeadquartersPage() {
   const [officeHudState, setOfficeHudState] = useState(INITIAL_OFFICE_HUD);
   const [hudState, setHudState] = useState({
     viewMode:
-      initialFloor > 1
-        ? initialSavedHQ?.viewMode && initialSavedHQ.viewMode !== "overview"
-          ? initialSavedHQ.viewMode
-          : initialFloor === 5
-            ? "upper_landing"
-            : "upper_floor"
-        : initialSavedHQ?.viewMode || "overview",
+      !initialSavedHQ
+        ? DEFAULT_FRESH_HQ_SPAWN.viewMode
+        : initialFloor > 1
+          ? initialSavedHQ.viewMode && initialSavedHQ.viewMode !== "overview"
+            ? initialSavedHQ.viewMode
+            : initialFloor === 5
+              ? "upper_landing"
+              : "upper_floor"
+          : initialSavedHQ.viewMode || "overview",
     qualityTier: "high",
     doorsOpen: false,
+    floor5InOffice:
+      !initialSavedHQ ||
+      (initialFloor === 5 && initialSavedHQ.z >= -0.15),
     nearEntrance: false,
     insideVestibule: false,
     nearReception: false,
     inElevatorAlcove: false,
     visitorPos: {
-      x: initialSavedHQ?.x ?? HQ_CONFIG.visitorSpawn.x,
-      z: initialSavedHQ?.z ?? HQ_CONFIG.visitorSpawn.z,
+      x: initialSavedHQ?.x ?? DEFAULT_FRESH_HQ_SPAWN.x,
+      z: initialSavedHQ?.z ?? DEFAULT_FRESH_HQ_SPAWN.z,
     },
     activeHint: null,
     infoModalOpen: false,

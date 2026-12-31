@@ -51,13 +51,16 @@ function AppRoutes() {
 
 function getHQLoadingText() {
   const saved = loadHQPlayerState();
-  if (saved?.floor === 5) {
+  if (!saved) {
+    return "Loading Floor 05 — Main Portfolio Office...";
+  }
+  if (saved.floor === 5) {
     return "Restoring Floor 05 — Main Portfolio Office...";
   }
-  if (saved?.floor > 1) {
+  if (saved.floor > 1) {
     return `Restoring Floor ${String(saved.floor).padStart(2, "0")}...`;
   }
-  return "Preparing Corporate Headquarters exterior...";
+  return "Restoring Corporate Headquarters...";
 }
 
 function AppShell() {

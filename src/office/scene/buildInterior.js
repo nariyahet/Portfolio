@@ -287,8 +287,8 @@ export function buildInteriorOffice(scene, ctx, quality) {
     parent: scene,
   }).primaryMesh;
 
-  // Grand Full-Scale CEO Executive Sofa Lounge Corner (Image 7 Luxury Tufted Cream + Chocolate Wood Frame)
-  addBox(3.15, 0.024, 2.75, 9.15, 0.186, -15.6, ceoWarmBeigeMat, false, true);
+  // Grand Full-Scale CEO Executive Sofa Lounge Corner (Image 7 3-Seater Sofa + Matching 1-Seater Sofa)
+  addBox(3.55, 0.024, 3.05, 8.95, 0.186, -15.45, ceoWarmBeigeMat, false, true);
   const { primaryMesh: execSofa } = furniture.buildLuxuryExecutiveSofa({
     x: 9.15,
     y: 0.19,
@@ -297,6 +297,18 @@ export function buildInteriorOffice(scene, ctx, quality) {
     scale: 1.0,
     seatWidth: 2.75,
     seatDepth: 0.96,
+    castShadow: false,
+    parent: scene,
+  });
+  const { primaryMesh: execOneSeater } = furniture.buildLuxuryExecutiveSofa({
+    x: 7.45,
+    y: 0.19,
+    z: -14.85,
+    rotY: Math.PI * 0.44,
+    scale: 1.0,
+    seatWidth: 1.02,
+    seatDepth: 0.86,
+    oneSeater: true,
     castShadow: false,
     parent: scene,
   });
@@ -337,6 +349,10 @@ export function buildInteriorOffice(scene, ctx, quality) {
     m.userData = { interactionType: "panel", panelId: "contact" };
     panelMeshes.push(m);
   });
+  if (execOneSeater) {
+    execOneSeater.userData = { interactionType: "seat", seatId: "off-ceo-1seater" };
+    panelMeshes.push(execOneSeater);
+  }
 
   // ========================
   // 7. INSTANCED LINEAR CEILING PENDANTS

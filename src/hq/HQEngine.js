@@ -21,7 +21,11 @@ import {
   findNearestInteractableSeatWithDistance,
   getSeatById,
 } from "../shared/furniture/seatingSystem";
-import { loadHQPlayerState, saveHQPlayerState } from "../shared/utils/playerPersistence";
+import {
+  DEFAULT_FRESH_HQ_SPAWN,
+  loadHQPlayerState,
+  saveHQPlayerState,
+} from "../shared/utils/playerPersistence";
 
 export class HQEngine {
   constructor(container, callbacks = {}) {
@@ -49,7 +53,7 @@ export class HQEngine {
     this.floor5PresentationDismissedRoomId = null;
     this.activeFloorInstance = null;
     this.nearestStation = null;
-    this.pendingRestoreState = loadHQPlayerState();
+    this.pendingRestoreState = loadHQPlayerState() || { ...DEFAULT_FRESH_HQ_SPAWN };
     this.deferReadyUntilMounted = Boolean(
       this.pendingRestoreState && this.pendingRestoreState.floor > 1,
     );

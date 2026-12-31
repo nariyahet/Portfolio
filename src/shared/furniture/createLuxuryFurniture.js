@@ -1312,6 +1312,7 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
     scale = 1.0,
     seatWidth = 2.68,
     seatDepth = 0.96,
+    oneSeater = false,
     upholsteryMat = null,
     tuftedMat = null,
     woodFrameMat = null,
@@ -1321,6 +1322,7 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
     castShadow = false,
     parent = null,
   }) => {
+    const isSingleSeat = Boolean(oneSeater) || seatWidth <= 1.45;
     const group = new THREE.Group();
     group.position.set(x, y, z);
     group.rotation.y = rotY;
@@ -1462,7 +1464,7 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
 
     group.add(topCreamBack, tuftedBack);
 
-    // 4. Cream Upholstered Front Deck + 2 Wide Piped Plush Seat Cushions (Image 7 exact split)
+    // 4. Cream Upholstered Front Deck + Single Plush Cushion (1-seater) OR 2 Wide Piped Cushions (Multi-seater)
     const deckGeo = cachedGeo(
       `luxSofaDeck-${seatWidth}-${seatDepth}`,
       () => createRoundedSlabGeometry(seatWidth - 0.24, seatDepth - 0.14, 0.17, 0.06, 0.024, curveSeg, 2),
@@ -1472,52 +1474,84 @@ export function createLuxuryFurnitureFactory(quality, trackResource = (r) => r) 
     group.add(deck);
 
     const innerSpan = seatWidth - 0.34;
-    const halfCushW = innerSpan * 0.5 - 0.012;
     const cushDepth = seatDepth - 0.22;
-    const seatGeo = cachedGeo(
-      `luxSofaDualSeat-${seatWidth}-${seatDepth}`,
-      () => createRoundedSlabGeometry(halfCushW, cushDepth, 0.155, 0.065, 0.03, curveSeg, bevelSeg),
-    );
-    const weltFrontGeo = cachedGeo(
-      `luxSofaWelt-${seatWidth}`,
-      () => createRoundedSlabGeometry(halfCushW - 0.04, 0.02, 0.02, 0.01, 0.005, 2, 1),
-    );
 
-    [-1, 1].forEach((side) => {
-      const cx = side * (halfCushW * 0.5 + 0.01);
-      const cush = new THREE.Mesh(seatGeo, creamMat);
-      cush.position.set(cx, 0.345, 0.075);
+    if (isSingleSeat) {
+      const singleGeo = cachedGeo(
+        `luxSofaSingleSeat-${seatWidth}-${seatDepth}`,
+        () => createRoundedSlabGeometry(innerSpan, cushDepth, 0.155, 0.075, 0.03, curveSeg, bevelSeg),
+      );
+      const singleWeltGeo = cachedGeo(
+        `luxSofaSingleWelt-${seatWidth}`,
+        () => createRoundedSlabGeometry(innerSpan - 0.04, 0.02, 0.02, 0.01, 0.005, 2, 1),
+      );
+      const cush = new THREE.Mesh(singleGeo, creamMat);
+      cush.position.set(0, 0.345, 0.075);
       cush.castShadow = Boolean(shadows && castShadow);
 
-      const weltTop = new THREE.Mesh(weltFrontGeo, weltMat);
-      weltTop.position.set(cx, 0.415, 0.075 + cushDepth * 0.46);
+      const weltTop = new THREE.Mesh(singleWeltGeo, weltMat);
+      weltTop.position.set(0, 0.415, 0.075 + cushDepth * 0.46);
       group.add(cush, weltTop);
-    });
 
-    // Dark espresso welt seam line bisecting the 2 seat cushions
-    const midSeamGeo = cachedGeo(
-      `luxSofaMidSeam-${seatDepth}`,
-      () => createRoundedSlabGeometry(0.016, cushDepth - 0.04, 0.03, 0.008, 0.004, 2, 1),
-    );
-    const midSeam = new THREE.Mesh(midSeamGeo, weltMat);
-    midSeam.position.set(0, 0.415, 0.075);
-    group.add(midSeam);
+      const pGeo = cachedGeo("sofaThrowPillow", () => createPinchedPillowGeometry(0.36, 0.32, 0.12, 8));
+      const singlePillows = [
+        { px: -seatWidth * 0.12, pz: -seatDepth * 0.17, ry: 0.18, rz: 0.04, s: 0.84 },
+        { px: seatWidth * 0.16, pz: -seatDepth * 0.15, ry: -0.34, rz: -0.05, s: 0.78 },
+      ];
+      singlePillows.forEach(({ px, pz, ry, rz, s }) => {
+        const pillow = new THREE.Mesh(pGeo, creamMat);
+        pillow.scale.set(s, s * 0.94, s);
+        pillow.position.set(px, 0.54, pz);
+        pillow.rotation.set(-0.22, ry, rz);
+        group.add(pillow);
+      });
+    } else {
+      const halfCushW = innerSpan * 0.5 - 0.012;
+      const seatGeo = cachedGeo(
+        `luxSofaDualSeat-${seatWidth}-${seatDepth}`,
+        () => createRoundedSlabGeometry(halfCushW, cushDepth, 0.155, 0.065, 0.03, curveSeg, bevelSeg),
+      );
+      const weltFrontGeo = cachedGeo(
+        `luxSofaWelt-${seatWidth}`,
+        () => createRoundedSlabGeometry(halfCushW - 0.04, 0.02, 0.02, 0.01, 0.005, 2, 1),
+      );
 
-    // 5. Four Tailored Piped Accent Throw Pillows (left corner pair + right-center pair like Image 7)
-    const pGeo = cachedGeo("sofaThrowPillow", () => createPinchedPillowGeometry(0.36, 0.32, 0.12, 8));
-    const pillowSpots = [
-      { px: -seatWidth * 0.34, pz: -seatDepth * 0.14, ry: 0.45, rz: 0.06 },
-      { px: -seatWidth * 0.24, pz: -seatDepth * 0.18, ry: 0.2, rz: -0.04 },
-      { px: seatWidth * 0.14, pz: -seatDepth * 0.19, ry: -0.14, rz: 0.05 },
-      { px: seatWidth * 0.29, pz: -seatDepth * 0.16, ry: -0.38, rz: -0.05 },
-    ];
-    pillowSpots.forEach(({ px, pz, ry, rz }) => {
-      const pillow = new THREE.Mesh(pGeo, creamMat);
-      pillow.scale.set(0.88, 0.86, 0.88);
-      pillow.position.set(px, 0.545, pz);
-      pillow.rotation.set(-0.22, ry, rz);
-      group.add(pillow);
-    });
+      [-1, 1].forEach((side) => {
+        const cx = side * (halfCushW * 0.5 + 0.01);
+        const cush = new THREE.Mesh(seatGeo, creamMat);
+        cush.position.set(cx, 0.345, 0.075);
+        cush.castShadow = Boolean(shadows && castShadow);
+
+        const weltTop = new THREE.Mesh(weltFrontGeo, weltMat);
+        weltTop.position.set(cx, 0.415, 0.075 + cushDepth * 0.46);
+        group.add(cush, weltTop);
+      });
+
+      // Dark espresso welt seam line bisecting the 2 seat cushions
+      const midSeamGeo = cachedGeo(
+        `luxSofaMidSeam-${seatDepth}`,
+        () => createRoundedSlabGeometry(0.016, cushDepth - 0.04, 0.03, 0.008, 0.004, 2, 1),
+      );
+      const midSeam = new THREE.Mesh(midSeamGeo, weltMat);
+      midSeam.position.set(0, 0.415, 0.075);
+      group.add(midSeam);
+
+      // 5. Four Tailored Piped Accent Throw Pillows (left corner pair + right-center pair like Image 7)
+      const pGeo = cachedGeo("sofaThrowPillow", () => createPinchedPillowGeometry(0.36, 0.32, 0.12, 8));
+      const pillowSpots = [
+        { px: -seatWidth * 0.34, pz: -seatDepth * 0.14, ry: 0.45, rz: 0.06 },
+        { px: -seatWidth * 0.24, pz: -seatDepth * 0.18, ry: 0.2, rz: -0.04 },
+        { px: seatWidth * 0.14, pz: -seatDepth * 0.19, ry: -0.14, rz: 0.05 },
+        { px: seatWidth * 0.29, pz: -seatDepth * 0.16, ry: -0.38, rz: -0.05 },
+      ];
+      pillowSpots.forEach(({ px, pz, ry, rz }) => {
+        const pillow = new THREE.Mesh(pGeo, creamMat);
+        pillow.scale.set(0.88, 0.86, 0.88);
+        pillow.position.set(px, 0.545, pz);
+        pillow.rotation.set(-0.22, ry, rz);
+        group.add(pillow);
+      });
+    }
 
     if (parent) parent.add(group);
     return { group, primaryMesh: deck };

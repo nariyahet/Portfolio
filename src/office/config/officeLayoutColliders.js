@@ -76,19 +76,20 @@ export const OFFICE_INTERIOR_BOXES = [
   { id: "right-front-r3-s", minX: 5.5, maxX: 5.7, minY: 0.16, maxY: 3.88, minZ: -17.4, maxZ: -10.0, isPartitionWall: true },
 
   // Grand Entrance Visitor Waiting Lounge (unwanted brown reception desk completely removed)
-  { id: "entrance-wait-sofa", minX: -2.88, maxX: -1.82, minY: 0.16, maxY: 1.05, minZ: 3.88, maxZ: 6.62, blocksCamera: false },
-  { id: "entrance-wait-table", minX: -1.37, maxX: -0.53, minY: 0.16, maxY: 0.8, minZ: 4.6, maxZ: 5.9, blocksCamera: false },
-  { id: "off-wait-chair", seatId: "off-wait-chair", minX: -0.1, maxX: 0.5, minY: 0.16, maxY: 1.15, minZ: 4.45, maxZ: 5.05, blocksCamera: false },
+  { id: "entrance-wait-sofa", minX: -2.96, maxX: -1.94, minY: 0.16, maxY: 1.05, minZ: 4.1, maxZ: 6.4, blocksCamera: false },
+  { id: "entrance-wait-table", minX: -1.4, maxX: -0.6, minY: 0.16, maxY: 0.8, minZ: 4.62, maxZ: 5.88, blocksCamera: false },
+  { id: "off-wait-chair", seatId: "off-wait-chair", minX: -1.54, maxX: -0.46, minY: 0.16, maxY: 1.05, minZ: 3.26, maxZ: 4.18, blocksCamera: false },
+  { id: "off-wait-sofa-n", seatId: "off-wait-sofa-n", minX: -1.54, maxX: -0.46, minY: 0.16, maxY: 1.05, minZ: 6.32, maxZ: 7.24, blocksCamera: false },
 
   // Central Engineering Workstation Clusters (encloses BOTH oak islands + 16 seated chairs & developers)
   { id: "ws-island-1", minX: -1.5, maxX: 1.3, minY: 0.16, maxY: 1.55, minZ: -2.85, maxZ: 1.85, blocksCamera: false },
   { id: "ws-island-2", minX: -1.5, maxX: 1.3, minY: 0.16, maxY: 1.55, minZ: -10.25, maxZ: -5.55, blocksCamera: false },
 
-  // Enlarged Rear Center Soft Lounge Pavilion (3.10m x 0.98m Executive Sofa + Chairs)
+  // Enlarged Rear Center Soft Lounge Pavilion (3.10m Executive Sofa + Symmetrical One-Seater Sofas)
   { id: "rear-lounge-sofa", minX: -1.68, maxX: 1.48, minY: 0.16, maxY: 1.05, minZ: -16.78, maxZ: -15.72, blocksCamera: false },
   { id: "rear-lounge-table", minX: -0.82, maxX: 0.62, minY: 0.16, maxY: 0.8, minZ: -15.04, maxZ: -14.16, blocksCamera: false },
-  { id: "off-rear-chair-l", seatId: "off-rear-chair-l", minX: -2.25, maxX: -1.65, minY: 0.16, maxY: 1.15, minZ: -14.9, maxZ: -14.3, blocksCamera: false },
-  { id: "off-rear-chair-r", seatId: "off-rear-chair-r", minX: 1.45, maxX: 2.05, minY: 0.16, maxY: 1.15, minZ: -14.9, maxZ: -14.3, blocksCamera: false },
+  { id: "off-rear-chair-l", seatId: "off-rear-chair-l", minX: -2.68, maxX: -1.68, minY: 0.16, maxY: 1.05, minZ: -15.22, maxZ: -14.08, blocksCamera: false },
+  { id: "off-rear-chair-r", seatId: "off-rear-chair-r", minX: 1.48, maxX: 2.48, minY: 0.16, maxY: 1.05, minZ: -15.22, maxZ: -14.08, blocksCamera: false },
 
   // Left Wing Private Offices (L1, L3, L4 — expanded 6.00m wide)
   { id: "room-l1-desk", minX: -10.17, maxX: -8.65, minY: 0.16, maxY: 1.55, minZ: 5.9, maxZ: 7.8, blocksCamera: false },
@@ -132,6 +133,8 @@ export const OFFICE_INTERIOR_BOXES = [
   ]),
   { id: "off-board-n", seatId: "off-board-n", minX: 8.54, maxX: 9.16, minY: 0.16, maxY: 1.25, minZ: -0.52, maxZ: 0.08, blocksCamera: false },
   { id: "off-board-s", seatId: "off-board-s", minX: 8.54, maxX: 9.16, minY: 0.16, maxY: 1.25, minZ: -5.38, maxZ: -4.78, blocksCamera: false },
+  { id: "off-board-sofa", seatId: "off-board-sofa", minX: 8.05, maxX: 10.15, minY: 0.16, maxY: 1.05, minZ: 2.52, maxZ: 3.44, blocksCamera: false },
+  { id: "off-board-sidetable", minX: 7.42, maxX: 7.98, minY: 0.16, maxY: 0.72, minZ: 2.7, maxZ: 3.26, blocksCamera: false },
 
   // Grand CEO Executive Suite R3 (766.3 sq ft: x in [+5.60..+11.90], z in [-17.40..-6.10], 2.50m sliding doorway)
   { id: "ceo-desk", minX: 9.1, maxX: 10.6, minY: 0.16, maxY: 1.55, minZ: -12.6, maxZ: -10.1, blocksCamera: false },
@@ -139,6 +142,7 @@ export const OFFICE_INTERIOR_BOXES = [
   { id: "off-ceo-vchair-mid", seatId: "off-ceo-vchair-mid", minX: 8.1, maxX: 8.72, minY: 0.16, maxY: 1.15, minZ: -11.65, maxZ: -11.05, blocksCamera: false },
   { id: "off-ceo-vchair-2", seatId: "off-ceo-vchair-2", minX: 8.1, maxX: 8.72, minY: 0.16, maxY: 1.15, minZ: -10.8, maxZ: -10.2, blocksCamera: false },
   { id: "ceo-lounge", minX: 7.72, maxX: 10.58, minY: 0.16, maxY: 1.05, minZ: -16.82, maxZ: -14.58, blocksCamera: false },
+  { id: "off-ceo-1seater", seatId: "off-ceo-1seater", minX: 6.96, maxX: 7.94, minY: 0.16, maxY: 1.05, minZ: -15.42, maxZ: -14.28, blocksCamera: false },
   { id: "ceo-bookshelf-east", minX: 11.14, maxX: 11.74, minY: 0.16, maxY: 2.35, minZ: -16.6, maxZ: -14.7, blocksCamera: true },
 
   // Stationary Ambient NPCs in open foyer & central corridor aisle (prevent character overlap)
