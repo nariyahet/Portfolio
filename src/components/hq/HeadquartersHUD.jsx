@@ -1,9 +1,10 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "../../context/RouterContext";
 import { ELEVATOR_FLOORS } from "../../hq/elevator/elevatorConfig";
 import { getProjectBySlug } from "../../data/projects";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import OfficeInfoModal from "../office/OfficeInfoModal";
+import InteractionPromptPill from "../shared/InteractionPromptPill";
 import "../../styles/office.css";
 
 function HeadquartersHUD({
@@ -52,15 +53,62 @@ function HeadquartersHUD({
     elev.state === "MOVING" ||
     elev.state === "ARRIVING";
 
+  const [zonesMenuOpen, setZonesMenuOpen] = useState(false);
+
   const stationDialogRef = useRef(null);
   const elevatorDialogRef = useRef(null);
   const receptionDialogRef = useRef(null);
   const floor5ProjectRef = useRef(null);
+  const zonesPopoverRef = useRef(null);
 
   useDialogFocus(Boolean(floorModal && !panelOpen), stationDialogRef);
   useDialogFocus(panelOpen, elevatorDialogRef);
   useDialogFocus(Boolean(hudState.receptionDialogOpen && !panelOpen), receptionDialogRef);
   useDialogFocus(Boolean(floor5Project && !panelOpen), floor5ProjectRef);
+
+  useEffect(() => {
+    if (
+      currentFloor !== 5 ||
+      isMovingSequence ||
+      panelOpen ||
+      floorModal ||
+      floor5OfficePanel ||
+      floor5Project
+    ) {
+      setZonesMenuOpen(false);
+    }
+  }, [
+    currentFloor,
+    isMovingSequence,
+    panelOpen,
+    floorModal,
+    floor5OfficePanel,
+    floor5Project,
+  ]);
+
+  useEffect(() => {
+    if (!zonesMenuOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (
+        zonesPopoverRef.current &&
+        !zonesPopoverRef.current.contains(event.target) &&
+        !event.target.closest?.(".hq-zones-toggle")
+      ) {
+        setZonesMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setZonesMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [zonesMenuOpen]);
 
   const currentFloorInfo =
     ELEVATOR_FLOORS.find((f) => f.floor === currentFloor) || ELEVATOR_FLOORS[0];
@@ -109,7 +157,8 @@ function HeadquartersHUD({
       <Link to="/portfolio" className="hq-skip-link">
         Skip 3D / Open 2D Portfolio
       </Link>
-      <div className="hq-topbar">
+      <div className="hq-hud-top-wrap">
+        <div className="hq-topbar">
         <div className="hq-brand">
           <span className="hq-brand-dot" aria-hidden="true" />
           <strong>HETNARIYA.DEV</strong>
@@ -204,6 +253,18 @@ function HeadquartersHUD({
             </>
           ) : (
             <>
+              {currentFloor === 5 && (
+                <button
+                  type="button"
+                  className={`hq-chip-btn hq-zones-toggle ${zonesMenuOpen ? "is-active" : ""}`}
+                  aria-expanded={zonesMenuOpen}
+                  aria-haspopup="menu"
+                  disabled={elevBusy || panelOpen}
+                  onClick={() => setZonesMenuOpen((prev) => !prev)}
+                >
+                  Zones ▾
+                </button>
+              )}
               <button
                 type="button"
                 className="hq-chip-btn is-accent"
@@ -241,6 +302,78 @@ function HeadquartersHUD({
             View 2D Portfolio
           </Link>
         </div>
+        </div>
+
+        {currentFloor === 5 && zonesMenuOpen && !isMovingSequence && !panelOpen && (
+        <div
+          ref={zonesPopoverRef}
+          className="hq-zones-popover hq-hud-input-guard"
+          role="menu"
+          aria-label="Floor 5 Main Portfolio Office Zones"
+        >
+          <div className="hq-zones-popover-head">
+            <span>FLOOR 05 · OFFICE ZONES</span>
+            <button
+              type="button"
+              className="hq-zones-popover-close"
+              onClick={() => setZonesMenuOpen(false)}
+              aria-label="Close zones menu"
+            >
+              ×
+            </button>
+          </div>
+          <div className="hq-zones-popover-list">
+            {!hudState.floor5InOffice ? (
+              <button
+                type="button"
+                role="menuitem"
+                className="hq-zone-menu-btn is-primary"
+                onClick={() => {
+                  setZonesMenuOpen(false);
+                  onEnterFloor5Office?.();
+                }}
+              >
+                <span>Enter Main Portfolio Office</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                role="menuitem"
+                className="hq-zone-menu-btn"
+                onClick={() => {
+                  setZonesMenuOpen(false);
+                  onWalkFloor5Zone?.("lobby");
+                }}
+              >
+                <span>← Floor 5 Lobby</span>
+                <span aria-hidden="true">↩</span>
+              </button>
+            )}
+            {[
+              { id: "reception", label: "Lobby Reception" },
+              { id: "about", label: "Private Offices (About)" },
+              { id: "skills", label: "Workstations (Skills)" },
+              { id: "projects", label: "Conference Room (Projects)" },
+              { id: "services", label: "Rear Lounge (Services)" },
+              { id: "contact", label: "CEO Office (Contact)" },
+            ].map((z) => (
+              <button
+                key={z.id}
+                type="button"
+                role="menuitem"
+                className="hq-zone-menu-btn"
+                onClick={() => {
+                  setZonesMenuOpen(false);
+                  onWalkFloor5Zone?.(z.id);
+                }}
+              >
+                {z.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        )}
       </div>
 
       {elev.statusNote && !panelOpen && (
@@ -262,17 +395,13 @@ function HeadquartersHUD({
         !floor5OfficePanel &&
         !floor5Project && (
         <div className="hq-hud-middle">
-          <button
-            type="button"
-            className="hq-hint-pill"
+          <InteractionPromptPill
+            hintId={hudState.activeHint.id}
+            title={hudState.activeHint.title}
+            actionText={hudState.activeHint.actionText}
             onClick={onTriggerInteract}
-          >
-            <span className="hq-hint-key">E</span>
-            <span className="hq-hint-text">
-              <strong>{hudState.activeHint.title}</strong>
-              <small>{hudState.activeHint.actionText}</small>
-            </span>
-          </button>
+            className="hq-hint-pill"
+          />
         </div>
       )}
 
@@ -510,86 +639,50 @@ function HeadquartersHUD({
       )}
 
       <div className="hq-hud-bottom">
-        <div className="hq-caption-card">
-          <div className="hq-caption-meta">
-            {isMovingSequence
-              ? `Elevator Transit · Target FL ${String(targetFloor).padStart(2, "0")}`
-              : locationLabel}
+        {!(!isMovingSequence && currentFloor === 5) && (
+          <div className="hq-caption-card">
+            <div className="hq-caption-meta">
+              {isMovingSequence
+                ? `Elevator Transit · Target FL ${String(targetFloor).padStart(2, "0")}`
+                : locationLabel}
+            </div>
+            <strong>
+              {isMovingSequence
+                ? `Traveling to Floor ${String(targetFloor).padStart(2, "0")} — ${elev.targetFloorTitle || activeFloorInfo.title}`
+                : activeDisplayFloor > 1
+                  ? `Floor ${activeDisplayFloor} — ${activeFloorInfo.title}`
+                  : hudState.insideVestibule
+                    ? "Floor 1 — Grand Reception Lobby"
+                    : "Corporate Headquarters — Ground Plaza"}
+            </strong>
+            <p>
+              {isMovingSequence
+                ? `Doors secured while the elevator travels to Floor ${String(targetFloor).padStart(2, "0")}.`
+                : activeDisplayFloor > 1
+                  ? `${activeFloorInfo.subtitle} · Walk around to inspect displays (E / Click) or return to the Elevator.`
+                  : hudState.insideVestibule
+                    ? "Speak with the Receptionist (E), explore the waiting lounges, or step into the left-side Elevator Bank to travel Floors 1–10."
+                    : "Explore the 10-story Titanium Graphite headquarters exterior, walk through the automated glass doors, and ride the elevator."}
+            </p>
+            {!isMovingSequence && !isFloor1 && currentFloor !== 5 && floorStations.length > 0 && (
+              <div className="hq-station-quickstrip" aria-label="Floor stations">
+                {floorStations.slice(0, 6).map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    className="hq-station-chip"
+                    onClick={() => onInspectStation(st.id)}
+                  >
+                    {st.title}
+                  </button>
+                ))}
+              </div>
+            )}
+            <span className="hq-controls-hint">
+              WASD move · Drag orbit · Wheel zoom · E interact · Esc exit
+            </span>
           </div>
-          <strong>
-            {isMovingSequence
-              ? `Traveling to Floor ${String(targetFloor).padStart(2, "0")} — ${elev.targetFloorTitle || activeFloorInfo.title}`
-              : activeDisplayFloor > 1
-                ? `Floor ${activeDisplayFloor} — ${activeFloorInfo.title}`
-                : hudState.insideVestibule
-                  ? "Floor 1 — Grand Reception Lobby"
-                  : "Corporate Headquarters — Ground Plaza"}
-          </strong>
-          <p>
-            {isMovingSequence
-              ? `Doors secured while the elevator travels to Floor ${String(targetFloor).padStart(2, "0")}.`
-              : activeDisplayFloor > 1
-                ? `${activeFloorInfo.subtitle} · Walk around to inspect displays (E / Click) or return to the Elevator.`
-                : hudState.insideVestibule
-                  ? "Speak with the Receptionist (E), explore the waiting lounges, or step into the left-side Elevator Bank to travel Floors 1–10."
-                  : "Explore the 10-story Titanium Graphite headquarters exterior, walk through the automated glass doors, and ride the elevator."}
-          </p>
-          {!isMovingSequence && !isFloor1 && currentFloor !== 5 && floorStations.length > 0 && (
-            <div className="hq-station-quickstrip" aria-label="Floor stations">
-              {floorStations.slice(0, 6).map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  className="hq-station-chip"
-                  onClick={() => onInspectStation(st.id)}
-                >
-                  {st.title}
-                </button>
-              ))}
-            </div>
-          )}
-          {!isMovingSequence && currentFloor === 5 && (
-            <div className="hq-station-quickstrip" aria-label="Floor 5 Office zones">
-              {!hudState.floor5InOffice ? (
-                <button
-                  type="button"
-                  className="hq-chip-btn is-accent"
-                  onClick={onEnterFloor5Office}
-                >
-                  Enter Main Portfolio Office →
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="hq-station-chip"
-                  onClick={() => onWalkFloor5Zone?.("lobby")}
-                >
-                  ← Floor 5 Lobby
-                </button>
-              )}
-              {[
-                { id: "reception", label: "Lobby Reception" },
-                { id: "about", label: "Private Offices" },
-                { id: "skills", label: "Workstations" },
-                { id: "projects", label: "Conference Room" },
-                { id: "services", label: "Rear Lounge" },
-                { id: "contact", label: "CEO Office" },
-              ].map((z) => (
-                <button
-                  key={z.id}
-                  type="button"
-                  className="hq-station-chip"
-                  onClick={() => onWalkFloor5Zone?.(z.id)}
-                >
-                  {z.label}
-                </button>
-              ))}
-            </div>
-          )}
-          <span className="hq-controls-hint">
-            WASD move · Drag orbit · Wheel zoom · E interact · Esc exit
-          </span>
-        </div>
+        )}
 
         {currentFloor === 5 && floor5MeetingContext && !panelOpen && (
           <div
@@ -715,6 +808,18 @@ function HeadquartersHUD({
             Walk straight into any department or jump directly to a portfolio station.
           </p>
           <div className="office-reception-actions">
+            {!hudState.floor5InOffice && (
+              <button
+                type="button"
+                className="office-reception-opt"
+                onClick={() => {
+                  onCloseFloor5Panel?.();
+                  onEnterFloor5Office?.();
+                }}
+              >
+                Enter Main Portfolio Office →
+              </button>
+            )}
             {[
               { id: "about", label: "About Het Nariya" },
               { id: "skills", label: "Skills & Tech Stack" },

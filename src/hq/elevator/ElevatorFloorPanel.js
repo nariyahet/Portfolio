@@ -4,6 +4,7 @@ import {
   createLuxuryFurnitureFactory,
   createRoundedSlabGeometry,
 } from "../../shared/furniture/createLuxuryFurniture";
+import { createWarmOfficeMaterials } from "../../office/scene/createWarmOfficeMaterials";
 import {
   animateAmbientHuman,
   createHumanRigFactory,
@@ -11,8 +12,9 @@ import {
 import { buildLuxuryElevatorCabin } from "./buildLuxuryElevatorCabin";
 
 /**
- * Abstract contemporary executive gallery artwork texture in Floor 05's strict
- * Monochrome Black & Grey palette (#17191D, #252930, #353B44, #555D68, #AEB5BE).
+ * Abstract contemporary executive gallery artwork texture in Floor 05's warm luxury
+ * palette: Deep Charcoal (#16171B), Espresso Walnut (#4A2E1B), Warm Ivory (#EAE0D0),
+ * Champagne Gold (#C5A477), and Subtle Bronze (#8E6947).
  */
 function createFloor5AbstractArtTexture(track) {
   const canvas = document.createElement("canvas");
@@ -21,64 +23,64 @@ function createFloor5AbstractArtTexture(track) {
   const c = canvas.getContext("2d");
   if (!c) return null;
 
-  // Matte architectural canvas gradient
+  // Matte espresso-charcoal architectural canvas gradient
   const bg = c.createLinearGradient(0, 0, 768, 448);
-  bg.addColorStop(0, "#1c1f24");
-  bg.addColorStop(0.5, "#252930");
-  bg.addColorStop(1, "#17191d");
+  bg.addColorStop(0, "#1d1a18");
+  bg.addColorStop(0.5, "#28221e");
+  bg.addColorStop(1, "#161514");
   c.fillStyle = bg;
   c.fillRect(0, 0, 768, 448);
 
   // Subtle woven linen grain
-  c.fillStyle = "rgba(255,255,255,0.018)";
+  c.fillStyle = "rgba(234, 224, 208, 0.024)";
   for (let y = 0; y < 448; y += 6) {
     c.fillRect(0, y, 768, 1);
   }
 
-  // Deep graphite & matte slate structural forms
-  c.fillStyle = "#353b44";
+  // Deep espresso walnut & warm ivory structural composition
+  c.fillStyle = "#3f2b1d";
   c.fillRect(58, 46, 224, 356);
 
-  c.fillStyle = "#17191d";
+  c.fillStyle = "#161514";
   c.beginPath();
   c.arc(270, 240, 146, -Math.PI * 0.5, Math.PI * 0.5);
   c.closePath();
   c.fill();
 
-  // Overlapping architectural light-grey monolith & arch relief
-  c.fillStyle = "#555d68";
+  // Overlapping warm ivory monolith & arch relief
+  c.fillStyle = "#ded2c1";
   c.beginPath();
   c.roundRect(298, 72, 168, 304, [84, 84, 0, 0]);
   c.fill();
 
   const orb = c.createRadialGradient(545, 190, 16, 545, 190, 145);
-  orb.addColorStop(0, "#e2e6ea");
-  orb.addColorStop(0.55, "#aeb5be");
-  orb.addColorStop(1, "rgba(174, 181, 190, 0.08)");
+  orb.addColorStop(0, "#f2e5d2");
+  orb.addColorStop(0.55, "#c5a477");
+  orb.addColorStop(1, "rgba(197, 164, 119, 0.08)");
   c.fillStyle = orb;
   c.beginPath();
   c.arc(545, 190, 140, 0, Math.PI * 2);
   c.fill();
 
-  // Crisp silver architectural linework & geometric balance anchors
-  c.strokeStyle = "#aeb5be";
+  // Champagne-gold architectural linework & geometric balance anchors
+  c.strokeStyle = "#c5a477";
   c.lineWidth = 3;
   c.beginPath();
   c.moveTo(48, 344);
   c.lineTo(712, 344);
   c.stroke();
 
-  c.strokeStyle = "rgba(226, 230, 234, 0.45)";
+  c.strokeStyle = "rgba(242, 229, 210, 0.55)";
   c.lineWidth = 2;
   c.beginPath();
   c.arc(382, 224, 132, Math.PI * 0.15, Math.PI * 1.35);
   c.stroke();
 
-  // Crisp white/silver sculptural accent bar
-  c.fillStyle = "#e6eaef";
+  // Brushed champagne sculptural accent bar & deep bronze block
+  c.fillStyle = "#c5a477";
   c.fillRect(496, 128, 18, 228);
 
-  c.fillStyle = "#17191d";
+  c.fillStyle = "#5c3f2b";
   c.fillRect(536, 272, 142, 92);
 
   const tex = track(new THREE.CanvasTexture(canvas));
@@ -175,13 +177,10 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   const portalZ = ELEVATOR_CONFIG.portalZ; // -6.55
 
   // ========================
-  // 4. SAFE UPPER FLOOR LANDING PLATFORM (Floors 2–10 Placeholder Vestibule)
-  // Visible ONLY when activeFloor > 1 while doors close/arrive
-  // ========================
   // 4. FLOOR 5 MAIN PORTFOLIO OFFICE LUXURY LOBBY & TRANSPARENT ENTRANCE
-  // Strictly Monochrome Luxury Palette:
-  // Matte Black (#17191D), Charcoal (#252930), Graphite (#353B44),
-  // Slate Grey (#555D68), Soft Light Grey (#AEB5BE)
+  // Unified Warm Luxury Palette matching Main Portfolio Office:
+  // Matte Black (#16171B), Espresso Walnut (#3D281C / #5D3E2A),
+  // Warm Ivory (#EAE0D0), Champagne Gold (#C5A477), Subtle Bronze (#6E523A)
   // Shown when activeFloor === 5; looks straight into live 7-Zone Office
   // ========================
   const landingGroup = new THREE.Group();
@@ -189,31 +188,35 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   scene.add(landingGroup);
 
   const f5Furniture = createLuxuryFurnitureFactory(quality, track);
-  const f5BlackMat = f5Furniture.makeMetalMat(0x17191d, 0.42, 0.72);
-  const f5CharcoalMat = track(
-    new THREE.MeshStandardMaterial({ color: 0x252930, roughness: 0.56, metalness: 0.24 }),
-  );
-  const f5GraphiteMat = f5Furniture.makeMetalMat(0x353b44, 0.38, 0.62);
-  const f5SilverMat = f5Furniture.makeMetalMat(0xaeb5be, 0.28, 0.84);
-  const f5CharcoalUpholstery = f5Furniture.makeFabricMat(0x252930, 0x17191d, 0.84);
-  const f5GraphiteUpholstery = f5Furniture.makeFabricMat(0x353b44, 0x252930, 0.82);
-  const f5SlatePillowMat = f5Furniture.makeFabricMat(0x555d68, 0x353b44, 0.8);
-  const f5LightGreyPillowMat = f5Furniture.makeFabricMat(0xaeb5be, 0x89919b, 0.76);
-  const f5BlackMarbleMat = f5Furniture.makeMarbleMat(0x1b1e23, 0x353b44, 0.22);
-  const f5RugMat = f5Furniture.makeFabricMat(0x252930, 0x17191d, 0.92);
-  const f5RunnerMat = f5Furniture.makeFabricMat(0x2b3038, 0x1d2127, 0.88);
+  const f5WarmMats = createWarmOfficeMaterials(track, f5Furniture);
+  const f5BlackMat = f5Furniture.makeMetalMat(0x16171b, 0.4, 0.72);
+  const f5WalnutBodyMat = f5WarmMats.walnut;
+  const f5DarkWalnutMat = f5WarmMats.darkOak;
+  const f5BronzeMat = f5WarmMats.bronzeFrame;
+  const f5ChampagneMat = f5WarmMats.champagneGold;
+  const f5IvoryWallMat = f5WarmMats.ivoryWall;
+  const f5CreamCeilingMat = f5WarmMats.creamCeiling;
+  const f5CreamMarbleMat = f5Furniture.makeMarbleMat(0xf0e7db, 0xcab9a3, 0.18);
+  const f5DarkMarbleMat = f5Furniture.makeMarbleMat(0x211c19, 0x4b3b2f, 0.22);
+  const f5RugMat = f5WarmMats.wovenRug;
+  const f5RunnerMat = f5WarmMats.walkwayCarpet;
   const f5GlassMat = track(
     new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
+      color: 0xf4eee6,
       roughness: 0.05,
-      metalness: 0.14,
+      metalness: 0.12,
       transparent: true,
       opacity: 0.16,
       depthWrite: false,
       side: THREE.DoubleSide,
     }),
   );
-  const f5FloorMat = f5Furniture.makeMarbleMat(0x525862, 0x393e47, 0.56);
+  const f5FloorMat = f5WarmMats.floorTile;
+  const f5NicheMat = track(
+    new THREE.MeshStandardMaterial({ color: 0x261a12, roughness: 0.62, metalness: 0.14 }),
+  );
+  const f5CeramicBronzeMat = f5Furniture.makeMetalMat(0x8e6947, 0.36, 0.48);
+  const f5LinenShadeMat = f5Furniture.makeFabricMat(0xf3ece1, 0xd8cbb8, 0.86);
 
   const addLandingBox = (w, h, d, x, y, z, mat, cast = false) => {
     const mesh = new THREE.Mesh(track(new THREE.BoxGeometry(w, h, d)), mat);
@@ -224,48 +227,48 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     return mesh;
   };
 
-  // Floor 05 Honed Architectural Slate Deck + Graphite Threshold (flush up to z = -0.15)
+  // Floor 05 Warm Travertine Deck + Espresso & Champagne Threshold (flush up to z = -0.15)
   addLandingBox(12.6, 0.08, 6.4, 0, 0.06, -3.35, f5FloorMat);
   addLandingBox(12.6, 0.02, 0.24, 0, 0.095, -0.15, f5BlackMat);
 
-  // Dark Charcoal Corridor Runner leading directly from Elevator (-6.2) to Glass Entrance (-0.3)
+  // Tailored Warm Charcoal Corridor Runner bordered in Champagne Gold (Elevator -6.2 -> Glass Entrance -0.3)
   addLandingBox(2.46, 0.018, 5.7, 0, 0.109, -3.2, f5RunnerMat);
-  addLandingBox(0.06, 0.02, 5.7, -1.26, 0.11, -3.2, f5GraphiteMat);
-  addLandingBox(0.06, 0.02, 5.7, 1.26, 0.11, -3.2, f5GraphiteMat);
+  addLandingBox(0.06, 0.02, 5.7, -1.26, 0.11, -3.2, f5ChampagneMat);
+  addLandingBox(0.06, 0.02, 5.7, 1.26, 0.11, -3.2, f5ChampagneMat);
 
-  // East Wing Luxury Lounge Woven Charcoal Area Rug (framed by Slate border)
-  addLandingBox(4.1, 0.014, 4.35, 4.18, 0.106, -3.38, f5GraphiteMat);
+  // East Wing Luxury Lounge Woven Sand-Ivory Area Rug framed in Dark Espresso Walnut
+  addLandingBox(4.1, 0.014, 4.35, 4.18, 0.106, -3.38, f5DarkWalnutMat);
   addLandingBox(3.92, 0.022, 4.18, 4.18, 0.112, -3.38, f5RugMat);
 
-  // Side Architectural Charcoal Walls & Fluted Matte Black Wall Relief
-  addLandingBox(0.32, 3.96, 6.4, -6.35, 2.02, -3.35, f5CharcoalMat);
-  addLandingBox(0.32, 3.96, 6.4, 6.35, 2.02, -3.35, f5CharcoalMat);
+  // Side Warm Ivory Plaster Walls + Matte Black Plinth Baseboards
+  addLandingBox(0.32, 3.96, 6.4, -6.35, 2.02, -3.35, f5IvoryWallMat);
+  addLandingBox(0.32, 3.96, 6.4, 6.35, 2.02, -3.35, f5IvoryWallMat);
   addLandingBox(12.6, 0.14, 0.1, -0.0, 0.17, -6.48, f5BlackMat);
   addLandingBox(0.1, 0.14, 6.35, -6.16, 0.17, -3.35, f5BlackMat);
   addLandingBox(0.1, 0.14, 6.35, 6.16, 0.17, -3.35, f5BlackMat);
 
-  // Architectural vertical fluted slats on West Wall flanking the Gallery Artwork Zone
+  // Architectural Vertical Walnut Fluted Slats + Espresso Backing Panel behind West Reception (-X)
   for (let i = 0; i < 6; i += 1) {
-    addLandingBox(0.07, 3.65, 0.12, -6.16, 2.0, -6.05 + i * 0.24, f5BlackMat);
-    addLandingBox(0.07, 3.65, 0.12, -6.16, 2.0, -1.7 + i * 0.24, f5BlackMat);
+    addLandingBox(0.07, 3.65, 0.12, -6.16, 2.0, -6.05 + i * 0.24, f5DarkWalnutMat);
+    addLandingBox(0.07, 3.65, 0.12, -6.16, 2.0, -1.7 + i * 0.24, f5DarkWalnutMat);
   }
-  // Matte Graphite Gallery Panel backing on West Wall (-X)
-  addLandingBox(0.06, 3.3, 2.95, -6.17, 2.0, -3.35, f5GraphiteMat);
+  addLandingBox(0.06, 3.3, 2.95, -6.17, 2.0, -3.35, f5WalnutBodyMat);
+  addLandingBox(0.08, 3.3, 0.05, -6.15, 2.0, -4.83, f5ChampagneMat);
+  addLandingBox(0.08, 3.3, 0.05, -6.15, 2.0, -1.87, f5ChampagneMat);
 
-  // East Wall (+X) Feature Panel behind Sofa + Fluted Matte Black Bays
-  addLandingBox(0.06, 3.45, 3.35, 6.17, 2.0, -3.28, f5GraphiteMat);
-  addLandingBox(0.08, 3.45, 0.05, 6.15, 2.0, -4.96, f5SilverMat);
-  addLandingBox(0.08, 3.45, 0.05, 6.15, 2.0, -1.6, f5SilverMat);
+  // East Wall (+X) Walnut Feature Panel behind Sofa framed in Champagne Gold + Walnut Fluted Bays
+  addLandingBox(0.06, 3.45, 3.35, 6.17, 2.0, -3.28, f5WalnutBodyMat);
+  addLandingBox(0.08, 3.45, 0.05, 6.15, 2.0, -4.96, f5ChampagneMat);
+  addLandingBox(0.08, 3.45, 0.05, 6.15, 2.0, -1.6, f5ChampagneMat);
   for (let i = 0; i < 5; i += 1) {
-    addLandingBox(0.07, 3.65, 0.12, 6.16, 2.0, -6.08 + i * 0.22, f5BlackMat);
-    addLandingBox(0.07, 3.65, 0.12, 6.16, 2.0, -1.42 + i * 0.22, f5BlackMat);
+    addLandingBox(0.07, 3.65, 0.12, 6.16, 2.0, -6.08 + i * 0.22, f5DarkWalnutMat);
+    addLandingBox(0.07, 3.65, 0.12, 6.16, 2.0, -1.42 + i * 0.22, f5DarkWalnutMat);
   }
 
   // Split South Crystal-Clear Glass Partition Wings (z = -0.15) revealing the live 7-Zone Office
   [-3.82, 3.82].forEach((wingX) => {
-    // Sleek low 0.42m Matte Black dado + Graphite cap so Interior Reception & Lounge are clear down low
-    addLandingBox(4.95, 0.4, 0.22, wingX, 0.3, -0.15, f5BlackMat);
-    addLandingBox(4.95, 0.06, 0.26, wingX, 0.53, -0.15, f5GraphiteMat);
+    addLandingBox(4.95, 0.4, 0.22, wingX, 0.3, -0.15, f5DarkWalnutMat);
+    addLandingBox(4.95, 0.06, 0.26, wingX, 0.53, -0.15, f5BronzeMat);
     const wingGlass = new THREE.Mesh(
       track(new THREE.BoxGeometry(4.95, 2.92, 0.06)),
       f5GlassMat,
@@ -273,37 +276,37 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     wingGlass.position.set(wingX, 2.02, -0.15);
     wingGlass.renderOrder = 2;
     landingGroup.add(wingGlass);
-    // Clean upper transom rail at y = 3.50
-    addLandingBox(4.95, 0.14, 0.24, wingX, 3.54, -0.15, f5GraphiteMat);
-    addLandingBox(4.95, 0.44, 0.24, wingX, 3.82, -0.15, f5CharcoalMat);
+    // Clean upper transom rail & warm ivory fascia at y = 3.50..4.04
+    addLandingBox(4.95, 0.14, 0.24, wingX, 3.54, -0.15, f5BronzeMat);
+    addLandingBox(4.95, 0.44, 0.24, wingX, 3.82, -0.15, f5IvoryWallMat);
   });
 
-  // Slender Matte Black Architectural Glass Mullions along South Glass Facade
+  // Slender Warm Bronze Architectural Glass Mullions along South Glass Facade
   [-6.16, -4.62, -2.96, 2.96, 4.62, 6.16].forEach((mx) => {
-    addLandingBox(0.08, 3.05, 0.14, mx, 2.02, -0.15, f5BlackMat);
+    addLandingBox(0.08, 3.05, 0.14, mx, 2.02, -0.15, f5BronzeMat);
   });
 
-  // Matte Black & Graphite Office Entrance Doorway Frame + Overhead Pocket Track (z = -0.15 .. -0.24)
-  addLandingBox(0.18, 2.78, 0.24, -1.31, 1.46, -0.15, f5BlackMat);
-  addLandingBox(0.18, 2.78, 0.24, 1.31, 1.46, -0.15, f5BlackMat);
-  addLandingBox(2.8, 0.1, 0.28, 0, 2.8, -0.15, f5GraphiteMat);
-  addLandingBox(2.84, 1.2, 0.24, 0, 3.45, -0.15, f5CharcoalMat);
-  addLandingBox(5.1, 0.075, 0.12, 0, 2.76, -0.24, f5BlackMat);
+  // Espresso & Warm Bronze Office Entrance Doorway Frame + Overhead Pocket Track (z = -0.15 .. -0.24)
+  addLandingBox(0.18, 2.78, 0.24, -1.31, 1.46, -0.15, f5BronzeMat);
+  addLandingBox(0.18, 2.78, 0.24, 1.31, 1.46, -0.15, f5BronzeMat);
+  addLandingBox(2.8, 0.1, 0.28, 0, 2.8, -0.15, f5ChampagneMat);
+  addLandingBox(2.84, 1.2, 0.24, 0, 3.45, -0.15, f5IvoryWallMat);
+  addLandingBox(5.1, 0.075, 0.12, 0, 2.76, -0.24, f5BronzeMat);
 
-  // Coffered Architectural Ceiling + Recessed Lights + Suspended Monochrome Linear Pendant
-  addLandingBox(12.8, 0.12, 6.5, 0, 4.02, -3.35, f5CharcoalMat);
+  // Coffered Warm Cream Ceiling + Recessed Lights + Suspended Matte Black & Champagne Linear Pendants
+  addLandingBox(12.8, 0.12, 6.5, 0, 4.02, -3.35, f5CreamCeilingMat);
   addLandingBox(4.6, 0.05, 0.24, 0, 3.94, -4.4, mats.ceilingLight);
   addLandingBox(3.4, 0.05, 0.22, 0, 3.94, -1.55, mats.ceilingLight);
 
-  // Suspended Minimalist Matte Black Linear Pendant over East Lounge Seating
+  // Suspended Minimalist Matte Black & Champagne-Gold Linear Pendant over East Lounge Seating
   addLandingBox(0.2, 0.06, 2.5, 4.18, 3.52, -3.3, f5BlackMat);
   addLandingBox(0.12, 0.025, 2.38, 4.18, 3.485, -3.3, mats.ceilingLight);
-  addLandingBox(0.025, 0.48, 0.025, 4.18, 3.78, -4.3, f5GraphiteMat);
-  addLandingBox(0.025, 0.48, 0.025, 4.18, 3.78, -2.3, f5GraphiteMat);
+  addLandingBox(0.025, 0.48, 0.025, 4.18, 3.78, -4.3, f5ChampagneMat);
+  addLandingBox(0.025, 0.48, 0.025, 4.18, 3.78, -2.3, f5ChampagneMat);
 
-  // Balanced Warm-Neutral Interior Illumination so Black/Grey Luxury Furniture Sculpting Shines
+  // Balanced Warm Interior Illumination matching Main Portfolio Office
   const f5CenterLight = new THREE.PointLight(
-    0xfaf7f2,
+    0xfff3e2,
     quality.tier === "low" ? 18 : 16,
     13,
     1.35,
@@ -312,21 +315,21 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   landingGroup.add(f5CenterLight);
 
   if (quality.tier !== "low") {
-    const f5LoungeLight = new THREE.PointLight(0xf6f3ec, 15, 11, 1.35);
+    const f5LoungeLight = new THREE.PointLight(0xffedd4, 15, 11, 1.35);
     f5LoungeLight.position.set(3.85, 3.12, -3.35);
-    const f5ArtLight = new THREE.PointLight(0xfaf8f5, 11, 8, 1.45);
+    const f5ArtLight = new THREE.PointLight(0xfff1dc, 11, 8, 1.45);
     f5ArtLight.position.set(-4.35, 3.05, -3.35);
     landingGroup.add(f5LoungeLight, f5ArtLight);
   }
 
-  // Floor 5 Overhead Office Portal Sign (Positioned cleanly below Top HUD) + Glass Sliding Doors
+  // Floor 5 Overhead Office Portal Sign (Matte Black + Warm Ivory + Champagne Gold) + Glass Sliding Doors
   const floor5PortalMeshes = [];
   const portalHeaderTex = ctx.createSignTexture(
     "MAIN PORTFOLIO OFFICE",
     "ENTER 7-ZONE 3D CAMPUS · FLOOR 05",
-    "#17191d",
-    "#aeb5be",
-    "#555d68",
+    "#15161a",
+    "#f3ece1",
+    "#c5a477",
   );
   if (portalHeaderTex) {
     track(portalHeaderTex);
@@ -344,7 +347,6 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
 
   const buildOfficePortalDoor = (initX) => {
     const dGroup = new THREE.Group();
-    // Pocket-tracked just inside the lobby mullions so sliding doors never clip sidelight frames
     dGroup.position.set(initX, 0.08, -0.24);
     const glassLeaf = new THREE.Mesh(
       track(new THREE.BoxGeometry(1.18, 2.68, 0.05)),
@@ -353,34 +355,34 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     glassLeaf.position.y = 1.38;
     glassLeaf.renderOrder = 3;
 
-    // Ultra-slim Matte Black perimeter door stiles (clear center seam so interior RECEPTION isn't split)
+    // Warm Bronze perimeter door stiles & Champagne Gold pull bars (matches Main Office glass doors)
     const outerStile = new THREE.Mesh(
       track(new THREE.BoxGeometry(0.055, 2.7, 0.075)),
-      f5BlackMat,
+      f5BronzeMat,
     );
     outerStile.position.set(initX < 0 ? -0.565 : 0.565, 1.39, 0);
 
     const kickPlate = new THREE.Mesh(
       track(new THREE.BoxGeometry(1.18, 0.09, 0.075)),
-      f5BlackMat,
+      f5BronzeMat,
     );
     kickPlate.position.y = 0.045;
 
     const topRail = new THREE.Mesh(
       track(new THREE.BoxGeometry(1.18, 0.07, 0.075)),
-      f5BlackMat,
+      f5BronzeMat,
     );
     topRail.position.y = 2.72;
 
     const handleBar = new THREE.Mesh(
       track(new THREE.CylinderGeometry(0.015, 0.015, 0.72, 10)),
-      f5SilverMat,
+      f5ChampagneMat,
     );
     handleBar.position.set(initX < 0 ? 0.45 : -0.45, 1.18, -0.045);
 
     const handleBarInt = new THREE.Mesh(
       track(new THREE.CylinderGeometry(0.015, 0.015, 0.72, 10)),
-      f5SilverMat,
+      f5ChampagneMat,
     );
     handleBarInt.position.set(initX < 0 ? 0.45 : -0.45, 1.18, 0.045);
 
@@ -396,7 +398,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   const floor5RightDoor = buildOfficePortalDoor(0.59);
 
   // ========================
-  // EAST WALL (+X): SINGLE RELOCATED FRAMED EXECUTIVE ARTWORK ABOVE SOFA
+  // EAST WALL (+X): FRAMED EXECUTIVE GALLERY ARTWORK ABOVE SOFA
   // ========================
   const artGroup = new THREE.Group();
   artGroup.position.set(6.13, 2.22, -3.28);
@@ -405,7 +407,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
 
   const outerFrame = new THREE.Mesh(
     track(createRoundedSlabGeometry(2.58, 1.54, 0.08, 0.04, 0.012, 3, 1)),
-    f5BlackMat,
+    f5DarkWalnutMat,
   );
   outerFrame.rotation.x = Math.PI / 2;
   outerFrame.castShadow = Boolean(quality.shadows);
@@ -413,7 +415,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
 
   const innerBezel = new THREE.Mesh(
     track(new THREE.BoxGeometry(2.42, 1.38, 0.05)),
-    f5SilverMat,
+    f5ChampagneMat,
   );
   innerBezel.position.z = 0.022;
   artGroup.add(innerBezel);
@@ -423,7 +425,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     const artCanvasMat = track(
       new THREE.MeshStandardMaterial({
         map: artTex,
-        roughness: 0.56,
+        roughness: 0.54,
         metalness: 0.08,
       }),
     );
@@ -435,7 +437,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     artGroup.add(artCanvasMesh);
   }
 
-  // Gallery Picture Light Fixture centered above the framed abstract painting
+  // Gallery Picture Light Fixture centered above the framed abstract artwork
   const picBarStem = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.1, 0.06, 0.24)),
     f5BlackMat,
@@ -443,7 +445,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   picBarStem.position.set(0, 0.89, 0.12);
   const picBarTube = new THREE.Mesh(
     track(new THREE.BoxGeometry(1.14, 0.045, 0.08)),
-    f5GraphiteMat,
+    f5ChampagneMat,
   );
   picBarTube.position.set(0, 0.89, 0.24);
   const picBarGlow = new THREE.Mesh(
@@ -459,9 +461,9 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   const recBackdropSignTex = ctx.createSignTexture(
     "HETNARIYA.DEV",
     "FLOOR 05 · MAIN PORTFOLIO RECEPTION",
-    "#17191d",
-    "#aeb5be",
-    "#555d68",
+    "#15161a",
+    "#f3ece1",
+    "#c5a477",
   );
   if (recBackdropSignTex) {
     track(recBackdropSignTex);
@@ -476,7 +478,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     floor5PortalMeshes.push(recBackdropPlane);
   }
 
-  // Architectural Matte Charcoal & Slate Floor 05 Reception Counter (rotY = +PI/2 facing +X walkway)
+  // Architectural Espresso Walnut & Cream Marble Reception Counter (rotY = +PI/2 facing +X walkway)
   const f5RecGroup = new THREE.Group();
   f5RecGroup.position.set(-4.02, 0.1, -3.35);
   f5RecGroup.rotation.y = Math.PI / 2;
@@ -499,22 +501,19 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
 
   const recBaseMesh = new THREE.Mesh(recBaseGeo, f5BlackMat);
   recBaseMesh.position.y = 0.04;
-  const recBodyMesh = new THREE.Mesh(recBodyGeo, f5CharcoalMat);
+  const recBodyMesh = new THREE.Mesh(recBodyGeo, f5WalnutBodyMat);
   recBodyMesh.position.y = 0.44;
   recBodyMesh.castShadow = Boolean(quality.shadows);
   recBodyMesh.receiveShadow = Boolean(quality.shadows);
-  const recTrimMesh = new THREE.Mesh(recTrimGeo, f5SilverMat);
+  const recTrimMesh = new THREE.Mesh(recTrimGeo, f5ChampagneMat);
   recTrimMesh.position.y = 0.84;
-  const recTopMesh = new THREE.Mesh(recTopGeo, f5BlackMarbleMat);
+  const recTopMesh = new THREE.Mesh(recTopGeo, f5CreamMarbleMat);
   recTopMesh.position.y = 0.89;
   recTopMesh.castShadow = Boolean(quality.shadows);
   recTopMesh.receiveShadow = Boolean(quality.shadows);
   f5RecGroup.add(recBaseMesh, recBodyMesh, recTrimMesh, recTopMesh);
 
-  // Architectural Rounded Arch Niche Reliefs on Reception Front Facade (Floor 01 Inspiration in Graphite)
-  const f5NicheMat = track(
-    new THREE.MeshStandardMaterial({ color: 0x1d2026, roughness: 0.62, metalness: 0.18 }),
-  );
+  // Architectural Rounded Arch Niche Reliefs framed in Champagne Gold on Counter Front
   const f5ArchBackingGeo = track(new THREE.BoxGeometry(0.46, 0.42, 0.04));
   const f5ArchCrownGeo = track(
     new THREE.CylinderGeometry(0.23, 0.23, 0.04, 16, 1, false, 0, Math.PI),
@@ -526,18 +525,18 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     const nicheCrown = new THREE.Mesh(f5ArchCrownGeo, f5NicheMat);
     nicheCrown.rotation.set(-Math.PI / 2, 0, 0);
     nicheCrown.position.set(nx, 0.5, recD * 0.5 - 0.01);
-    const nicheTrim = new THREE.Mesh(f5ArchTrimGeo, f5SilverMat);
+    const nicheTrim = new THREE.Mesh(f5ArchTrimGeo, f5ChampagneMat);
     nicheTrim.position.set(nx, 0.5, recD * 0.5 + 0.012);
     f5RecGroup.add(nicheBack, nicheCrown, nicheTrim);
   });
 
-  // Front Desk HETNARIYA.DEV Engraving Plaque & Monitor Setup
+  // Front Desk Matte-Black & Champagne-Gold Engraving Plaque
   const f5DeskSignTex = ctx.createSignTexture(
     "RECEPTION",
     "HETNARIYA.DEV · FLOOR 05",
-    "#17191d",
-    "#dfe5ec",
-    "#6b7280",
+    "#15161a",
+    "#f3ece1",
+    "#c5a477",
   );
   if (f5DeskSignTex) {
     track(f5DeskSignTex);
@@ -549,7 +548,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     f5RecGroup.add(f5DeskPlaque);
   }
 
-  // Slim Executive Monitor (offset slightly South/Left so Receptionist sightline stays 100% open) & Accessories
+  // Executive Workstation Setup (offset -0.84 so Concierge Receptionist sightline stays 100% open)
   const recBlotter = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.86, 0.014, 0.42)),
     f5BlackMat,
@@ -557,12 +556,12 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   recBlotter.position.set(0.24, 0.935, -0.02);
   const recMonBase = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.22, 0.016, 0.14)),
-    f5SilverMat,
+    f5ChampagneMat,
   );
   recMonBase.position.set(-0.84, 0.937, 0.12);
   const recMonStem = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.055, 0.16, 0.045)),
-    f5GraphiteMat,
+    f5BronzeMat,
   );
   recMonStem.position.set(-0.84, 1.015, 0.14);
   const recMonPanel = new THREE.Mesh(
@@ -579,7 +578,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   recMonGlow.rotation.y = -0.34;
   const recLaptop = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.36, 0.02, 0.25)),
-    f5SilverMat,
+    f5ChampagneMat,
   );
   recLaptop.position.set(0.24, 0.945, -0.02);
   f5RecGroup.add(recBlotter, recMonBase, recMonStem, recMonPanel, recMonGlow, recLaptop);
@@ -589,21 +588,18 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     floor5PortalMeshes.push(m);
   });
 
-  // Suspended Matte Black Linear Pendant above Floor 05 Reception Counter
+  // Suspended Matte Black & Champagne-Gold Linear Pendant above Floor 05 Reception Counter
   addLandingBox(0.2, 0.055, 2.35, -4.02, 3.38, -3.35, f5BlackMat);
   addLandingBox(0.12, 0.024, 2.24, -4.02, 3.345, -3.35, mats.ceilingLight);
-  addLandingBox(0.025, 0.62, 0.025, -4.02, 3.7, -4.25, f5GraphiteMat);
-  addLandingBox(0.025, 0.62, 0.025, -4.02, 3.7, -2.45, f5GraphiteMat);
+  addLandingBox(0.025, 0.62, 0.025, -4.02, 3.7, -4.25, f5ChampagneMat);
+  addLandingBox(0.025, 0.62, 0.025, -4.02, 3.7, -2.45, f5ChampagneMat);
 
-  // Dark Ergonomic Executive Chair Behind Floor 05 Reception Counter
-  f5Furniture.buildExecutiveChair({
+  // Shared Walnut & Warm Cream Executive Chair behind Reception Counter (matches Main Office family)
+  f5Furniture.buildWalnutCreamChair({
     x: -4.98,
     y: 0.1,
     z: -3.35,
     rotY: Math.PI / 2,
-    outerMat: f5BlackMat,
-    cushionMat: f5GraphiteUpholstery,
-    metalMat: f5SilverMat,
     highBack: false,
     parent: landingGroup,
   });
@@ -625,8 +621,8 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     hairStyle: "classicBun",
     hasBlazer: true,
     hasBadge: true,
-    shirtMat: f5HumanFactory.makeMat(0x282d35, { roughness: 0.58, cloth: true }),
-    pantsMat: f5HumanFactory.makeMat(0x1b1f25, { roughness: 0.72, cloth: true }),
+    shirtMat: f5HumanFactory.makeMat(0x212329, { roughness: 0.56, cloth: true }),
+    pantsMat: f5HumanFactory.makeMat(0x16171b, { roughness: 0.72, cloth: true }),
     beltTone: "dark",
     seated: true,
     seatedY: 0.615,
@@ -641,20 +637,17 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   });
 
   // ========================
-  // EAST WING (+X): BLACK + GREY LUXURY EXECUTIVE LOUNGE FURNITURE
+  // EAST WING (+X): UNIFIED MAIN OFFICE LUXURY LOUNGE FURNITURE
+  // Uses shared buildLuxuryExecutiveSofa & buildWalnutCreamChair (Warm Cream + Espresso Walnut + Champagne Gold)
   // ========================
-  // 1. Sculpted 3-Seater Charcoal Curved Sofa facing center walkway
-  const { primaryMesh: f5SofaMesh } = f5Furniture.buildCurvedLoungeSofa({
+  // 1. Sculpted 3-Seater Executive Sofa facing center walkway
+  const { primaryMesh: f5SofaMesh } = f5Furniture.buildLuxuryExecutiveSofa({
     x: 5.05,
     y: 0.1,
     z: -3.28,
     rotY: -Math.PI / 2,
-    upholsteryMat: f5CharcoalUpholstery,
-    baseMat: f5BlackMat,
-    pillowMats: [f5CharcoalUpholstery, f5GraphiteUpholstery, f5CharcoalUpholstery],
     seatWidth: 2.38,
     seatDepth: 0.88,
-    pillowCount: 3,
     parent: landingGroup,
   });
   if (f5SofaMesh) {
@@ -662,7 +655,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     floor5PortalMeshes.push(f5SofaMesh);
   }
 
-  // 2. Matte Black Marble Luxury Coffee Table positioned cleanly to preserve clear sitting walkway
+  // 2. Warm Cream Ivory Marble & Espresso Walnut Coffee Table
   f5Furniture.buildLuxuryCoffeeTable({
     x: 3.12,
     y: 0.1,
@@ -671,23 +664,21 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     width: 1.38,
     depth: 0.8,
     height: 0.38,
-    topMat: f5BlackMarbleMat,
+    topMat: f5CreamMarbleMat,
     baseMat: f5BlackMat,
-    woodMat: f5GraphiteMat,
-    accentMat: f5SilverMat,
+    woodMat: f5WalnutBodyMat,
+    accentMat: f5ChampagneMat,
     withDecor: true,
     parent: landingGroup,
   });
 
-  // 3. Dark Graphite Rounded Lounge Armchair angling cleanly toward Coffee Table & Sofa
-  const { primaryMesh: f5ArmchairMesh } = f5Furniture.buildRoundedArmchair({
+  // 3. Shared Warm Cream & Espresso Walnut Lounge Armchair angling cleanly toward Coffee Table & Sofa
+  const { primaryMesh: f5ArmchairMesh } = f5Furniture.buildWalnutCreamChair({
     x: 3.38,
     y: 0.1,
     z: -4.82,
     rotY: -2.78,
-    upholsteryMat: f5GraphiteUpholstery,
-    baseMat: f5BlackMat,
-    pillowMat: f5SlatePillowMat,
+    highBack: false,
     parent: landingGroup,
   });
   if (f5ArmchairMesh) {
@@ -695,7 +686,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     floor5PortalMeshes.push(f5ArmchairMesh);
   }
 
-  // 4. Matte Black Round Side Table + Monochrome Ceramic Vessel
+  // 4. Espresso & Cream Marble Round Side Table + Bronze Ceramic Vessel
   f5Furniture.buildLuxuryCoffeeTable({
     x: 5.2,
     y: 0.1,
@@ -704,40 +695,41 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     depth: 0.56,
     height: 0.52,
     round: true,
-    topMat: f5BlackMarbleMat,
+    topMat: f5CreamMarbleMat,
     baseMat: f5BlackMat,
-    woodMat: f5GraphiteMat,
+    woodMat: f5WalnutBodyMat,
+    accentMat: f5ChampagneMat,
     withDecor: false,
     parent: landingGroup,
   });
   const sideTableVase = new THREE.Mesh(
     track(new THREE.CylinderGeometry(0.065, 0.095, 0.24, 14)),
-    f5SlatePillowMat,
+    f5CeramicBronzeMat,
   );
   sideTableVase.position.set(5.2, 0.74, -5.04);
   landingGroup.add(sideTableVase);
 
-  // 5. Minimalist Matte Black & Soft Silver Architectural Floor Lamp
+  // 5. Minimalist Dark Marble, Bronze & Champagne-Gold Architectural Floor Lamp
   const floorLamp = new THREE.Group();
   floorLamp.position.set(5.48, 0.1, -1.62);
   const lampBase = new THREE.Mesh(
     track(new THREE.CylinderGeometry(0.2, 0.22, 0.04, 16)),
-    f5BlackMat,
+    f5DarkMarbleMat,
   );
   lampBase.position.y = 0.02;
   const lampPole = new THREE.Mesh(
     track(new THREE.CylinderGeometry(0.018, 0.02, 1.56, 10)),
-    f5GraphiteMat,
+    f5BronzeMat,
   );
   lampPole.position.y = 0.8;
   const lampCollar = new THREE.Mesh(
     track(new THREE.CylinderGeometry(0.024, 0.024, 0.06, 10)),
-    f5SilverMat,
+    f5ChampagneMat,
   );
   lampCollar.position.y = 1.58;
   const lampShade = new THREE.Mesh(
     track(new THREE.CylinderGeometry(0.16, 0.24, 0.28, 18, 1, true)),
-    f5CharcoalUpholstery,
+    f5LinenShadeMat,
   );
   lampShade.position.y = 1.66;
   const lampDiffuser = new THREE.Mesh(

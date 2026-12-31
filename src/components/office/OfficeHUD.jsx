@@ -4,6 +4,7 @@ import { getProjectBySlug } from "../../data/projects";
 import { OFFICE_ZONES } from "../../office/config/officeZones";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import OfficeInfoModal from "./OfficeInfoModal";
+import InteractionPromptPill from "../shared/InteractionPromptPill";
 
 function OfficeHUD({
   hudState,
@@ -227,17 +228,13 @@ function OfficeHUD({
       </aside>
 
       {hudState.activeHint && !hasModalOpen && (
-        <button
-          type="button"
-          className="office-hint-pill"
+        <InteractionPromptPill
+          hintId={hudState.activeHint.id}
+          title={hudState.activeHint.title}
+          actionText={hudState.activeHint.actionText}
           onClick={onTriggerHint}
-        >
-          <span className="office-hint-key">E</span>
-          <span className="office-hint-text">
-            <strong>{hudState.activeHint.title}</strong>
-            <small>{hudState.activeHint.actionText}</small>
-          </span>
-        </button>
+          className="office-hint-pill"
+        />
       )}
 
       <OfficeInfoModal
