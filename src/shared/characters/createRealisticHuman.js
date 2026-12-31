@@ -721,13 +721,13 @@ export function createHumanRigFactory(quality, trackResource = (r) => r) {
       faceCluster.add(capBack, capCrown, capBand, visor);
     } else {
       const cap = new THREE.Mesh(hairCapGeo, hairMat);
-      cap.scale.set(0.89 * jawWidth, 1.01, 0.97);
-      cap.position.set(0, 0.048, -0.016);
+      cap.scale.set(0.915 * jawWidth, 1.035, 0.995);
+      cap.position.set(0, 0.049, -0.017);
       cap.rotation.x = -0.22;
 
       const backCap = new THREE.Mesh(hairBackCrownGeo, hairMat);
-      backCap.scale.set(0.91 * jawWidth, 1.04, 1.0);
-      backCap.position.set(0, 0.026, -0.016);
+      backCap.scale.set(0.935 * jawWidth, 1.06, 1.025);
+      backCap.position.set(0, 0.027, -0.018);
       backCap.rotation.x = -0.18;
 
       const backNape = new THREE.Mesh(hairNapeGeo, hairMat);

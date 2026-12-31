@@ -2,10 +2,10 @@ import * as THREE from "three";
 import { createHumanRigFactory } from "../../shared/characters/createRealisticHuman";
 
 const PATROL_WAYPOINTS = [
-  { x: 3.85, y: 0.16, z: 7.4 },
-  { x: 3.85, y: 0.16, z: -11.6 },
-  { x: -4.1, y: 0.16, z: -11.6 },
-  { x: -4.1, y: 0.16, z: 7.4 },
+  { x: 4.1, y: 0.16, z: 8.2 },
+  { x: 4.1, y: 0.16, z: -12.4 },
+  { x: -4.25, y: 0.16, z: -12.4 },
+  { x: -4.25, y: 0.16, z: 8.2 },
 ];
 
 const DEV_PROFILES = [
@@ -106,10 +106,10 @@ export function buildCharacters(scene, ctx, quality) {
   // ========================
   // 3. ALL 4 PRIVATE OFFICE DESKS (L1, L3, L4, R1 — EVERY EXECUTIVE DESK OCCUPIED)
   // ========================
-  // L1 Front-Left Private Office Principal Architect ([-8.86, +6.85])
+  // L1 Front-Left Private Office Principal Architect ([-9.36, +6.85])
   employees.push(
     buildCharacter({
-      x: -8.86,
+      x: -9.36,
       y: 0.16,
       z: 6.85,
       rotY: Math.PI / 2,
@@ -132,12 +132,12 @@ export function buildCharacters(scene, ctx, quality) {
     }),
   );
 
-  // L3 Mid-Rear Left Private Office Engineering Manager ([-8.86, -6.35])
+  // L3 Mid-Rear Left Private Office Engineering Manager ([-9.36, -6.75])
   employees.push(
     buildCharacter({
-      x: -8.86,
+      x: -9.36,
       y: 0.16,
-      z: -6.35,
+      z: -6.75,
       rotY: Math.PI / 2,
       gender: "female",
       heightScale: 0.96,
@@ -157,12 +157,12 @@ export function buildCharacters(scene, ctx, quality) {
     }),
   );
 
-  // L4 Rear-Left Private Office Cloud Lead ([-8.86, -12.85])
+  // L4 Rear-Left Private Office Cloud Lead ([-9.36, -13.65])
   employees.push(
     buildCharacter({
-      x: -8.86,
+      x: -9.36,
       y: 0.16,
-      z: -12.85,
+      z: -13.65,
       rotY: Math.PI / 2,
       gender: "male",
       heightScale: 1.01,
@@ -181,10 +181,10 @@ export function buildCharacters(scene, ctx, quality) {
     }),
   );
 
-  // R1 Lower-Right Private Office Product Director ([+8.76, +6.85])
+  // R1 Lower-Right Private Office Product Director ([+9.31, +6.85])
   employees.push(
     buildCharacter({
-      x: 8.76,
+      x: 9.31,
       y: 0.16,
       z: 6.85,
       rotY: -Math.PI / 2,
@@ -207,12 +207,12 @@ export function buildCharacters(scene, ctx, quality) {
   );
 
   // ========================
-  // 4. DISTINGUISHED MALE CEO INSIDE GRAND CEO OFFICE R3 ([+9.18, -10.50])
+  // 4. DISTINGUISHED MALE CEO INSIDE GRAND CEO OFFICE R3 ([+9.83, -11.20])
   // ========================
   const ceoChar = buildCharacter({
-    x: 9.18,
+    x: 9.83,
     y: 0.19,
-    z: -10.5,
+    z: -11.2,
     rotY: -Math.PI / 2,
     gender: "male",
     heightScale: 1.04,
@@ -238,14 +238,14 @@ export function buildCharacters(scene, ctx, quality) {
   employees.push(ceoChar);
 
   // ========================
-  // 5. AMBIENT LOUNGE & CORRIDOR STAFF (ALIGNED TO FULL-SCALE 1.0X SOFAS)
+  // 5. AMBIENT LOUNGE & CORRIDOR STAFF (ALIGNED TO 6,510 SQ FT SOFAS)
   // ========================
-  // Male Associate seated in Rear Panoramic Soft Lounge Sofa ([0.72, -14.78], seatedY 0.554)
+  // Male Associate seated in Rear Panoramic Soft Lounge Sofa ([+0.58, -15.78], seatedY 0.562)
   employees.push(
     buildCharacter({
-      x: 0.72,
+      x: 0.58,
       y: 0.16,
-      z: -14.78,
+      z: -15.78,
       rotY: 0,
       gender: "male",
       heightScale: 1.01,
@@ -265,12 +265,12 @@ export function buildCharacters(scene, ctx, quality) {
     }),
   );
 
-  // Female Guest seated in Entrance Visitor Waiting Sofa ([-2.18, +5.90], seatedY 0.562)
+  // Female Guest seated in Entrance Visitor Waiting Sofa ([-2.15, +5.75], seatedY 0.562)
   employees.push(
     buildCharacter({
-      x: -2.18,
+      x: -2.15,
       y: 0.16,
-      z: 5.9,
+      z: 5.75,
       rotY: Math.PI / 2,
       gender: "female",
       heightScale: 0.97,
@@ -294,9 +294,9 @@ export function buildCharacters(scene, ctx, quality) {
   // Standing Visitor & Corridor Patrol Staff
   employees.push(
     buildCharacter({
-      x: -2.2,
+      x: -2.35,
       y: 0.16,
-      z: 9.15,
+      z: 9.05,
       rotY: 0.45,
       gender: "male",
       heightScale: 1.01,
@@ -314,7 +314,7 @@ export function buildCharacters(scene, ctx, quality) {
       role: "waiting",
     }),
     buildCharacter({
-      x: -2.1,
+      x: -2.25,
       y: 0.16,
       z: -4.0,
       rotY: Math.PI * 0.85,

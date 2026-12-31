@@ -372,22 +372,22 @@ export function buildLuxuryElevatorCabin({
     group.position.set(initX, 0.08, portalZ - 0.02);
 
     const panel = new THREE.Mesh(
-      track(new THREE.BoxGeometry(1.16, doorHeight, 0.08)),
+      track(new THREE.BoxGeometry(1.22, doorHeight, 0.09)),
       champagneDoorMat,
     );
     panel.position.y = doorHeight / 2;
 
     const kick = new THREE.Mesh(
-      track(new THREE.BoxGeometry(1.18, 0.11, 0.095)),
+      track(new THREE.BoxGeometry(1.24, 0.11, 0.105)),
       satinBrassMat,
     );
     kick.position.y = 0.075;
 
     const verticalSeam = new THREE.Mesh(
-      track(new THREE.BoxGeometry(0.045, doorHeight, 0.095)),
+      track(new THREE.BoxGeometry(0.05, doorHeight, 0.105)),
       warmBronzeMat,
     );
-    verticalSeam.position.set(initX < 0 ? 0.56 : -0.56, doorHeight / 2, 0);
+    verticalSeam.position.set(initX < 0 ? 0.59 : -0.59, doorHeight / 2, 0);
 
     [panel, kick, verticalSeam].forEach((m) => {
       m.userData = { interactionType: "elevator_call" };
@@ -398,8 +398,8 @@ export function buildLuxuryElevatorCabin({
     return group;
   };
 
-  const leftDoor = buildSlidingDoor(-0.58);
-  const rightDoor = buildSlidingDoor(0.58);
+  const leftDoor = buildSlidingDoor(-0.6);
+  const rightDoor = buildSlidingDoor(0.6);
 
   // ========================
   // 3. CABIN INTERIOR ARCHITECTURE (x in [-1.52..+1.52], z in [-9.06..-6.58])
@@ -439,10 +439,12 @@ export function buildLuxuryElevatorCabin({
   // Front right champagne panel to portal
   addBox(0.045, 2.66, 0.62, 1.49, 1.49, -6.94, champagneWallMat, cabinRoomGroup);
 
-  // Interior Front Portal Champagne Surround (clean reveal wrapping doorway inside cabin)
-  addBox(0.32, 2.66, 0.04, -1.32, 1.49, -6.64, champagneWallMat, cabinRoomGroup);
-  addBox(0.32, 2.66, 0.04, 1.32, 1.49, -6.64, champagneWallMat, cabinRoomGroup);
-  addBox(2.96, 0.24, 0.05, 0, 2.71, -6.64, champagneWallMat, cabinRoomGroup);
+  // Interior Front Portal Champagne Surround (sealed jambs + pocket baffle eliminate door light seams)
+  addBox(0.4, 2.74, 0.14, -1.32, 1.49, -6.6, champagneWallMat, cabinRoomGroup);
+  addBox(0.4, 2.74, 0.14, 1.32, 1.49, -6.6, champagneWallMat, cabinRoomGroup);
+  addBox(0.08, 2.74, 0.16, -1.5, 1.49, -6.61, warmBronzeMat, cabinRoomGroup);
+  addBox(0.08, 2.74, 0.16, 1.5, 1.49, -6.61, warmBronzeMat, cabinRoomGroup);
+  addBox(3.12, 0.3, 0.15, 0, 2.73, -6.6, champagneWallMat, cabinRoomGroup);
 
   // Continuous Satin Brass Baseboard Skirting along Left, Rear & Right Walls (y = 0.165)
   addBox(2.96, 0.12, 0.045, 0, 0.165, -9.015, satinBrassMat, cabinRoomGroup);

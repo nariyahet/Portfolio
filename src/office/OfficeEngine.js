@@ -64,6 +64,7 @@ export class OfficeEngine {
       receptionOpen: false,
       selectedProjectSlug: null,
       boardroomSlideSlug: projects[0]?.slug || null,
+      meetingRoomContext: null,
       activePanel: null,
       activeHint: null,
       tourStatus: "idle",
@@ -323,6 +324,12 @@ export class OfficeEngine {
 
     if (payload.interactionType === "project_slide") {
       this.interior?.boardroom?.cycleSlide?.(payload.delta || 1);
+      if (this.selectedProjectSlug) {
+        const nextProj = this.interior?.boardroom?.getCurrentProject?.();
+        if (nextProj?.slug) {
+          this.selectedProjectSlug = nextProj.slug;
+        }
+      }
       this.emitState(true);
       return;
     }
@@ -333,6 +340,64 @@ export class OfficeEngine {
         this.setSelectedProject(activeProject.slug);
       }
     }
+  }
+
+  toggleMeetingDoor(doorId) {
+    if (!doorId || !this.interior?.setDoorManualOverride) return;
+    const doors = this.interior?.getDoorStates?.() || [];
+    const target = doors.find((d) => d.id === doorId);
+    const nextOpen = target ? !target.isOpen : true;
+    this.interior.setDoorManualOverride(doorId, nextOpen);
+    this.emitState(true);
+  }
+
+  cyclePresentationSlide(delta = 1) {
+    this.handleSceneInteraction({ interactionType: "project_slide", delta });
+  }
+
+  toggleActiveProjectDetails() {
+    if (this.selectedProjectSlug) {
+      this.setSelectedProject(null);
+      return;
+    }
+    const activeProject = this.interior?.boardroom?.getCurrentProject?.();
+    if (activeProject?.slug) {
+      this.setSelectedProject(activeProject.slug);
+    }
+  }
+
+  computeMeetingRoomContext(vPos) {
+    if (!vPos) return null;
+    const doors = this.interior?.getDoorStates?.() || [];
+    const inR2Room = vPos.x >= 5.35 && vPos.z >= -5.95 && vPos.z <= 3.85;
+    const nearR2Door = Math.hypot(vPos.x - 5.45, vPos.z - 2.05) <= 2.35;
+    const inL2Room = vPos.x <= -5.55 && vPos.z >= -3.45 && vPos.z <= 3.85;
+    const nearL2Door = Math.hypot(vPos.x - -5.65, vPos.z - 0.3) <= 2.35;
+
+    if (!inR2Room && !nearR2Door && !inL2Room && !nearL2Door) {
+      return null;
+    }
+
+    const isR2 = inR2Room || (!inL2Room && nearR2Door);
+    const doorId = isR2 ? "auto-door-r2" : "auto-door-l2";
+    const door = doors.find((d) => d.id === doorId);
+    const activeProj = this.interior?.boardroom?.getCurrentProject?.();
+    const activeIdx = activeProj
+      ? Math.max(0, projects.findIndex((p) => p.slug === activeProj.slug))
+      : 0;
+
+    return {
+      roomId: isR2 ? "r2" : "l2",
+      doorId,
+      roomLabel: isR2 ? "Conference Room R2" : "Meeting Room L2",
+      doorOpen: Boolean(door?.isOpen),
+      isSeated: Boolean(this.animationController?.isVisitorSeatedOrSitting()),
+      hasPresentationControls: isR2,
+      slideTitle: activeProj?.title || "",
+      slideIndex: activeIdx + 1,
+      totalSlides: projects.length,
+      detailsOpen: Boolean(this.selectedProjectSlug),
+    };
   }
 
   computeProximityHint(vPos) {
@@ -346,16 +411,17 @@ export class OfficeEngine {
       };
     }
 
-    const inProjectsZone = vPos.x >= 5.0 && vPos.z >= -5.6 && vPos.z <= 3.8;
-    const inContactZone = vPos.x >= 5.0 && vPos.z < -5.6;
+    const inProjectsZone = vPos.x >= 5.2 && vPos.z >= -5.9 && vPos.z <= 3.8;
+    const inContactZone = vPos.x >= 5.2 && vPos.z < -5.9;
+    const inLeftMeetingZone = vPos.x <= -5.45 && vPos.z >= -3.4 && vPos.z <= 3.8;
 
-    const clampedTvZ = Math.max(-2.6, Math.min(0.8, vPos.z));
-    const distToTvFront = Math.hypot(vPos.x - 9.45, vPos.z - clampedTvZ);
+    const clampedTvZ = Math.max(-2.7, Math.min(0.7, vPos.z));
+    const distToTvFront = Math.hypot(vPos.x - 10.1, vPos.z - clampedTvZ);
     const inBoardroomDoorway =
-      vPos.x >= 5.0 && vPos.x <= 6.05 && vPos.z >= 0.9 && vPos.z <= 3.1;
+      vPos.x >= 5.0 && vPos.x <= 6.85 && vPos.z >= 1.35 && vPos.z <= 3.25;
     const inCeoDoorway =
-      vPos.x >= 5.0 && vPos.x <= 6.35 && vPos.z >= -9.4 && vPos.z <= -7.4;
-    const distToCeoDeskFront = Math.hypot(vPos.x - 7.75, vPos.z - -10.5);
+      vPos.x >= 5.0 && vPos.x <= 6.5 && vPos.z >= -9.6 && vPos.z <= -7.3;
+    const distToCeoDeskFront = Math.hypot(vPos.x - 8.4, vPos.z - -11.2);
     const activeBoardroomProject = this.interior?.boardroom?.getCurrentProject?.();
     const boardroomTvHint = this.interior?.boardroom
       ? {
@@ -378,14 +444,13 @@ export class OfficeEngine {
       Boolean(boardroomTvHint) &&
       inProjectsZone &&
       (inBoardroomDoorway ||
-        Math.hypot(vPos.x - 5.55, vPos.z - -0.9) <= 0.35 ||
-        (distToTvFront <= 1.2 && (!seatMatch || distToTvFront < seatMatch.distance - 0.08)));
+        (distToTvFront <= 1.25 && (!seatMatch || distToTvFront < seatMatch.distance - 0.08)));
 
     const contactTakesPriority =
       inContactZone &&
       (inCeoDoorway ||
-        Math.hypot(vPos.x - 6.25, vPos.z - -10.5) <= 0.65 ||
-        (distToCeoDeskFront <= 1.25 &&
+        Math.hypot(vPos.x - 6.4, vPos.z - -11.2) <= 0.65 ||
+        (distToCeoDeskFront <= 1.3 &&
           (!seatMatch || distToCeoDeskFront <= seatMatch.distance + 0.25)));
 
     if (tvTakesPriority) {
@@ -407,22 +472,32 @@ export class OfficeEngine {
     const candidates = [
       {
         id: "contact",
-        x: 7.75,
-        z: -10.5,
-        radius: 3.8,
+        x: 8.4,
+        z: -11.2,
+        radius: 4.0,
         allowed: inContactZone,
         title: "Executive Office & Contact",
         actionText: "Press E or Click to Open Contact Panel",
         payload: { interactionType: "panel", panelId: "contact" },
+      },
+      {
+        id: "skills",
+        x: -8.65,
+        z: 0.25,
+        radius: 4.2,
+        allowed: inLeftMeetingZone,
+        title: "Meeting Room L2 · Skills & Tech Stack",
+        actionText: "Press E or Click TV/Laptop to View Skills",
+        payload: { interactionType: "panel", panelId: "skills" },
       },
     ];
 
     if (boardroomTvHint) {
       candidates.push({
         id: boardroomTvHint.id,
-        x: 7.65,
-        z: -0.9,
-        radius: 4.8,
+        x: 8.25,
+        z: -1.0,
+        radius: 5.0,
         allowed: inProjectsZone,
         title: boardroomTvHint.title,
         actionText: boardroomTvHint.actionText,
@@ -550,8 +625,9 @@ export class OfficeEngine {
     }
     this.prevRecState = recStatus.state;
 
-    // Proximity interactive object detection
+    // Proximity interactive object detection & Meeting Room HUD context
     this.activeHint = this.computeProximityHint(vPos);
+    const meetingRoomContext = this.computeMeetingRoomContext(vPos);
 
     // Close modals automatically if scroll navigation moves away from their owning zone
     if (this.cameraRig.mode === "scroll") {
@@ -629,6 +705,7 @@ export class OfficeEngine {
     this.emitState(false, {
       gateOpen: this.gateOpenAmount > 0.35,
       nearReception,
+      meetingRoomContext,
     });
   }
 
@@ -645,6 +722,9 @@ export class OfficeEngine {
     const nearReception = dynamicFlags
       ? dynamicFlags.nearReception
       : this.lastReportedState.nearReception;
+    const nextMeetingCtx = dynamicFlags?.meetingRoomContext !== undefined
+      ? dynamicFlags.meetingRoomContext
+      : this.computeMeetingRoomContext(this.characters?.visitor?.root?.position);
     const recStatus = this.animationController
       ? this.animationController.getReceptionStatus()
       : { state: "seated", label: "" };
@@ -654,6 +734,12 @@ export class OfficeEngine {
     const hintTitle = this.activeHint ? this.activeHint.title : null;
     const boardroomSlideSlug =
       this.interior?.boardroom?.getCurrentProject?.()?.slug || null;
+    const meetingKey = nextMeetingCtx
+      ? `${nextMeetingCtx.roomId}:${nextMeetingCtx.doorOpen}:${nextMeetingCtx.isSeated}:${nextMeetingCtx.slideIndex}:${nextMeetingCtx.detailsOpen}`
+      : "";
+    const prevMeetingKey = prev.meetingRoomContext
+      ? `${prev.meetingRoomContext.roomId}:${prev.meetingRoomContext.doorOpen}:${prev.meetingRoomContext.isSeated}:${prev.meetingRoomContext.slideIndex}:${prev.meetingRoomContext.detailsOpen}`
+      : "";
     if (
       !force &&
       prev.zoneIndex === nextZoneIndex &&
@@ -667,6 +753,7 @@ export class OfficeEngine {
       prev.receptionOpen === this.receptionOpen &&
       prev.selectedProjectSlug === this.selectedProjectSlug &&
       prev.boardroomSlideSlug === boardroomSlideSlug &&
+      meetingKey === prevMeetingKey &&
       prev.activePanel === this.activePanel &&
       prev.activeHint?.id === hintId &&
       prev.activeHint?.title === hintTitle &&
@@ -689,6 +776,7 @@ export class OfficeEngine {
       receptionOpen: this.receptionOpen,
       selectedProjectSlug: this.selectedProjectSlug,
       boardroomSlideSlug,
+      meetingRoomContext: nextMeetingCtx,
       activePanel: this.activePanel,
       activeHint: this.activeHint,
       tourStatus: this.tourStatus,

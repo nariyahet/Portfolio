@@ -318,6 +318,25 @@ function HeadquartersPage() {
   const handleOfficeSelectProject = useCallback((slug) => {
     officeEngineRef.current?.setSelectedProject(slug);
   }, []);
+  const handleOfficeToggleMeetingDoor = useCallback((doorId) => {
+    officeEngineRef.current?.toggleMeetingDoor(doorId);
+  }, []);
+  const handleOfficeCycleSlide = useCallback((delta) => {
+    officeEngineRef.current?.cyclePresentationSlide(delta);
+  }, []);
+  const handleOfficeToggleDetails = useCallback(() => {
+    officeEngineRef.current?.toggleActiveProjectDetails();
+  }, []);
+  const handleFloor5ToggleMeetingDoor = useCallback((doorId) => {
+    engineRef.current?.toggleFloor5MeetingDoor(doorId);
+  }, []);
+  const handleFloor5CycleSlide = useCallback((delta) => {
+    engineRef.current?.cycleFloor5PresentationSlide(delta);
+  }, []);
+  const handleFloor5ToggleDetails = useCallback(() => {
+    engineRef.current?.toggleFloor5ProjectDetails();
+  }, []);
+
   const handleOfficeZoom = useCallback((delta) => {
     officeEngineRef.current?.zoomBy(delta);
   }, []);
@@ -362,6 +381,9 @@ function HeadquartersPage() {
             onToggleGate={handleOfficeToggleGate}
             onToggleReception={handleOfficeToggleReception}
             onSelectProject={handleOfficeSelectProject}
+            onToggleMeetingDoor={handleOfficeToggleMeetingDoor}
+            onCycleSlide={handleOfficeCycleSlide}
+            onToggleProjectDetails={handleOfficeToggleDetails}
             onZoom={handleOfficeZoom}
             onExit={handleExitToPortfolio}
             onReturnToHQ={handleReturnToHQ}
@@ -412,6 +434,9 @@ function HeadquartersPage() {
             onWalkFloor5Zone={handleWalkFloor5Zone}
             onCloseFloor5Panel={handleCloseFloor5Panel}
             onCloseFloor5Project={handleCloseFloor5Project}
+            onToggleFloor5MeetingDoor={handleFloor5ToggleMeetingDoor}
+            onCycleFloor5Slide={handleFloor5CycleSlide}
+            onToggleFloor5ProjectDetails={handleFloor5ToggleDetails}
             onToggleReceptionDialog={handleToggleReceptionDialog}
             onToggleDoors={handleToggleDoors}
             onTriggerInteract={handleTriggerInteract}

@@ -7,10 +7,10 @@ export class HQCollisionSystem {
   constructor(bounds) {
     this.bounds = bounds;
     this.floor5Bounds = {
-      minX: -10.5,
-      maxX: 10.5,
+      minX: -11.2,
+      maxX: 11.2,
       minZ: -6.6,
-      maxZ: 25.95,
+      maxZ: 26.88,
       radius: 0.25,
     };
     this.staticBoxes = [];
@@ -28,8 +28,29 @@ export class HQCollisionSystem {
     this.activeFloor = 1;
   }
 
-  addBox(minX, maxX, minZ, maxZ, tag = "wall", layer = "shared") {
-    this.staticBoxes.push({ minX, maxX, minZ, maxZ, tag, layer });
+  addBox(minX, maxX, minZ, maxZ, tag = "wall", layer = "shared", seatId = null) {
+    this.staticBoxes.push({
+      minX,
+      maxX,
+      minZ,
+      maxZ,
+      tag,
+      layer,
+      seatId,
+      enabled: true,
+    });
+  }
+
+  setActiveSeatCollider(activeSeatId = null) {
+    for (let i = 0; i < this.staticBoxes.length; i += 1) {
+      const box = this.staticBoxes[i];
+      if (!box.seatId) continue;
+      box.enabled = !activeSeatId || box.seatId !== activeSeatId;
+    }
+  }
+
+  resolveNpcWalk(nextX, nextZ, _curX, _curZ, radius = 0.34) {
+    return this.resolve(nextX, nextZ, radius);
   }
 
   addCameraBox(minX, maxX, minY, maxY, minZ, maxZ, tag = "wall", layer = "shared") {
@@ -125,7 +146,7 @@ export class HQCollisionSystem {
     const activeBoxes = [];
     for (let i = 0; i < this.staticBoxes.length; i++) {
       const box = this.staticBoxes[i];
-      if (this.isLayerActive(box.layer)) {
+      if (box.enabled !== false && this.isLayerActive(box.layer)) {
         activeBoxes.push(box);
       }
     }

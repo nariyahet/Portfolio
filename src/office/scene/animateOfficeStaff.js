@@ -159,6 +159,8 @@ export function animateOfficeStaff({
   reducedMotion = false,
   ceoGreeting = false,
   ceoLookTargetPos = null,
+  visitorPos = null,
+  resolveNpcWalk = null,
 }) {
   for (let idx = 0; idx < employees.length; idx += 1) {
     const emp = employees[idx];
@@ -176,19 +178,80 @@ export function animateOfficeStaff({
       const dx = nextPt.x - emp.root.position.x;
       const dz = nextPt.z - emp.root.position.z;
       const dist = Math.hypot(dx, dz);
-      if (dist < 0.18) {
+      if (dist < 0.22) {
         emp._patrolQueue.shift();
         emp.speed = damp(emp.speed, 0, 8, dt);
         emp.walkWeight = damp(emp.walkWeight, 0, 8, dt);
       } else {
-        emp.speed = damp(emp.speed, 1.38, 7.5, dt);
+        let dirX = dx / dist;
+        let dirZ = dz / dist;
+        let desiredSpeed = 1.38;
+
+        // Avoid walking through the visitor character or pushing inside solid colliders
+        if (visitorPos) {
+          const vx = emp.root.position.x - visitorPos.x;
+          const vz = emp.root.position.z - visitorPos.z;
+          const vDist = Math.hypot(vx, vz);
+          if (vDist < 1.35 && vDist > 0.001) {
+            const awayX = vx / vDist;
+            const awayZ = vz / vDist;
+            const approachDot = -(dirX * awayX + dirZ * awayZ);
+            if (vDist < 0.88) {
+              // Yield and step gently aside rather than intersecting visitor
+              desiredSpeed = approachDot > 0.2 ? 0.35 : 0.95;
+              const sideX = -awayZ;
+              const sideZ = awayX;
+              const sideSign = dirX * sideX + dirZ * sideZ >= 0 ? 1 : -1;
+              dirX = awayX * 0.72 + sideX * sideSign * 0.65;
+              dirZ = awayZ * 0.72 + sideZ * sideSign * 0.65;
+              const len = Math.hypot(dirX, dirZ) || 1;
+              dirX /= len;
+              dirZ /= len;
+            } else {
+              const sideX = -dirZ;
+              const sideZ = dirX;
+              const sideSign = awayX * sideX + awayZ * sideZ >= 0 ? 1 : -1;
+              dirX += sideX * sideSign * 0.55;
+              dirZ += sideZ * sideSign * 0.55;
+              const len = Math.hypot(dirX, dirZ) || 1;
+              dirX /= len;
+              dirZ /= len;
+            }
+          }
+        }
+
+        emp.speed = damp(emp.speed, desiredSpeed, 7.5, dt);
         const step = Math.min(dist, emp.speed * dt);
-        emp.root.position.x += (dx / dist) * step;
-        emp.root.position.z += (dz / dist) * step;
-        const targetYaw = Math.atan2(dx, dz);
+        let nextX = emp.root.position.x + dirX * step;
+        let nextZ = emp.root.position.z + dirZ * step;
+
+        if (typeof resolveNpcWalk === "function") {
+          const resolved = resolveNpcWalk(nextX, nextZ, emp.root.position.x, emp.root.position.z, 0.34);
+          if (resolved) {
+            nextX = resolved.x;
+            nextZ = resolved.z;
+          }
+        }
+
+        if (visitorPos) {
+          const px = nextX - visitorPos.x;
+          const pz = nextZ - visitorPos.z;
+          const pDist = Math.hypot(px, pz);
+          if (pDist < 0.85 && pDist > 0.001) {
+            const push = 0.85 - pDist;
+            nextX += (px / pDist) * push;
+            nextZ += (pz / pDist) * push;
+          }
+        }
+
+        const movedDist = Math.hypot(nextX - emp.root.position.x, nextZ - emp.root.position.z);
+        emp.root.position.x = nextX;
+        emp.root.position.z = nextZ;
+        const targetYaw = Math.atan2(dirX, dirZ);
         emp.root.rotation.y = lerpAngle(emp.root.rotation.y, targetYaw, dt * 10);
-        emp.walkWeight = damp(emp.walkWeight, 1, 8, dt);
-        emp.walkPhase += dt * (2.6 + emp.speed * 2.35);
+        const movingFactor = Math.min(1, movedDist / Math.max(0.001, emp.speed * dt));
+        emp.walkWeight = damp(emp.walkWeight, movingFactor, 8, dt);
+        emp.walkPhase += dt * (2.6 + emp.speed * 2.35) * (0.3 + 0.7 * movingFactor);
       }
       applyCharacterArticulatedPose(emp, elapsed, dt, reducedMotion, {
         typing: false,

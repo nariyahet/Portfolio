@@ -2,6 +2,25 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { HQ_CONFIG } from "../config/hqConfig";
 import { ELEVATOR_CONFIG, getElevatorPose } from "../elevator/elevatorConfig";
+import { OFFICE_LOCAL_ROOM_BOUNDS } from "../../office/config/officeLayoutColliders";
+
+const FLOOR5_OFFSET_Z = 9.78;
+
+function getContainingHQFloor5Room(vp) {
+  if (!vp) return null;
+  const rooms = Object.values(OFFICE_LOCAL_ROOM_BOUNDS);
+  for (let i = 0; i < rooms.length; i += 1) {
+    const r = rooms[i];
+    const minX = -r.maxX;
+    const maxX = -r.minX;
+    const minZ = FLOOR5_OFFSET_Z - r.maxZ;
+    const maxZ = FLOOR5_OFFSET_Z - r.minZ;
+    if (vp.x >= minX && vp.x <= maxX && vp.z >= minZ && vp.z <= maxZ) {
+      return { minX, maxX, minZ, maxZ };
+    }
+  }
+  return null;
+}
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -130,7 +149,7 @@ export class HQCameraController {
         radius,
         phi: Math.acos(clamp(dy / radius, -0.95, 0.95)),
         lookAtHeight,
-        minDist: 1.35,
+        minDist: 1.15,
         maxDist: 6.2,
         minPhi: 0.44,
         maxPhi: Math.PI / 2 - 0.04,
@@ -374,6 +393,15 @@ export class HQCameraController {
       this.setViewMode("upper_landing", { preserveAngle: false });
     } else if (
       visitorMoved &&
+      activeFloor === 1 &&
+      (this.viewMode === "elevator" || this.customPresetActive) &&
+      vp.x > -8.6
+    ) {
+      // Smoothly transition from Floor 01 open-elevator arrival view into lobby follow as visitor walks out
+      this.customPresetActive = false;
+      this.setViewMode("lobby", { preserveAngle: false });
+    } else if (
+      visitorMoved &&
       !this.customPresetActive &&
       !isFollowMode(this.viewMode) &&
       this.viewMode !== "elevator"
@@ -537,8 +565,10 @@ export class HQCameraController {
     );
 
     let resolvedDist = this.unobstructedRadius;
+    const f5RoomBounds = activeFloor === 5 ? getContainingHQFloor5Room(vp) : null;
     if (this.collisionSystem) {
       const keepInsideLobby = this.viewMode === "lobby" && vp.z < 4.0;
+      const minCamDist = f5RoomBounds ? 1.08 : 0.65;
       resolvedDist = this.collisionSystem.resolveCameraRay(
         this.controls.target.x,
         this.controls.target.y,
@@ -548,7 +578,7 @@ export class HQCameraController {
         this.unobstructedPos.z,
         this.resolvedPos,
         0.34,
-        0.45,
+        minCamDist,
         keepInsideLobby,
       );
     } else {
@@ -568,9 +598,21 @@ export class HQCameraController {
     const fullLen = this.offsetVec.length();
     if (fullLen > 0.001) {
       this.offsetVec.multiplyScalar(
-        clamp(this.currentActualRadius, 0.45, fullLen) / fullLen,
+        clamp(this.currentActualRadius, f5RoomBounds ? 1.08 : 0.65, fullLen) / fullLen,
       );
       this.camera.position.copy(this.controls.target).add(this.offsetVec);
+    }
+    if (f5RoomBounds) {
+      this.camera.position.x = clamp(
+        this.camera.position.x,
+        f5RoomBounds.minX + 0.24,
+        f5RoomBounds.maxX - 0.24,
+      );
+      this.camera.position.z = clamp(
+        this.camera.position.z,
+        f5RoomBounds.minZ + 0.24,
+        f5RoomBounds.maxZ - 0.24,
+      );
     }
     if (this.camera.position.y < 0.65) {
       this.camera.position.y = 0.65;

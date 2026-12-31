@@ -33,35 +33,35 @@ function getGuideDestination(zoneIndex) {
     case 4:
       return new THREE.Vector3(5.55, 0.16, -0.9);
     case 5:
-      return new THREE.Vector3(-0.1, 0.16, -12.35);
+      return new THREE.Vector3(-0.1, 0.16, -13.15);
     case 6:
-      return new THREE.Vector3(6.25, 0.16, -10.5);
+      return new THREE.Vector3(6.4, 0.16, -11.2);
     default:
-      return new THREE.Vector3(0.25, 0.16, 8.2);
+      return new THREE.Vector3(0.25, 0.16, 7.8);
   }
 }
 
-// Connected obstacle-free portal graph down Dual Corridors (West x = -4.10, East x = +3.85)
+// Connected obstacle-free portal graph down Dual Corridors (West x = -4.25, East x = +4.10)
 const PORTAL_NODES = [
   { id: 0, x: 0.0, y: 0.16, z: 11.2 }, // 0: ATRIUM_PORTAL
   { id: 1, x: 0.0, y: 0.16, z: 9.8 }, // 1: ATRIUM_THRESHOLD
-  { id: 2, x: 0.25, y: 0.16, z: 8.4 }, // 2: FOYER_OPEN_SPINE (north of Reception Desk)
-  { id: 3, x: -4.1, y: 0.16, z: 6.85 }, // 3: WEST_CORRIDOR_L1_DOOR
-  { id: 4, x: -6.55, y: 0.16, z: 6.85 }, // 4: PRIVATE_OFFICE_L1
-  { id: 5, x: -4.1, y: 0.16, z: 0.35 }, // 5: WEST_CORRIDOR_L2_DOOR
-  { id: 6, x: -6.3, y: 0.16, z: 0.35 }, // 6: LEFT_MEETING_L2
-  { id: 7, x: -2.35, y: 0.16, z: -0.5 }, // 7: CENTRAL_WORKSTATIONS_WEST
-  { id: 8, x: -4.1, y: 0.16, z: -6.35 }, // 8: WEST_CORRIDOR_L3_DOOR
-  { id: 9, x: -4.1, y: 0.16, z: -12.35 }, // 9: WEST_CORRIDOR_L4_DOOR
-  { id: 10, x: -0.1, y: 0.16, z: -12.35 }, // 10: REAR_LOUNGE_PAVILION
-  { id: 11, x: 3.85, y: 0.16, z: 8.5 }, // 11: EAST_CORRIDOR_FRONT
-  { id: 12, x: 3.85, y: 0.16, z: 2.0 }, // 12: EAST_CORRIDOR_CONF_DOOR
-  { id: 13, x: 5.55, y: 0.16, z: 2.0 }, // 13: CONF_ROOM_ENTRY
-  { id: 14, x: 5.55, y: 0.16, z: -0.9 }, // 14: CONF_ROOM_R2_CENTER
-  { id: 15, x: 3.85, y: 0.16, z: -8.4 }, // 15: EAST_CORRIDOR_CEO_DOOR
-  { id: 16, x: 6.25, y: 0.16, z: -8.4 }, // 16: CEO_SUITE_ENTRY
-  { id: 17, x: 6.25, y: 0.16, z: -10.5 }, // 17: CEO_SUITE_R3_CENTER
-  { id: 18, x: 3.85, y: 0.16, z: -12.35 }, // 18: EAST_CORRIDOR_REAR
+  { id: 2, x: 0.25, y: 0.16, z: 8.2 }, // 2: FOYER_OPEN_SPINE
+  { id: 3, x: -4.25, y: 0.16, z: 6.85 }, // 3: WEST_CORRIDOR_L1_DOOR
+  { id: 4, x: -6.45, y: 0.16, z: 6.85 }, // 4: PRIVATE_OFFICE_L1
+  { id: 5, x: -4.25, y: 0.16, z: 0.3 }, // 5: WEST_CORRIDOR_L2_DOOR
+  { id: 6, x: -6.45, y: 0.16, z: 0.3 }, // 6: LEFT_MEETING_L2
+  { id: 7, x: -2.4, y: 0.16, z: -0.5 }, // 7: CENTRAL_WORKSTATIONS_WEST
+  { id: 8, x: -4.25, y: 0.16, z: -6.75 }, // 8: WEST_CORRIDOR_L3_DOOR
+  { id: 9, x: -4.25, y: 0.16, z: -12.6 }, // 9: WEST_CORRIDOR_L4_DOOR
+  { id: 10, x: -0.1, y: 0.16, z: -12.6 }, // 10: REAR_LOUNGE_PAVILION
+  { id: 11, x: 4.1, y: 0.16, z: 8.2 }, // 11: EAST_CORRIDOR_FRONT
+  { id: 12, x: 4.1, y: 0.16, z: 2.05 }, // 12: EAST_CORRIDOR_CONF_DOOR
+  { id: 13, x: 6.1, y: 0.16, z: 2.05 }, // 13: CONF_ROOM_ENTRY
+  { id: 14, x: 6.1, y: 0.16, z: -1.0 }, // 14: CONF_ROOM_R2_CENTER
+  { id: 15, x: 4.1, y: 0.16, z: -8.45 }, // 15: EAST_CORRIDOR_CEO_DOOR
+  { id: 16, x: 6.4, y: 0.16, z: -8.45 }, // 16: CEO_SUITE_ENTRY
+  { id: 17, x: 6.4, y: 0.16, z: -11.2 }, // 17: CEO_SUITE_R3_CENTER
+  { id: 18, x: 4.1, y: 0.16, z: -12.6 }, // 18: EAST_CORRIDOR_REAR
 ];
 
 const PORTAL_ADJ = [
@@ -92,20 +92,20 @@ function getRegionPortalId(pos) {
   if (z >= 10.6) return 0;
   if (z >= 9.3) return 1;
 
-  if (x >= 5.0) {
-    if (z <= -5.6) return z >= -9.6 ? 16 : 17; // CEO Suite R3
+  if (x >= 5.3) {
+    if (z <= -5.8) return z >= -9.8 ? 16 : 17; // CEO Suite R3
     if (z <= 3.8) return z >= 0.7 ? 13 : 14; // Main Conference R2
     return 11; // R1 Lower-Right Office wing
   }
 
-  if (x <= -5.3) {
+  if (x <= -5.5) {
     if (z >= 3.8) return 4; // L1 Private Office
-    if (z >= -3.1) return 6; // L2 Meeting Room
-    if (z <= -9.6) return 9; // L4 Private Office
+    if (z >= -3.4) return 6; // L2 Meeting Room
+    if (z <= -10.2) return 9; // L4 Private Office
     return 8; // L3 Private Office
   }
 
-  if (z <= -11.2) {
+  if (z <= -11.4) {
     if (x >= 2.2) return 18;
     if (x <= -2.6) return 9;
     return 10;
@@ -113,7 +113,7 @@ function getRegionPortalId(pos) {
 
   if (x <= -2.7) {
     if (z >= 3.8) return 3;
-    if (z >= -3.1) return 5;
+    if (z >= -3.4) return 5;
     return 8;
   }
 
@@ -467,6 +467,7 @@ export class AnimationController {
     pos.y = damp(pos.y, 0.16, 10, dt);
 
     if (char === this.characters.visitor && this.collisionSystem) {
+      this._separateVisitorFromNpcs(pos);
       this.collisionSystem.resolveWalk(pos);
     }
 
@@ -490,9 +491,30 @@ export class AnimationController {
     applyCharacterArticulatedPose(char, t, dt, reducedMotion, options);
   }
 
+  _separateVisitorFromNpcs(pos) {
+    const emps = this.characters.employees || [];
+    for (let i = 0; i < emps.length; i += 1) {
+      const emp = emps[i];
+      if (!emp || emp.seated || emp.role !== "patrol") continue;
+      const dx = pos.x - emp.root.position.x;
+      const dz = pos.z - emp.root.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.72 && dist > 1e-4) {
+        const push = 0.72 - dist;
+        pos.x += (dx / dist) * push;
+        pos.z += (dz / dist) * push;
+      }
+    }
+  }
+
   updateVisitor(dt, t, reducedMotion, visitorTargetPos, activeZoneIndex, visitorFaceLookAt = null) {
     const visitor = this.characters.visitor;
     const seatState = this.visitorSeatState;
+    if (this.collisionSystem?.setActiveSeatCollider) {
+      this.collisionSystem.setActiveSeatCollider(
+        seatState.phase !== "NONE" ? seatState.seat?.id || null : null,
+      );
+    }
     let isMoving = false;
 
     if (seatState.phase === "WALK_TO_APPROACH" && seatState.seat) {
@@ -602,6 +624,7 @@ export class AnimationController {
       pos.y = damp(pos.y, 0.16, 10, dt);
 
       if (this.collisionSystem) {
+        this._separateVisitorFromNpcs(pos);
         this.collisionSystem.resolveWalk(pos);
       }
 
@@ -918,6 +941,10 @@ export class AnimationController {
       reducedMotion,
       ceoGreeting: activeZoneIndex === 6,
       ceoLookTargetPos: this.characters.visitor.root.position,
+      visitorPos: this.characters.visitor.root.position,
+      resolveNpcWalk: this.collisionSystem
+        ? (nx, nz, cx, cz, r) => this.collisionSystem.resolveNpcWalk(nx, nz, cx, cz, r)
+        : null,
     });
   }
 

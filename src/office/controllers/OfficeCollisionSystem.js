@@ -20,6 +20,7 @@ function createBox(id, minX, maxX, minY, maxY, minZ, maxZ, options = {}) {
     maxY,
     minZ,
     maxZ,
+    seatId: options.seatId || null,
     blocksWalk: options.blocksWalk ?? true,
     blocksCamera: options.blocksCamera ?? true,
     isPartitionWall: options.isPartitionWall ?? false,
@@ -37,10 +38,12 @@ export class OfficeCollisionSystem {
     this.walkColliders = [];
     this.cameraOccluders = [];
     this.partitionWalls = [];
+    this.seatColliders = [];
     this.colliderMap = new Map();
 
     // Reusable scratch vectors to guarantee zero allocations per frame
     this._rayDir = new THREE.Vector3();
+    this._npcVec = new THREE.Vector3();
 
     this._buildColliders();
   }
@@ -51,6 +54,7 @@ export class OfficeCollisionSystem {
     if (box.blocksWalk) this.walkColliders.push(box);
     if (box.blocksCamera) this.cameraOccluders.push(box);
     if (box.isPartitionWall) this.partitionWalls.push(box);
+    if (box.seatId) this.seatColliders.push(box);
   }
 
   _buildColliders() {
@@ -66,6 +70,19 @@ export class OfficeCollisionSystem {
   setGateOpen(isOpen) {
     const gate = this.colliderMap.get("front-gate-door");
     if (gate) gate.enabled = !isOpen;
+  }
+
+  setActiveSeatCollider(activeSeatId = null) {
+    for (let i = 0; i < this.seatColliders.length; i += 1) {
+      const box = this.seatColliders[i];
+      box.enabled = !activeSeatId || box.seatId !== activeSeatId;
+    }
+  }
+
+  resolveNpcWalk(nextX, nextZ, _curX, _curZ, radius = 0.34) {
+    this._npcVec.set(nextX, 0.16, nextZ);
+    this.resolveWalk(this._npcVec, radius, 2);
+    return { x: this._npcVec.x, z: this._npcVec.z };
   }
 
   setAutoDoorsState(doorStates = []) {

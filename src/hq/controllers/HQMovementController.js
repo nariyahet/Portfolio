@@ -155,6 +155,7 @@ export class HQMovementController {
         s.seat.approachPos.z,
       );
     }
+    this.collisionSystem?.setActiveSeatCollider?.(null);
     s.phase = "NONE";
     s.seat = null;
     s.waypoints = [];
@@ -164,6 +165,7 @@ export class HQMovementController {
   startSit(seat) {
     if (!seat || this.inputLocked) return false;
     this.clearAutoWalk();
+    this.collisionSystem?.setActiveSeatCollider?.(seat.id);
     this.sitState.seat = seat;
     this.sitState.timer = 0;
     this.sitState.baseFloorY = this.visitor.root.position.y;
@@ -192,6 +194,7 @@ export class HQMovementController {
     const s = this.sitState;
     if (s.phase === "NONE" || s.phase === "STANDING") return false;
     if (s.phase === "WALK_TO_APPROACH") {
+      this.collisionSystem?.setActiveSeatCollider?.(null);
       s.phase = "NONE";
       s.seat = null;
       this.clearAutoWalk();
@@ -362,12 +365,14 @@ export class HQMovementController {
       pos.y = s.baseFloorY;
       s.blend = 1 - ease;
       if (alpha >= 1) {
+        this.collisionSystem?.setActiveSeatCollider?.(null);
         s.blend = 0;
         s.phase = "NONE";
         s.seat = null;
       }
     } else if (inputF !== 0 || inputR !== 0) {
       if (s.phase === "WALK_TO_APPROACH") {
+        this.collisionSystem?.setActiveSeatCollider?.(null);
         s.phase = "NONE";
         s.seat = null;
       }

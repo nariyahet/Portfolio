@@ -644,6 +644,12 @@ export class ElevatorController {
               { x: -1.16, y: 1.9, z: -8.82 },
               { x: 0.22, y: 1.48, z: -3.6 },
             );
+          } else if (this.currentFloor === 1) {
+            // Framed Floor 01 cabin-interior view looking past visitor through opening doors into Grand Reception
+            this.cameraController.blendToPreset(
+              { x: -11.1, y: 1.9, z: -0.92 },
+              { x: -6.8, y: 1.48, z: -1.88 },
+            );
           } else {
             this.cameraController.setViewMode(this.getFloorViewMode(this.currentFloor), {
               preserveAngle: false,

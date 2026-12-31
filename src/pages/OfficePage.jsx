@@ -22,6 +22,7 @@ function OfficePage() {
     nearReception: false,
     receptionOpen: false,
     selectedProjectSlug: null,
+    meetingRoomContext: null,
     activePanel: null,
     activeHint: null,
     tourStatus: "idle",
@@ -129,6 +130,18 @@ function OfficePage() {
     engineRef.current?.setSelectedProject(slug);
   }, []);
 
+  const handleToggleMeetingDoor = useCallback((doorId) => {
+    engineRef.current?.toggleMeetingDoor(doorId);
+  }, []);
+
+  const handleCycleSlide = useCallback((delta) => {
+    engineRef.current?.cyclePresentationSlide(delta);
+  }, []);
+
+  const handleToggleProjectDetails = useCallback(() => {
+    engineRef.current?.toggleActiveProjectDetails();
+  }, []);
+
   const handleZoom = useCallback((delta) => {
     engineRef.current?.zoomBy(delta);
   }, []);
@@ -176,6 +189,9 @@ function OfficePage() {
           onToggleGate={handleToggleGate}
           onToggleReception={handleToggleReception}
           onSelectProject={handleSelectProject}
+          onToggleMeetingDoor={handleToggleMeetingDoor}
+          onCycleSlide={handleCycleSlide}
+          onToggleProjectDetails={handleToggleProjectDetails}
           onZoom={handleZoom}
           onExit={handleExit}
           onCycleQuality={handleCycleQuality}

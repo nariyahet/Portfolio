@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import projects from "../data/projects";
 import {
   getNextQualityTier,
   getQualityPreset,
@@ -64,6 +65,7 @@ export class HQEngine {
       floorModal: null,
       floor5OfficePanel: null,
       floor5ProjectSlug: null,
+      floor5MeetingContext: null,
       floorStations: [],
       elevator: {
         state: "IDLE",
@@ -364,6 +366,12 @@ export class HQEngine {
           this.setFloor5Project(payload.projectSlug);
         } else if (payload.interactionType === "project_slide" && this.elevatorController?.currentFloor === 5) {
           this.activeFloorInstance?.boardroom?.cycleSlide?.(payload.delta || 1);
+          if (this.floor5ProjectSlug) {
+            const nextProj = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
+            if (nextProj?.slug) {
+              this.floor5ProjectSlug = nextProj.slug;
+            }
+          }
           this.emitState(true);
         } else if (payload.interactionType === "project_current" && this.elevatorController?.currentFloor === 5) {
           const activeProject = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
@@ -828,33 +836,32 @@ export class HQEngine {
             )
           : null;
         const inFloor5Boardroom =
-          vp.x <= -5.0 && vp.z >= 5.98 && vp.z <= 15.38;
+          vp.x <= -5.2 && vp.z >= 5.98 && vp.z <= 15.68;
         const inFloor5Contact =
-          vp.x <= -5.0 && vp.z > 15.38;
+          vp.x <= -5.2 && vp.z > 15.68;
         let tvTakesPriority = false;
         let contactTakesPriority = false;
         if (inFloor5Boardroom) {
           const localX = -vp.x;
           const localZ = 9.78 - vp.z;
-          const clampedTvZ = Math.max(-2.6, Math.min(0.8, localZ));
-          const distToTvFront = Math.hypot(localX - 9.45, localZ - clampedTvZ);
+          const clampedTvZ = Math.max(-2.7, Math.min(0.7, localZ));
+          const distToTvFront = Math.hypot(localX - 10.1, localZ - clampedTvZ);
           const inDoorway =
-            localX >= 5.0 && localX <= 6.05 && localZ >= 0.9 && localZ <= 3.1;
+            localX >= 5.0 && localX <= 6.85 && localZ >= 1.35 && localZ <= 3.25;
           tvTakesPriority =
             inDoorway ||
-            Math.hypot(localX - 5.55, localZ - -0.9) <= 0.35 ||
-            (distToTvFront <= 1.2 && (!seatMatch || distToTvFront < seatMatch.distance - 0.08));
+            (distToTvFront <= 1.25 && (!seatMatch || distToTvFront < seatMatch.distance - 0.08));
         }
         if (inFloor5Contact) {
           const localX = -vp.x;
           const localZ = 9.78 - vp.z;
           const inCeoDoorway =
-            localX >= 5.0 && localX <= 6.35 && localZ >= -9.4 && localZ <= -7.4;
-          const distToCeoDeskFront = Math.hypot(localX - 7.75, localZ - -10.5);
+            localX >= 5.0 && localX <= 6.5 && localZ >= -9.6 && localZ <= -7.3;
+          const distToCeoDeskFront = Math.hypot(localX - 8.4, localZ - -11.2);
           contactTakesPriority =
             inCeoDoorway ||
-            Math.hypot(localX - 6.25, localZ - -10.5) <= 0.65 ||
-            (distToCeoDeskFront <= 1.25 &&
+            Math.hypot(localX - 6.4, localZ - -11.2) <= 0.65 ||
+            (distToCeoDeskFront <= 1.3 &&
               (!seatMatch || distToCeoDeskFront <= seatMatch.distance + 0.25));
         }
 
@@ -950,12 +957,14 @@ export class HQEngine {
   }
 
   isNearFloor1Reception(vp, isFloor1 = (this.elevatorController?.currentFloor || 1) === 1) {
+    if (!isFloor1 || this.isInElevatorAlcove(vp, isFloor1)) {
+      return false;
+    }
     return (
-      isFloor1 &&
-      vp.z < -0.3 &&
-      vp.z > -6.5 &&
-      Math.abs(vp.x) < 4.9 &&
-      Math.hypot(vp.x, vp.z - -3.8) < 4.8
+      vp.z < -0.6 &&
+      vp.z > -6.3 &&
+      Math.abs(vp.x) < 3.45 &&
+      Math.hypot(vp.x, vp.z - -3.8) < 3.65
     );
   }
 
@@ -975,8 +984,8 @@ export class HQEngine {
   }
 
   getFloor5OfficeZoneHint(vp) {
-    // Coordinates mapped from 5,877 sq ft (21.0m x 26.0m) office: worldX = -localX, worldZ = 9.78 - localZ
-    if (vp.x <= -5.0 && vp.z > 15.38) {
+    // Coordinates mapped from 6,510 sq ft (22.4m x 27.0m) office: worldX = -localX, worldZ = 9.78 - localZ
+    if (vp.x <= -5.2 && vp.z > 15.68) {
       return {
         id: "f5-zone-contact",
         title: "Executive Office & Contact",
@@ -984,7 +993,7 @@ export class HQEngine {
         panelId: "contact",
       };
     }
-    if (vp.x <= -5.0 && vp.z >= 5.98 && vp.z <= 15.38) {
+    if (vp.x <= -5.2 && vp.z >= 5.98 && vp.z <= 15.68) {
       const activeProject = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
       return {
         id: "f5-zone-projects",
@@ -995,7 +1004,84 @@ export class HQEngine {
         projectSlug: activeProject?.slug || null,
       };
     }
+    if (vp.x >= 5.45 && vp.z >= 5.98 && vp.z <= 13.18) {
+      return {
+        id: "f5-zone-skills-l2",
+        title: "Meeting Room L2 · Skills & Tech Stack",
+        actionText: "Press E or Click TV/Laptop to View Skills",
+        panelId: "skills",
+      };
+    }
     return null;
+  }
+
+  computeFloor5MeetingContext(vp, curFloorNum) {
+    if (curFloorNum !== 5 || !vp) return null;
+    const localX = -vp.x;
+    const localZ = 9.78 - vp.z;
+    const doors = this.activeFloorInstance?.getDoorStates?.() || [];
+
+    const inR2 = localX >= 5.35 && localZ >= -5.95 && localZ <= 3.85;
+    const nearR2Door = Math.hypot(localX - 5.45, localZ - 2.05) <= 2.35;
+    const inL2 = localX <= -5.55 && localZ >= -3.45 && localZ <= 3.85;
+    const nearL2Door = Math.hypot(localX - -5.65, localZ - 0.3) <= 2.35;
+
+    if (!inR2 && !nearR2Door && !inL2 && !nearL2Door) {
+      return null;
+    }
+
+    const isR2 = inR2 || (!inL2 && nearR2Door);
+    const doorId = isR2 ? "auto-door-r2" : "auto-door-l2";
+    const door = doors.find((d) => d.id === doorId);
+    const activeProj = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
+    const activeIdx = activeProj
+      ? Math.max(0, projects.findIndex((p) => p.slug === activeProj.slug))
+      : 0;
+
+    return {
+      roomId: isR2 ? "r2" : "l2",
+      doorId,
+      roomLabel: isR2 ? "Conference Room R2" : "Meeting Room L2",
+      doorOpen: Boolean(door?.isOpen),
+      isSeated: Boolean(this.movementController?.isSeatedOrSitting()),
+      hasPresentationControls: isR2,
+      slideTitle: activeProj?.title || "",
+      slideIndex: activeIdx + 1,
+      totalSlides: projects.length,
+      detailsOpen: Boolean(this.floor5ProjectSlug),
+    };
+  }
+
+  toggleFloor5MeetingDoor(doorId) {
+    if (!doorId || !this.activeFloorInstance?.setDoorManualOverride) return;
+    const doors = this.activeFloorInstance?.getDoorStates?.() || [];
+    const target = doors.find((d) => d.id === doorId);
+    const nextOpen = target ? !target.isOpen : true;
+    this.activeFloorInstance.setDoorManualOverride(doorId, nextOpen);
+    this.emitState(true);
+  }
+
+  cycleFloor5PresentationSlide(delta = 1) {
+    if (this.elevatorController?.currentFloor !== 5) return;
+    this.activeFloorInstance?.boardroom?.cycleSlide?.(delta);
+    if (this.floor5ProjectSlug) {
+      const nextProj = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
+      if (nextProj?.slug) {
+        this.floor5ProjectSlug = nextProj.slug;
+      }
+    }
+    this.emitState(true);
+  }
+
+  toggleFloor5ProjectDetails() {
+    if (this.floor5ProjectSlug) {
+      this.setFloor5Project(null);
+      return;
+    }
+    const activeProject = this.activeFloorInstance?.boardroom?.getCurrentProject?.();
+    if (activeProject?.slug) {
+      this.setFloor5Project(activeProject.slug);
+    }
   }
 
   emitState(force = false) {
@@ -1012,8 +1098,18 @@ export class HQEngine {
     const insideVestibule = isFloor1 && vp.z < 5.35 && Math.abs(vp.x) < 10.2;
     const nearReception = this.isNearFloor1Reception(vp, isFloor1);
     const inElevatorAlcove = this.isInElevatorAlcove(vp, isFloor1);
+    const floor5MeetingContext = this.computeFloor5MeetingContext(
+      vp,
+      this.elevatorController?.currentFloor || 1,
+    );
     const elevSnap = this.elevatorController?.getSnapshot() || this.lastReportedState.elevator;
     const prev = this.lastReportedState;
+    const meetingKey = floor5MeetingContext
+      ? `${floor5MeetingContext.roomId}:${floor5MeetingContext.doorOpen}:${floor5MeetingContext.isSeated}:${floor5MeetingContext.slideIndex}:${floor5MeetingContext.detailsOpen}`
+      : "";
+    const prevMeetingKey = prev.floor5MeetingContext
+      ? `${prev.floor5MeetingContext.roomId}:${prev.floor5MeetingContext.doorOpen}:${prev.floor5MeetingContext.isSeated}:${prev.floor5MeetingContext.slideIndex}:${prev.floor5MeetingContext.detailsOpen}`
+      : "";
 
     const seenTitles = new Set();
     const floorStations = [];
@@ -1040,6 +1136,7 @@ export class HQEngine {
       prev.floorModal?.id === this.floorModal?.id &&
       prev.floor5OfficePanel === this.floor5OfficePanel &&
       prev.floor5ProjectSlug === this.floor5ProjectSlug &&
+      meetingKey === prevMeetingKey &&
       prev.activeHint?.id === this.activeHint?.id &&
       prev.activeHint?.title === this.activeHint?.title &&
       prev.activeHint?.actionText === this.activeHint?.actionText &&
@@ -1071,6 +1168,7 @@ export class HQEngine {
       floorModal: this.floorModal,
       floor5OfficePanel: this.floor5OfficePanel,
       floor5ProjectSlug: this.floor5ProjectSlug,
+      floor5MeetingContext,
       floorStations,
       elevator: elevSnap,
     };
@@ -1169,21 +1267,27 @@ export class HQEngine {
     if (curFloor === 5 && vp.z >= -0.2) {
       this.floor5DoorOverride = true;
       const points = [];
-      let laneX = vp.x >= 0 ? 4.1 : -3.85;
-      if (vp.x <= -5.0 && vp.z > 15.38) {
-        points.push({ x: -3.85, z: 18.18 });
-        laneX = -3.85;
-      } else if (vp.x <= -5.0 && vp.z >= 5.98 && vp.z <= 15.38) {
-        points.push({ x: -5.85, z: 7.78 }, { x: -3.85, z: 7.78 });
-        laneX = -3.85;
-      } else if (vp.x >= 5.3 && vp.z >= 5.98 && vp.z <= 12.88) {
-        points.push({ x: 4.1, z: 9.43 });
-        laneX = 4.1;
-      } else if (vp.x >= 5.3 && vp.z < 5.98) {
-        points.push({ x: 4.1, z: 2.93 });
-        laneX = 4.1;
-      } else if (vp.z > 20.8) {
-        points.push({ x: laneX, z: 22.13 });
+      let laneX = vp.x >= 0 ? 4.25 : -4.1;
+      if (vp.x <= -5.2 && vp.z > 15.68) {
+        points.push({ x: -4.1, z: 18.23 });
+        laneX = -4.1;
+      } else if (vp.x <= -5.2 && vp.z >= 5.98 && vp.z <= 15.68) {
+        points.push({ x: -6.1, z: 7.73 }, { x: -4.1, z: 7.73 });
+        laneX = -4.1;
+      } else if (vp.x >= 5.45 && vp.z >= 19.98) {
+        points.push({ x: 4.25, z: 23.43 });
+        laneX = 4.25;
+      } else if (vp.x >= 5.45 && vp.z >= 13.18) {
+        points.push({ x: 4.25, z: 16.53 });
+        laneX = 4.25;
+      } else if (vp.x >= 5.45 && vp.z >= 5.98) {
+        points.push({ x: 4.25, z: 9.48 });
+        laneX = 4.25;
+      } else if (vp.x >= 5.45 && vp.z < 5.98) {
+        points.push({ x: 4.25, z: 2.93 });
+        laneX = 4.25;
+      } else if (vp.z > 21.4) {
+        points.push({ x: laneX, z: 22.93 });
       }
       if (vp.z > 1.8) {
         points.push({ x: laneX, z: 1.38 }, { x: 0, z: 1.38 });
@@ -1374,46 +1478,46 @@ export class HQEngine {
       lobby: { x: -1.05, z: -2.95 },
       entrance: { x: -0.25, z: 1.38 },
       reception: { x: -2.2, z: -3.35 },
-      about: { x: 6.55, z: 2.93 },
-      skills: { x: 2.35, z: 10.28 },
-      projects: { x: -5.55, z: 10.68 },
-      services: { x: 0.1, z: 22.13 },
-      contact: { x: -6.25, z: 20.28 },
+      about: { x: 6.45, z: 2.93 },
+      skills: { x: 2.4, z: 10.28 },
+      projects: { x: -6.75, z: 7.73 },
+      services: { x: 0.1, z: 22.93 },
+      contact: { x: -6.4, z: 20.98 },
     };
     const faceTargets = {
       reception: { x: -3.4, z: -4.2 },
       entrance: { x: -1.55, z: 2.33 },
-      about: { x: 8.2, z: 2.93 },
+      about: { x: 8.7, z: 2.93 },
       skills: { x: 0.1, z: 10.28 },
-      projects: { x: -10.24, z: 10.68 },
-      services: { x: 0.1, z: 24.4 },
-      contact: { x: -9.2, z: 20.28 },
+      projects: { x: -10.94, z: 10.78 },
+      services: { x: 0.1, z: 25.4 },
+      contact: { x: -9.83, z: 20.98 },
     };
     const dest = zoneTargets[zoneId] || zoneTargets.entrance;
     const pts = [];
 
-    // Clear 2.4m longitudinal highways: East-HQ (+4.10), West-HQ (-3.85), Front spine (z = 1.38), Rear spine (z = 22.13)
+    // Clear longitudinal highways: East-HQ (+4.25), West-HQ (-4.10), Front spine (z = 1.38), Rear spine (z = 22.93)
     const curXStart = vp.x;
     const curZStart = vp.z;
 
     // 1. Exit any enclosed glass cabin cleanly through its wide doorway onto the adjacent highway
     if (curZStart >= -0.15) {
-      if (curXStart <= -5.0 && curZStart > 15.38 && zoneId !== "contact") {
-        pts.push({ x: -3.85, z: 18.18 });
-      } else if (curXStart <= -5.0 && curZStart >= 5.98 && curZStart <= 15.38 && zoneId !== "projects") {
-        pts.push({ x: -5.85, z: 7.78 }, { x: -3.85, z: 7.78 });
-      } else if (curXStart >= 5.3 && curZStart >= 19.38) {
-        pts.push({ x: 4.1, z: 22.63 });
-      } else if (curXStart >= 5.3 && curZStart >= 12.88) {
-        pts.push({ x: 4.1, z: 16.13 });
-      } else if (curXStart >= 5.3 && curZStart >= 5.98) {
-        pts.push({ x: 4.1, z: 9.43 });
-      } else if (curXStart >= 5.3 && curZStart < 5.98 && zoneId !== "about") {
-        pts.push({ x: 4.1, z: 2.93 });
-      } else if (curXStart <= -5.0 && curZStart < 5.98) {
-        pts.push({ x: -3.85, z: 2.93 });
-      } else if (Math.abs(curXStart - 0.1) < 1.8 && curZStart >= 7.8 && curZStart <= 20.3) {
-        pts.push({ x: curXStart >= 0.1 ? 4.1 : -3.85, z: curZStart });
+      if (curXStart <= -5.2 && curZStart > 15.68 && zoneId !== "contact") {
+        pts.push({ x: -4.1, z: 18.23 });
+      } else if (curXStart <= -5.2 && curZStart >= 5.98 && curZStart <= 15.68 && zoneId !== "projects") {
+        pts.push({ x: -6.1, z: 7.73 }, { x: -4.1, z: 7.73 });
+      } else if (curXStart >= 5.45 && curZStart >= 19.98) {
+        pts.push({ x: 4.25, z: 23.43 });
+      } else if (curXStart >= 5.45 && curZStart >= 13.18) {
+        pts.push({ x: 4.25, z: 16.53 });
+      } else if (curXStart >= 5.45 && curZStart >= 5.98) {
+        pts.push({ x: 4.25, z: 9.48 });
+      } else if (curXStart >= 5.45 && curZStart < 5.98 && zoneId !== "about") {
+        pts.push({ x: 4.25, z: 2.93 });
+      } else if (curXStart <= -5.2 && curZStart < 5.98) {
+        pts.push({ x: -4.1, z: 2.93 });
+      } else if (Math.abs(curXStart - 0.1) < 1.8 && curZStart >= 7.8 && curZStart <= 20.6) {
+        pts.push({ x: curXStart >= 0.1 ? 4.25 : -4.1, z: curZStart });
       }
     }
 
@@ -1425,7 +1529,7 @@ export class HQEngine {
     } else if (lastPt.z >= -0.15 && dest.z < -0.15) {
       this.floor5DoorOverride = true;
       if (lastPt.z > 2.2) {
-        const laneX = lastPt.x >= 0 ? 4.1 : -3.85;
+        const laneX = lastPt.x >= 0 ? 4.25 : -4.1;
         if (Math.abs(lastPt.x - laneX) > 0.3) {
           pts.push({ x: laneX, z: lastPt.z });
         }
@@ -1434,18 +1538,18 @@ export class HQEngine {
       pts.push({ x: 0, z: 1.38 }, { x: 0, z: -1.5 });
     }
 
-    // 3. Travel exclusively down unobstructed 2.4m corridors & crossways to target doorway
+    // 3. Travel exclusively down unobstructed wide corridors & crossways to target doorway
     const afterPortal = pts.length > 0 ? pts[pts.length - 1] : { x: curXStart, z: curZStart };
     if (dest.z >= -0.15 && zoneId !== "entrance") {
       const targetSide =
-        zoneId === "projects" || zoneId === "contact" ? -3.85 : 4.1;
-      const curLaneX = afterPortal.x >= 0 ? 4.1 : -3.85;
+        zoneId === "projects" || zoneId === "contact" ? -4.1 : 4.25;
+      const curLaneX = afterPortal.x >= 0 ? 4.25 : -4.1;
       const needsCross =
         Math.abs(afterPortal.x) < 2.2 ||
         Math.sign(afterPortal.x) !== Math.sign(targetSide);
 
       if (needsCross) {
-        const crossZ = afterPortal.z >= 14.0 ? 22.13 : 1.38;
+        const crossZ = afterPortal.z >= 14.5 ? 22.93 : 1.38;
         if (Math.abs(afterPortal.x) >= 2.2 && Math.abs(afterPortal.z - crossZ) > 0.4) {
           pts.push({ x: curLaneX, z: crossZ });
         }
@@ -1455,17 +1559,17 @@ export class HQEngine {
       }
 
       if (zoneId === "projects") {
-        pts.push({ x: -3.85, z: 7.78 }, { x: -5.55, z: 7.78 });
+        pts.push({ x: -4.1, z: 7.73 }, { x: -6.1, z: 7.73 });
       } else if (zoneId === "contact") {
-        pts.push({ x: -3.85, z: 18.18 }, { x: -6.25, z: 18.18 });
+        pts.push({ x: -4.1, z: 18.23 }, { x: -6.4, z: 18.23 });
       } else if (zoneId === "services") {
         const preX = pts.length > 0 ? pts[pts.length - 1].x : curLaneX;
         const preZ = pts.length > 0 ? pts[pts.length - 1].z : afterPortal.z;
-        if (preZ < 21.0) {
-          pts.push({ x: preX, z: 22.13 });
+        if (preZ < 21.8) {
+          pts.push({ x: preX, z: 22.93 });
         }
       } else if (zoneId === "skills") {
-        pts.push({ x: 4.1, z: 9.43 });
+        pts.push({ x: 4.25, z: 9.48 });
       } else {
         pts.push({ x: targetSide, z: dest.z });
       }

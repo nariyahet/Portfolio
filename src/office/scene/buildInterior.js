@@ -26,14 +26,14 @@ export function buildInteriorOffice(scene, ctx, quality) {
   const panelMeshes = [];
 
   // ========================
-  // 0. 5,877 SQ FT (21.00m x 26.00m = 546.00 m²) TRAVERTINE FLOOR & WIDE 2.3-2.4m MAIN CORRIDORS
+  // 0. 6,510 SQ FT (22.40m x 27.00m = 604.80 m²) TRAVERTINE FLOOR & WIDE MAIN CORRIDORS
   // ========================
-  addBox(21.0, 0.16, 26.0, 0, 0.08, -3.1, wMats.floorTile, false, true);
+  addBox(22.4, 0.16, 27.0, 0, 0.08, -3.6, wMats.floorTile, false, true);
 
-  [-4.1, 3.85].forEach((cx) => {
-    addBox(1.64, 0.172, 24.4, cx, 0.088, -3.1, wMats.walkwayCarpet, false, true);
-    addBox(0.04, 0.176, 24.4, cx - 0.84, 0.09, -3.1, wMats.champagneGold, false, true);
-    addBox(0.04, 0.176, 24.4, cx + 0.84, 0.09, -3.1, wMats.champagneGold, false, true);
+  [-4.25, 4.1].forEach((cx) => {
+    addBox(1.86, 0.172, 25.4, cx, 0.088, -3.6, wMats.walkwayCarpet, false, true);
+    addBox(0.04, 0.176, 25.4, cx - 0.95, 0.09, -3.6, wMats.champagneGold, false, true);
+    addBox(0.04, 0.176, 25.4, cx + 0.95, 0.09, -3.6, wMats.champagneGold, false, true);
   });
 
   // ========================
@@ -50,9 +50,12 @@ export function buildInteriorOffice(scene, ctx, quality) {
   });
 
   const receptionMeshes = [...(corp.receptionTargets || [])];
+  if (corp.meetingPanelMeshes?.length) {
+    panelMeshes.push(...corp.meetingPanelMeshes);
+  }
 
   // ========================
-  // 5. MAIN EXECUTIVE CONFERENCE ROOM R2 (556 sq ft)
+  // 5. MAIN EXECUTIVE CONFERENCE ROOM R2 (600 sq ft)
   // ========================
   const boardroom = buildProjectBoardroom({
     scene,
@@ -66,7 +69,7 @@ export function buildInteriorOffice(scene, ctx, quality) {
   });
 
   // ========================
-  // 6. GRAND CEO / BOSS EXECUTIVE OFFICE R3 (621 sq ft)
+  // 6. GRAND CEO / BOSS EXECUTIVE OFFICE R3 (693 sq ft: x in [5.45..11.20], z in [-17.10..-5.90])
   // ========================
   const ceoIvoryStoneMat = furniture.makeMarbleMat(0xe9ded0, 0xcab69b, 0.25);
   const ceoWarmBeigeMat = furniture.makeFabricMat(0xd5bba5, 0xc4a78f, 0.88);
@@ -77,27 +80,27 @@ export function buildInteriorOffice(scene, ctx, quality) {
   const ceoWarmGlowMat = track(new THREE.MeshBasicMaterial({ color: 0xffe4bd }));
   const ceoIvoryBoucleMat = wMats.creamBoucle;
 
-  addBox(4.7, 0.018, 9.2, 7.8, 0.168, -10.85, ceoChampagneGoldMat, false, true);
-  addBox(4.56, 0.022, 9.06, 7.8, 0.171, -10.85, ceoIvoryStoneMat, false, true);
+  addBox(4.95, 0.018, 10.2, 8.35, 0.168, -11.55, ceoChampagneGoldMat, false, true);
+  addBox(4.81, 0.022, 10.06, 8.35, 0.171, -11.55, ceoIvoryStoneMat, false, true);
 
-  addBox(0.08, 3.35, 9.6, 10.4, 1.84, -10.85, ceoIvoryStoneMat, false, true);
-  addBox(0.08, 2.4, 2.9, 10.34, 1.56, -10.5, ceoDeepBrownMat);
-  addBox(0.11, 0.05, 2.98, 10.33, 2.78, -10.5, ceoChampagneGoldMat);
-  addBox(0.03, 2.1, 0.035, 10.29, 1.56, -11.94, ceoWarmGlowMat, false, false);
-  addBox(0.03, 2.1, 0.035, 10.29, 1.56, -9.06, ceoWarmGlowMat, false, false);
+  addBox(0.08, 3.35, 10.8, 11.08, 1.84, -11.55, ceoIvoryStoneMat, false, true);
+  addBox(0.08, 2.4, 2.9, 11.02, 1.56, -11.2, ceoDeepBrownMat);
+  addBox(0.11, 0.05, 2.98, 11.01, 2.78, -11.2, ceoChampagneGoldMat);
+  addBox(0.03, 2.1, 0.035, 10.97, 1.56, -12.64, ceoWarmGlowMat, false, false);
+  addBox(0.03, 2.1, 0.035, 10.97, 1.56, -9.76, ceoWarmGlowMat, false, false);
 
-  addBox(0.45, 2.25, 1.85, 10.12, 1.28, -14.6, ceoDeepBrownMat);
+  addBox(0.45, 2.25, 1.85, 10.8, 1.28, -15.4, ceoDeepBrownMat);
   for (let sy = 0; sy < 4; sy += 1) {
     const shelfY = 0.54 + sy * 0.48;
-    addBox(0.38, 0.04, 1.7, 10.06, shelfY, -14.6, ceoWalnutMat);
-    addBox(0.02, 0.012, 1.58, 9.94, shelfY - 0.02, -14.6, ceoWarmGlowMat, false, false);
+    addBox(0.38, 0.04, 1.7, 10.74, shelfY, -15.4, ceoWalnutMat);
+    addBox(0.02, 0.012, 1.58, 10.62, shelfY - 0.02, -15.4, ceoWarmGlowMat, false, false);
   }
   const bookColors = [ceoCognacLeatherMat, ceoIvoryStoneMat, ceoChampagneGoldMat, ceoWalnutMat];
   for (let b = 0; b < 6; b += 1) {
-    addBox(0.18, 0.21 + (b % 2) * 0.03, 0.065, 9.96, 1.14, -15.12 + b * 0.11, bookColors[b % 4]);
-    addBox(0.18, 0.2 + (b % 2) * 0.03, 0.065, 9.96, 1.62, -14.5 + b * 0.11, bookColors[(b + 1) % 4]);
+    addBox(0.18, 0.21 + (b % 2) * 0.03, 0.065, 10.64, 1.14, -15.92 + b * 0.11, bookColors[b % 4]);
+    addBox(0.18, 0.2 + (b % 2) * 0.03, 0.065, 10.64, 1.62, -15.3 + b * 0.11, bookColors[(b + 1) % 4]);
   }
-  addBox(0.18, 0.2, 0.2, 9.96, 1.62, -15.05, ceoChampagneGoldMat);
+  addBox(0.18, 0.2, 0.2, 10.64, 1.62, -15.85, ceoChampagneGoldMat);
 
   const ceoWallTex = createSignTexture(
     "HETNARIYA.DEV",
@@ -110,20 +113,20 @@ export function buildInteriorOffice(scene, ctx, quality) {
     track(new THREE.PlaneGeometry(2.1, 0.54)),
     track(new THREE.MeshBasicMaterial({ map: ceoWallTex })),
   );
-  ceoWallSign.position.set(10.28, 2.22, -10.5);
+  ceoWallSign.position.set(10.96, 2.22, -11.2);
   ceoWallSign.rotation.y = -Math.PI / 2;
   ceoWallSign.userData = { interactionType: "panel", panelId: "contact" };
   scene.add(ceoWallSign);
   panelMeshes.push(ceoWallSign);
 
-  addBox(2.8, 0.024, 3.2, 8.65, 0.182, -10.5, ceoChampagneGoldMat, false, true);
-  addBox(2.66, 0.028, 3.06, 8.65, 0.186, -10.5, ceoWarmBeigeMat, false, true);
+  addBox(2.9, 0.024, 3.3, 9.3, 0.182, -11.2, ceoChampagneGoldMat, false, true);
+  addBox(2.76, 0.028, 3.16, 9.3, 0.186, -11.2, ceoWarmBeigeMat, false, true);
 
   // Grand Waterfall Ivory Marble & Walnut CEO Desk (top surface y = 0.96)
   const { topMesh: execDesk, frontMesh: execDeskApron } = furniture.buildExecutiveDesk({
-    x: 8.55,
+    x: 9.2,
     y: 0.19,
-    z: -10.5,
+    z: -11.2,
     rotY: -Math.PI / 2,
     width: 2.35,
     depth: 0.92,
@@ -143,10 +146,10 @@ export function buildInteriorOffice(scene, ctx, quality) {
   );
 
   // Subtle Dark Leather Desk Mat + Centered Wireless Magic Keyboard & Magic Mouse facing CEO (+X)
-  addBox(0.32, 0.008, 0.74, 8.78, 0.964, -10.5, ceoDeepBrownMat);
+  addBox(0.32, 0.008, 0.74, 9.43, 0.964, -11.2, ceoDeepBrownMat);
 
   const magicKeyboardGroup = new THREE.Group();
-  magicKeyboardGroup.position.set(8.79, 0.968, -10.42);
+  magicKeyboardGroup.position.set(9.44, 0.968, -11.12);
   magicKeyboardGroup.rotation.y = Math.PI / 2;
   const kbdDeck = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.36, 0.01, 0.125)),
@@ -167,17 +170,17 @@ export function buildInteriorOffice(scene, ctx, quality) {
     track(new THREE.BoxGeometry(0.06, 0.015, 0.105)),
     imacKeyMat,
   );
-  magicMouseMesh.position.set(8.79, 0.975, -10.7);
+  magicMouseMesh.position.set(9.44, 0.975, -11.4);
   const magicMouseBase = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.058, 0.005, 0.102)),
     imacSilverMat,
   );
-  magicMouseBase.position.set(8.79, 0.97, -10.7);
+  magicMouseBase.position.set(9.44, 0.97, -11.4);
   scene.add(magicMouseBase, magicMouseMesh);
 
   // Sleek Single Centered Apple iMac All-in-One Display facing CEO (+X East side)
   const imacGroup = new THREE.Group();
-  imacGroup.position.set(8.38, 0.96, -10.5);
+  imacGroup.position.set(9.03, 0.96, -11.2);
   imacGroup.rotation.y = Math.PI / 2;
 
   const imacFoot = new THREE.Mesh(
@@ -237,9 +240,9 @@ export function buildInteriorOffice(scene, ctx, quality) {
 
   // CEO Ergonomic Executive Chair (Reference Image 8 High-Back Walnut Shell + Cream Leather + Chrome Base)
   const { primaryMesh: ceoChairSeat } = furniture.buildWalnutCreamChair({
-    x: 9.18,
+    x: 9.83,
     y: 0.19,
-    z: -10.5,
+    z: -11.2,
     rotY: -Math.PI / 2,
     scale: 0.92,
     highBack: true,
@@ -248,9 +251,9 @@ export function buildInteriorOffice(scene, ctx, quality) {
 
   // 3 Reference Image 8 Mid-Back Visitor Executive Chairs facing CEO Desk
   const vChair1 = furniture.buildWalnutCreamChair({
-    x: 7.32,
+    x: 7.97,
     y: 0.19,
-    z: -11.35,
+    z: -12.05,
     rotY: Math.PI / 2 - 0.18,
     scale: 0.8,
     highBack: false,
@@ -258,9 +261,9 @@ export function buildInteriorOffice(scene, ctx, quality) {
     parent: scene,
   }).primaryMesh;
   const vChair2 = furniture.buildWalnutCreamChair({
-    x: 7.32,
+    x: 7.97,
     y: 0.19,
-    z: -10.5,
+    z: -11.2,
     rotY: Math.PI / 2,
     scale: 0.8,
     highBack: false,
@@ -268,9 +271,9 @@ export function buildInteriorOffice(scene, ctx, quality) {
     parent: scene,
   }).primaryMesh;
   const vChair3 = furniture.buildWalnutCreamChair({
-    x: 7.32,
+    x: 7.97,
     y: 0.19,
-    z: -9.65,
+    z: -10.35,
     rotY: Math.PI / 2 + 0.18,
     scale: 0.8,
     highBack: false,
@@ -279,11 +282,11 @@ export function buildInteriorOffice(scene, ctx, quality) {
   }).primaryMesh;
 
   // Grand Full-Scale CEO Executive Sofa Lounge Corner (Image 7 Luxury Tufted Cream + Chocolate Wood Frame)
-  addBox(3.15, 0.024, 2.75, 8.05, 0.186, -14.45, ceoWarmBeigeMat, false, true);
+  addBox(3.15, 0.024, 2.75, 8.65, 0.186, -15.35, ceoWarmBeigeMat, false, true);
   const { primaryMesh: execSofa } = furniture.buildLuxuryExecutiveSofa({
-    x: 8.05,
+    x: 8.65,
     y: 0.19,
-    z: -15.1,
+    z: -16.05,
     rotY: 0,
     scale: 1.0,
     seatWidth: 2.75,
@@ -292,9 +295,9 @@ export function buildInteriorOffice(scene, ctx, quality) {
     parent: scene,
   });
   const { primaryMesh: execTable } = furniture.buildLuxuryCoffeeTable({
-    x: 8.05,
+    x: 8.65,
     y: 0.19,
-    z: -13.78,
+    z: -14.7,
     width: 1.28,
     depth: 0.66,
     height: 0.36,
@@ -307,8 +310,8 @@ export function buildInteriorOffice(scene, ctx, quality) {
     parent: scene,
   });
 
-  addBox(0.1, 0.05, 2.2, 8.55, 3.26, -10.5, ceoChampagneGoldMat, false, false);
-  addBox(0.06, 0.022, 2.1, 8.55, 3.23, -10.5, ceoWarmGlowMat, false, false);
+  addBox(0.1, 0.05, 2.2, 9.2, 3.26, -11.2, ceoChampagneGoldMat, false, false);
+  addBox(0.06, 0.022, 2.1, 9.2, 3.23, -11.2, ceoWarmGlowMat, false, false);
 
   [
     execDesk,
@@ -333,18 +336,18 @@ export function buildInteriorOffice(scene, ctx, quality) {
   // 7. INSTANCED LINEAR CEILING PENDANTS
   // ========================
   const beamCoords = [
-    [-4.1, 3.74, 7.2],
-    [-4.1, 3.74, 1.5],
-    [-4.1, 3.74, -4.5],
-    [-4.1, 3.74, -10.5],
-    [3.85, 3.74, 7.2],
-    [3.85, 3.74, 1.5],
-    [3.85, 3.74, -4.5],
-    [3.85, 3.74, -10.5],
+    [-4.25, 3.74, 7.2],
+    [-4.25, 3.74, 1.5],
+    [-4.25, 3.74, -4.5],
+    [-4.25, 3.74, -10.5],
+    [4.1, 3.74, 7.2],
+    [4.1, 3.74, 1.5],
+    [4.1, 3.74, -4.5],
+    [4.1, 3.74, -10.5],
     [-0.1, 3.74, 7.0],
     [-0.1, 3.74, -0.5],
     [-0.1, 3.74, -7.9],
-    [-0.1, 3.74, -13.9],
+    [-0.1, 3.74, -14.8],
   ];
   const beamHousingGeo = track(new THREE.BoxGeometry(1.5, 0.06, 0.16));
   const beamDiffuserGeo = track(new THREE.BoxGeometry(1.4, 0.03, 0.11));
@@ -384,5 +387,6 @@ export function buildInteriorOffice(scene, ctx, quality) {
     boardroom,
     updateDoors: corp.updateDoors,
     getDoorStates: corp.getDoorStates,
+    setDoorManualOverride: corp.setDoorManualOverride,
   };
 }

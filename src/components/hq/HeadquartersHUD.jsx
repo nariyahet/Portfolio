@@ -22,6 +22,9 @@ function HeadquartersHUD({
   onWalkFloor5Zone,
   onCloseFloor5Panel,
   onCloseFloor5Project,
+  onToggleFloor5MeetingDoor,
+  onCycleFloor5Slide,
+  onToggleFloor5ProjectDetails,
   onToggleReceptionDialog,
   onToggleDoors,
   onTriggerInteract,
@@ -38,6 +41,7 @@ function HeadquartersHUD({
   const panelOpen = Boolean(elev.panelOpen);
   const floorModal = hudState.floorModal || null;
   const floor5OfficePanel = hudState.floor5OfficePanel || null;
+  const floor5MeetingContext = hudState.floor5MeetingContext || null;
   const floor5Project = hudState.floor5ProjectSlug
     ? getProjectBySlug(hudState.floor5ProjectSlug)
     : null;
@@ -122,7 +126,11 @@ function HeadquartersHUD({
             FL {String(displayFloor).padStart(2, "0")} / 10
           </span>
 
-          {isFloor1 ? (
+          {isMovingSequence ? (
+            <span className="hq-chip-btn is-active">
+              In Transit → Floor {String(targetFloor).padStart(2, "0")}
+            </span>
+          ) : isFloor1 ? (
             <>
               <button
                 type="button"
@@ -502,22 +510,30 @@ function HeadquartersHUD({
 
       <div className="hq-hud-bottom">
         <div className="hq-caption-card">
-          <div className="hq-caption-meta">{locationLabel}</div>
+          <div className="hq-caption-meta">
+            {isMovingSequence
+              ? `Elevator Transit · Target FL ${String(targetFloor).padStart(2, "0")}`
+              : locationLabel}
+          </div>
           <strong>
-            {activeDisplayFloor > 1
-              ? `Floor ${activeDisplayFloor} — ${activeFloorInfo.title}`
-              : hudState.insideVestibule
-                ? "Floor 1 — Grand Reception Lobby"
-                : "Corporate Headquarters — Ground Plaza"}
+            {isMovingSequence
+              ? `Traveling to Floor ${String(targetFloor).padStart(2, "0")} — ${elev.targetFloorTitle || activeFloorInfo.title}`
+              : activeDisplayFloor > 1
+                ? `Floor ${activeDisplayFloor} — ${activeFloorInfo.title}`
+                : hudState.insideVestibule
+                  ? "Floor 1 — Grand Reception Lobby"
+                  : "Corporate Headquarters — Ground Plaza"}
           </strong>
           <p>
-            {activeDisplayFloor > 1
-              ? `${activeFloorInfo.subtitle} · Walk around to inspect displays (E / Click) or return to the Elevator.`
-              : hudState.insideVestibule
-                ? "Speak with the Receptionist (E), explore the waiting lounges, or step into the left-side Elevator Bank to travel Floors 1–10."
-                : "Explore the 10-story Titanium Graphite headquarters exterior, walk through the automated glass doors, and ride the elevator."}
+            {isMovingSequence
+              ? `Doors secured while the elevator travels to Floor ${String(targetFloor).padStart(2, "0")}.`
+              : activeDisplayFloor > 1
+                ? `${activeFloorInfo.subtitle} · Walk around to inspect displays (E / Click) or return to the Elevator.`
+                : hudState.insideVestibule
+                  ? "Speak with the Receptionist (E), explore the waiting lounges, or step into the left-side Elevator Bank to travel Floors 1–10."
+                  : "Explore the 10-story Titanium Graphite headquarters exterior, walk through the automated glass doors, and ride the elevator."}
           </p>
-          {!isFloor1 && currentFloor !== 5 && floorStations.length > 0 && (
+          {!isMovingSequence && !isFloor1 && currentFloor !== 5 && floorStations.length > 0 && (
             <div className="hq-station-quickstrip" aria-label="Floor stations">
               {floorStations.slice(0, 6).map((st) => (
                 <button
@@ -531,7 +547,7 @@ function HeadquartersHUD({
               ))}
             </div>
           )}
-          {currentFloor === 5 && (
+          {!isMovingSequence && currentFloor === 5 && (
             <div className="hq-station-quickstrip" aria-label="Floor 5 Office zones">
               {!hudState.floor5InOffice ? (
                 <button
@@ -573,6 +589,63 @@ function HeadquartersHUD({
             WASD move · Drag orbit · Wheel zoom · E interact · Esc exit
           </span>
         </div>
+
+        {currentFloor === 5 && floor5MeetingContext && !panelOpen && (
+          <div
+            className="meeting-room-hud"
+            role="region"
+            aria-label={`${floor5MeetingContext.roomLabel} controls`}
+          >
+            <span className="meeting-hud-badge">{floor5MeetingContext.roomLabel}</span>
+            <button
+              type="button"
+              className="meeting-hud-btn"
+              onClick={() => onToggleFloor5MeetingDoor?.(floor5MeetingContext.doorId)}
+            >
+              {floor5MeetingContext.doorOpen ? "Close Door" : "Open Door"}
+            </button>
+            <button
+              type="button"
+              className="meeting-hud-btn"
+              onClick={onTriggerInteract}
+            >
+              {floor5MeetingContext.isSeated ? "Stand Up (E)" : "Sit / Interact (E)"}
+            </button>
+            {floor5MeetingContext.hasPresentationControls && (
+              <>
+                <button
+                  type="button"
+                  className="meeting-hud-btn"
+                  onClick={() => onCycleFloor5Slide?.(-1)}
+                  aria-label="Previous presentation slide"
+                >
+                  ◀ Prev
+                </button>
+                <span className="meeting-hud-slide">
+                  {floor5MeetingContext.slideIndex}/{floor5MeetingContext.totalSlides}
+                </span>
+                <button
+                  type="button"
+                  className="meeting-hud-btn"
+                  onClick={() => onCycleFloor5Slide?.(1)}
+                  aria-label="Next presentation slide"
+                >
+                  Next ▶
+                </button>
+                <button
+                  type="button"
+                  className={`meeting-hud-btn ${floor5MeetingContext.detailsOpen ? "is-active" : "is-primary"}`}
+                  onClick={() => onToggleFloor5ProjectDetails?.()}
+                >
+                  {floor5MeetingContext.detailsOpen ? "Close Details" : "Project Details"}
+                </button>
+                {floor5MeetingContext.detailsOpen && (
+                  <span className="meeting-hud-esc">Esc · Close</span>
+                )}
+              </>
+            )}
+          </div>
+        )}
 
         <div className="hq-bottom-right">
           <div

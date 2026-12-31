@@ -1,6 +1,19 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { OFFICE_BOUNDS, OFFICE_ZONES } from "../config/officeZones";
+import { OFFICE_LOCAL_ROOM_BOUNDS } from "../config/officeLayoutColliders";
+
+function getContainingOfficeRoom(pos) {
+  if (!pos) return null;
+  const rooms = Object.values(OFFICE_LOCAL_ROOM_BOUNDS);
+  for (let i = 0; i < rooms.length; i += 1) {
+    const r = rooms[i];
+    if (pos.x >= r.minX && pos.x <= r.maxX && pos.z >= r.minZ && pos.z <= r.maxZ) {
+      return r;
+    }
+  }
+  return null;
+}
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -74,7 +87,7 @@ export class CameraRig {
     this.followPitch = initialZone.followPitch ?? 0.38;
     this.desiredDistance = initialZone.followDistance ?? 5.2;
     this.actualDistance = this.desiredDistance;
-    this.minDistance = 1.45;
+    this.minDistance = 1.15;
     this.maxDistance = 4.6;
     this.minPitch = 0.08;
     this.maxPitch = 0.54;
@@ -313,7 +326,7 @@ export class CameraRig {
       );
       this.collisionSystem.resolveCameraRay(target, this.scratchLook, this.safeCamPos, 0.28);
       const safeDist = this.safeCamPos.distanceTo(target);
-      const clampedSafeDist = clamp(safeDist, 1.35, this.desiredDistance);
+      const clampedSafeDist = clamp(safeDist, 1.12, this.desiredDistance);
       // Fast pull-in on obstruction, smooth restore when clear
       if (clampedSafeDist < this.actualDistance) {
         this.actualDistance = clampedSafeDist;
@@ -327,6 +340,11 @@ export class CameraRig {
       );
       // Final safety pass
       this.collisionSystem.resolveCameraRay(target, this.desiredCamPos, this.safeCamPos, 0.22);
+      const activeRoom = getContainingOfficeRoom(target);
+      if (activeRoom) {
+        this.safeCamPos.x = clamp(this.safeCamPos.x, activeRoom.minX + 0.24, activeRoom.maxX - 0.24);
+        this.safeCamPos.z = clamp(this.safeCamPos.z, activeRoom.minZ + 0.24, activeRoom.maxZ - 0.24);
+      }
       this.camera.position.copy(this.safeCamPos);
     } else {
       this.camera.position.copy(this.desiredCamPos);

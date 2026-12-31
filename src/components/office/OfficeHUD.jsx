@@ -22,12 +22,16 @@ function OfficeHUD({
   onToggleGate,
   onToggleReception,
   onSelectProject,
+  onToggleMeetingDoor,
+  onCycleSlide,
+  onToggleProjectDetails,
   onZoom,
   onExit,
   onReturnToHQ,
   onCycleQuality,
 }) {
   const activeZone = OFFICE_ZONES[hudState.zoneIndex] || OFFICE_ZONES[0];
+  const meetingCtx = hudState.meetingRoomContext || null;
   const selectedProject = hudState.selectedProjectSlug
     ? getProjectBySlug(hudState.selectedProjectSlug)
     : null;
@@ -383,71 +387,130 @@ function OfficeHUD({
         </span>
       </div>
 
-      <div className="office-bottom-controls">
-        <div className="office-step-controls">
-          <button
-            type="button"
-            className="office-btn office-btn-ghost"
-            onClick={handlePrevZone}
-            disabled={hudState.zoneIndex === 0}
-            aria-label="Previous zone"
+      <div className="office-bottom-right-stack">
+        {meetingCtx && (
+          <div
+            className="meeting-room-hud"
+            role="region"
+            aria-label={`${meetingCtx.roomLabel} controls`}
           >
-            ← Prev
-          </button>
-          <button
-            type="button"
-            className="office-btn office-btn-ghost"
-            onClick={handleNextZone}
-            disabled={hudState.zoneIndex === OFFICE_ZONES.length - 1}
-            aria-label="Next zone"
-          >
-            Next →
-          </button>
-          <button
-            type="button"
-            className="office-btn office-btn-ghost office-zoom-btn"
-            onClick={() => onZoom(-3)}
-            aria-label="Zoom in"
-          >
-            +
-          </button>
-          <button
-            type="button"
-            className="office-btn office-btn-ghost office-zoom-btn"
-            onClick={() => onZoom(3)}
-            aria-label="Zoom out"
-          >
-            −
-          </button>
-        </div>
+            <span className="meeting-hud-badge">{meetingCtx.roomLabel}</span>
+            <button
+              type="button"
+              className="meeting-hud-btn"
+              onClick={() => onToggleMeetingDoor?.(meetingCtx.doorId)}
+            >
+              {meetingCtx.doorOpen ? "Close Door" : "Open Door"}
+            </button>
+            <button
+              type="button"
+              className="meeting-hud-btn"
+              onClick={onTriggerHint}
+            >
+              {meetingCtx.isSeated ? "Stand Up (E)" : "Sit / Interact (E)"}
+            </button>
+            {meetingCtx.hasPresentationControls && (
+              <>
+                <button
+                  type="button"
+                  className="meeting-hud-btn"
+                  onClick={() => onCycleSlide?.(-1)}
+                  aria-label="Previous presentation slide"
+                >
+                  ◀ Prev
+                </button>
+                <span className="meeting-hud-slide">
+                  {meetingCtx.slideIndex}/{meetingCtx.totalSlides}
+                </span>
+                <button
+                  type="button"
+                  className="meeting-hud-btn"
+                  onClick={() => onCycleSlide?.(1)}
+                  aria-label="Next presentation slide"
+                >
+                  Next ▶
+                </button>
+                <button
+                  type="button"
+                  className={`meeting-hud-btn ${meetingCtx.detailsOpen ? "is-active" : "is-primary"}`}
+                  onClick={() => onToggleProjectDetails?.()}
+                >
+                  {meetingCtx.detailsOpen ? "Close Details" : "Project Details"}
+                </button>
+                {meetingCtx.detailsOpen && (
+                  <span className="meeting-hud-esc">Esc · Close</span>
+                )}
+              </>
+            )}
+          </div>
+        )}
 
-        <div className="office-primary-controls">
-          <button
-            type="button"
-            className="office-btn office-btn-secondary"
-            aria-pressed={hudState.paused}
-            onClick={onTogglePause}
-          >
-            {hudState.paused ? "Resume" : "Pause"}
-          </button>
+        <div className="office-bottom-controls">
+          <div className="office-step-controls">
+            <button
+              type="button"
+              className="office-btn office-btn-ghost"
+              onClick={handlePrevZone}
+              disabled={hudState.zoneIndex === 0}
+              aria-label="Previous zone"
+            >
+              ← Prev
+            </button>
+            <button
+              type="button"
+              className="office-btn office-btn-ghost"
+              onClick={handleNextZone}
+              disabled={hudState.zoneIndex === OFFICE_ZONES.length - 1}
+              aria-label="Next zone"
+            >
+              Next →
+            </button>
+            <button
+              type="button"
+              className="office-btn office-btn-ghost office-zoom-btn"
+              onClick={() => onZoom(-3)}
+              aria-label="Zoom in"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="office-btn office-btn-ghost office-zoom-btn"
+              onClick={() => onZoom(3)}
+              aria-label="Zoom out"
+            >
+              −
+            </button>
+          </div>
 
-          {onReturnToHQ && (
+          <div className="office-primary-controls">
             <button
               type="button"
               className="office-btn office-btn-secondary"
-              onClick={onReturnToHQ}
+              aria-pressed={hudState.paused}
+              onClick={onTogglePause}
             >
-              ← Return to HQ
+              {hudState.paused ? "Resume" : "Pause"}
             </button>
-          )}
 
-          <button
-            type="button"
-            className="office-btn office-btn-primary"
-            onClick={onExit}
-          >
-            Exit
-          </button>
+            {onReturnToHQ && (
+              <button
+                type="button"
+                className="office-btn office-btn-secondary"
+                onClick={onReturnToHQ}
+              >
+                ← Return to HQ
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="office-btn office-btn-primary"
+              onClick={onExit}
+            >
+              Exit
+            </button>
+          </div>
         </div>
       </div>
       </div>
