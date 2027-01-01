@@ -71,8 +71,9 @@ function HeadquartersPage() {
     qualityTier: "high",
     doorsOpen: false,
     floor5InOffice:
-      !initialSavedHQ ||
-      (initialFloor === 5 && initialSavedHQ.z >= -0.15),
+      initialFloor === 5 &&
+      (initialSavedHQ ? initialSavedHQ.z >= -0.15 : DEFAULT_FRESH_HQ_SPAWN.z >= -0.15),
+    floor5Arrival: null,
     nearEntrance: false,
     insideVestibule: false,
     nearReception: false,
@@ -375,6 +376,39 @@ function HeadquartersPage() {
   const handleFloor5ExitPresentation = useCallback(() => {
     engineRef.current?.exitFloor5PresentationMode();
   }, []);
+  const handleStartFloor5ArrivalTour = useCallback(() => {
+    engineRef.current?.startFloor5ArrivalTour();
+  }, []);
+  const handleChooseFloor5Arrival = useCallback((action) => {
+    engineRef.current?.chooseFloor5ArrivalAction(action);
+  }, []);
+  const handleDismissFloor5Arrival = useCallback(() => {
+    engineRef.current?.dismissFloor5ArrivalPopup();
+  }, []);
+  const handleSubmitFloor5BossGreeting = useCallback((msg) => {
+    engineRef.current?.submitFloor5BossGreeting(msg);
+  }, []);
+  const handleOpenFloor5BossContact = useCallback(() => {
+    engineRef.current?.openFloor5BossContactFromGreeting();
+  }, []);
+  const handleSetBossMeetingView = useCallback((view, opts) => {
+    engineRef.current?.setFloor5BossMeetingView(view, opts);
+  }, []);
+  const handleCycleBossProject = useCallback((delta) => {
+    engineRef.current?.cycleFloor5BossProject(delta);
+  }, []);
+  const handleExitBossMeeting = useCallback(() => {
+    engineRef.current?.exitFloor5BossMeeting();
+  }, []);
+  const handleOpenFloor5ZoneFromBoss = useCallback((zoneId, opts) => {
+    engineRef.current?.openFloor5ZoneFromBossMeeting(zoneId, opts);
+  }, []);
+  const handleOpenFloor5PanelFromBoss = useCallback((panelId) => {
+    engineRef.current?.openFloor5PanelFromBossMeeting(panelId);
+  }, []);
+  const handleCancelFloor5Navigation = useCallback(() => {
+    engineRef.current?.cancelFloor5Navigation();
+  }, []);
 
   const handleOfficeZoom = useCallback((delta) => {
     officeEngineRef.current?.zoomBy(delta);
@@ -478,6 +512,17 @@ function HeadquartersPage() {
             onCycleFloor5Slide={handleFloor5CycleSlide}
             onToggleFloor5ProjectDetails={handleFloor5ToggleDetails}
             onExitFloor5Presentation={handleFloor5ExitPresentation}
+            onStartFloor5ArrivalTour={handleStartFloor5ArrivalTour}
+            onChooseFloor5Arrival={handleChooseFloor5Arrival}
+            onDismissFloor5Arrival={handleDismissFloor5Arrival}
+            onSubmitFloor5BossGreeting={handleSubmitFloor5BossGreeting}
+            onOpenFloor5BossContactFromGreeting={handleOpenFloor5BossContact}
+            onSetBossMeetingView={handleSetBossMeetingView}
+            onCycleBossProject={handleCycleBossProject}
+            onExitBossMeeting={handleExitBossMeeting}
+            onOpenFloor5ZoneFromBossMeeting={handleOpenFloor5ZoneFromBoss}
+            onOpenFloor5PanelFromBossMeeting={handleOpenFloor5PanelFromBoss}
+            onCancelFloor5Navigation={handleCancelFloor5Navigation}
             onToggleReceptionDialog={handleToggleReceptionDialog}
             onToggleDoors={handleToggleDoors}
             onTriggerInteract={handleTriggerInteract}

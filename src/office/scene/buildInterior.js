@@ -47,6 +47,7 @@ export function buildInteriorOffice(scene, ctx, quality) {
     quality,
     furniture,
     screenBank,
+    createSignTexture,
   });
 
   const receptionMeshes = [...(corp.receptionTargets || [])];

@@ -38,17 +38,21 @@ export class HQMovementController {
     cameraController,
     onInteract,
     onEscape,
+    onManualMove,
   }) {
     this.visitor = visitor;
     this.collisionSystem = collisionSystem;
     this.cameraController = cameraController;
     this.onInteract = onInteract;
     this.onEscape = onEscape;
+    this.onManualMove = onManualMove;
 
     this.pressedKeys = new Set();
     this.virtualMove = { forward: 0, right: 0 };
     this.autoWalkTarget = null;
     this.autoWalkQueue = [];
+    this.autoWalkSpeed = null;
+    this.greetActive = false;
     this.inputLocked = false;
     this.speed = 0;
 
@@ -101,7 +105,9 @@ export class HQMovementController {
         event.preventDefault();
         this.autoWalkTarget = null;
         this.autoWalkQueue = [];
+        this.autoWalkSpeed = null;
         this.pressedKeys.add(event.code);
+        this.onManualMove?.();
       }
     };
 
@@ -132,8 +138,22 @@ export class HQMovementController {
   clearAutoWalk() {
     this.autoWalkTarget = null;
     this.autoWalkQueue = [];
+    this.autoWalkSpeed = null;
     this.arrivalFaceTarget = null;
     this.arrivalAlignTimer = 0;
+  }
+
+  setGreetActive(active) {
+    this.greetActive = Boolean(active);
+  }
+
+  getSitState() {
+    const p = this.sitState.phase;
+    return {
+      phase: p,
+      seated: p === "SEATED",
+      seat: this.sitState.seat,
+    };
   }
 
   isSeatedOrSitting() {
@@ -210,6 +230,7 @@ export class HQMovementController {
   setVirtualInput(forward, right) {
     if (this.inputLocked) return;
     if (forward !== 0 || right !== 0) {
+      this.onManualMove?.();
       if (this.isSeatedOrSitting()) {
         this.standUp();
       } else if (this.sitState.phase === "WALK_TO_APPROACH") {
@@ -226,6 +247,7 @@ export class HQMovementController {
     this.cancelSitIfNeeded();
     this.autoWalkQueue = [];
     this.autoWalkTarget = { x, z };
+    this.autoWalkSpeed = opts?.speed || null;
     this.arrivalFaceTarget = opts?.faceTarget || null;
     this.arrivalAlignTimer = 0;
   }
@@ -235,6 +257,7 @@ export class HQMovementController {
     this.cancelSitIfNeeded();
     this.autoWalkQueue = points.slice(1);
     this.autoWalkTarget = { ...points[0] };
+    this.autoWalkSpeed = opts?.speed || null;
     this.arrivalFaceTarget = opts?.faceTarget || null;
     this.arrivalAlignTimer = 0;
   }
@@ -422,7 +445,8 @@ export class HQMovementController {
           this.speed = 0;
         }
       } else {
-        const walkSpeed = reducedMotion ? 5.0 : 5.8;
+        const defaultSpeed = reducedMotion ? 5.0 : 5.8;
+        const walkSpeed = this.autoWalkSpeed || defaultSpeed;
         const step = Math.min(dist, walkSpeed * dt);
         const resolved = this.collisionSystem.resolve(
           pos.x + (dx / dist) * step,
@@ -477,7 +501,7 @@ export class HQMovementController {
       this.sitState.blend > 0.001 || this.sitState.phase === "SITTING" || this.sitState.phase === "SEATED"
         ? { sitBlend: this.sitState.blend, seatedY: this.sitState.seat?.seatedY ?? 0.59 }
         : null;
-    this.visitor.updatePose(this.speed, elapsed, dt, reducedMotion, sitPoseArg);
+    this.visitor.updatePose(this.speed, elapsed, dt, reducedMotion, sitPoseArg, this.greetActive);
     return moved;
   }
 

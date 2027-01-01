@@ -4,6 +4,8 @@ import { ELEVATOR_FLOORS } from "../../hq/elevator/elevatorConfig";
 import { getProjectBySlug } from "../../data/projects";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import OfficeInfoModal from "../office/OfficeInfoModal";
+import BossMeetingDialog from "./BossMeetingDialog";
+import OfficeDirectoryPanel from "./OfficeDirectoryPanel";
 import InteractionPromptPill from "../shared/InteractionPromptPill";
 import "../../styles/office.css";
 
@@ -27,6 +29,15 @@ function HeadquartersHUD({
   onCycleFloor5Slide,
   onToggleFloor5ProjectDetails,
   onExitFloor5Presentation,
+  onStartFloor5ArrivalTour,
+  onChooseFloor5Arrival,
+  onDismissFloor5Arrival,
+  onSetBossMeetingView,
+  onCycleBossProject,
+  onExitBossMeeting,
+  onOpenFloor5ZoneFromBossMeeting,
+  onOpenFloor5PanelFromBossMeeting,
+  onCancelFloor5Navigation,
   onToggleReceptionDialog,
   onToggleDoors,
   onTriggerInteract,
@@ -47,6 +58,9 @@ function HeadquartersHUD({
   const floor5Project = hudState.floor5ProjectSlug
     ? getProjectBySlug(hudState.floor5ProjectSlug)
     : null;
+  const floor5Arrival = hudState.floor5Arrival || null;
+  const floor5DirectoryLocation = hudState.floor5DirectoryLocation || null;
+  const floor5ActiveNavigation = hudState.floor5ActiveNavigation || null;
   const floorStations = hudState.floorStations || [];
   const isMovingSequence =
     elev.state === "CLOSING" ||
@@ -323,6 +337,17 @@ function HeadquartersHUD({
             </button>
           </div>
           <div className="hq-zones-popover-list">
+            <button
+              type="button"
+              role="menuitem"
+              className="hq-zone-menu-btn is-primary"
+              onClick={() => {
+                setZonesMenuOpen(false);
+                onStartFloor5ArrivalTour?.();
+              }}
+            >
+              ▶ Guided Arrival Tour
+            </button>
             {!hudState.floor5InOffice ? (
               <button
                 type="button"
@@ -376,6 +401,22 @@ function HeadquartersHUD({
         )}
       </div>
 
+      {currentFloor === 5 &&
+        !isMovingSequence &&
+        !panelOpen &&
+        !floorModal &&
+        !floor5OfficePanel &&
+        !floor5Project &&
+        !floor5Arrival?.popup &&
+        floor5Arrival?.phase !== "WALKING_TO_RECEPTION" && (
+          <OfficeDirectoryPanel
+            currentLocation={floor5DirectoryLocation}
+            activeNavigation={floor5ActiveNavigation}
+            onSelectDestination={(zoneId) => onWalkFloor5Zone?.(zoneId)}
+            onCancelNavigation={() => onCancelFloor5Navigation?.()}
+          />
+        )}
+
       {elev.statusNote && !panelOpen && (
         <div className="hq-hud-middle">
           <div className="hq-elev-banner" role="status" aria-live="polite">
@@ -393,7 +434,13 @@ function HeadquartersHUD({
         !elev.statusNote &&
         !floorModal &&
         !floor5OfficePanel &&
-        !floor5Project && (
+        !floor5Project &&
+        !floor5Arrival?.popup &&
+        floor5Arrival?.phase !== "WALKING_TO_RECEPTION" &&
+        floor5Arrival?.phase !== "ESCORT_STANDING" &&
+        floor5Arrival?.phase !== "ESCORT_GUIDING" &&
+        floor5Arrival?.phase !== "ESCORT_KNOCKING" &&
+        floor5Arrival?.phase !== "ENTERING_BOSS" && (
         <div className="hq-hud-middle">
           <InteractionPromptPill
             hintId={hudState.activeHint.id}
@@ -783,6 +830,93 @@ function HeadquartersHUD({
           </div>
         </div>
       </div>
+      {currentFloor === 5 &&
+        floor5Arrival?.popup === "reception" &&
+        !panelOpen &&
+        !floor5OfficePanel &&
+        !floor5Project && (
+          <div
+            className={`lux-speech-bubble ${floor5Arrival.receptionAnchor ? "is-anchored" : ""}`}
+            style={
+              floor5Arrival.receptionAnchor
+                ? {
+                    left: `${floor5Arrival.receptionAnchor.x}px`,
+                    top: `${floor5Arrival.receptionAnchor.y}px`,
+                    "--tail-top": `${floor5Arrival.receptionAnchor.tailTop || 56}px`,
+                  }
+                : undefined
+            }
+            role="dialog"
+            aria-label="Receptionist Greeting"
+          >
+            <div className="lux-speech-head">
+              <span className="lux-speech-eyebrow">RECEPTIONIST · FRONT DESK</span>
+              <button
+                type="button"
+                className="lux-speech-close"
+                onClick={() => onDismissFloor5Arrival?.()}
+                aria-label="Close receptionist greeting"
+              >
+                ×
+              </button>
+            </div>
+            <h2 className="lux-speech-title">Hello! How are you?</h2>
+            <p className="lux-speech-copy">
+              Welcome to HetNariya.dev! Where would you like me to guide you?
+            </p>
+            <div className="lux-speech-grid">
+              {[
+                { id: "offices", label: "Private Offices" },
+                { id: "workstations", label: "Workstations" },
+                { id: "conference", label: "Conference Room" },
+                { id: "lounge", label: "Rear Lounge" },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className="lux-speech-opt"
+                  onClick={() => onChooseFloor5Arrival?.(opt.id)}
+                >
+                  {opt.label} ↗
+                </button>
+              ))}
+            </div>
+            <div className="lux-speech-footer">
+              <button
+                type="button"
+                className="lux-speech-cta"
+                onClick={() => onChooseFloor5Arrival?.("boss")}
+              >
+                Meet the Boss — CEO Office ↗
+              </button>
+              <button
+                type="button"
+                className="lux-speech-skip"
+                onClick={() => onChooseFloor5Arrival?.("explore")}
+              >
+                Just exploring ↗
+              </button>
+            </div>
+            <span className="lux-speech-tail" aria-hidden="true" />
+          </div>
+        )}
+
+      {currentFloor === 5 &&
+        floor5Arrival?.popup === "boss" &&
+        !panelOpen &&
+        !floor5OfficePanel &&
+        !floor5Project && (
+          <BossMeetingDialog
+            floor5Arrival={floor5Arrival}
+            onSetMeetingView={onSetBossMeetingView}
+            onCycleProject={onCycleBossProject}
+            onDismiss={onDismissFloor5Arrival}
+            onExitMeeting={onExitBossMeeting}
+            onOpenZone={onOpenFloor5ZoneFromBossMeeting}
+            onOpenPanel={onOpenFloor5PanelFromBossMeeting}
+          />
+        )}
+
       {floor5OfficePanel === "reception" && !panelOpen && (
         <div
           className="office-interaction-card office-hud-input-guard"

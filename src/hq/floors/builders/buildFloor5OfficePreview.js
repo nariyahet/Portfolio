@@ -284,8 +284,18 @@ export function buildFloor5OfficePreview(scene, ctx, quality, collisionSystem) {
         autoOpen: Boolean(options.visitorAutoOpen),
       });
       ceoGreeting =
-        worldVisitorPos.x <= -5.6 &&
-        worldVisitorPos.z > 15.88;
+        Boolean(options.forceCeoGreeting) ||
+        (worldVisitorPos.x <= -5.6 && worldVisitorPos.z > 15.88);
+    }
+    if (Array.isArray(options.extraActors)) {
+      for (const actor of options.extraActors) {
+        if (!actor) continue;
+        doorActors.push({
+          x: actor.world ? -actor.x : actor.x,
+          z: actor.world ? OFFICE_OFFSET_Z - actor.z : actor.z,
+          autoOpen: actor.autoOpen !== false,
+        });
+      }
     }
     const patrolChar = (characters.employees || []).find((e) => e?.role === "patrol");
     if (patrolChar?.root?.position) {

@@ -90,6 +90,9 @@ export const OFFICE_INTERIOR_BOXES = [
   { id: "rear-lounge-table", minX: -0.82, maxX: 0.62, minY: 0.16, maxY: 0.8, minZ: -15.04, maxZ: -14.16, blocksCamera: false },
   { id: "off-rear-chair-l", seatId: "off-rear-chair-l", minX: -2.68, maxX: -1.68, minY: 0.16, maxY: 1.05, minZ: -15.22, maxZ: -14.08, blocksCamera: false },
   { id: "off-rear-chair-r", seatId: "off-rear-chair-r", minX: 1.48, maxX: 2.48, minY: 0.16, maxY: 1.05, minZ: -15.22, maxZ: -14.08, blocksCamera: false },
+  { id: "rear-lounge-side-l", minX: -2.62, maxX: -1.94, minY: 0.16, maxY: 0.72, minZ: -16.6, maxZ: -15.9, blocksCamera: false },
+  { id: "rear-lounge-side-r", minX: 1.74, maxX: 2.42, minY: 0.16, maxY: 0.72, minZ: -16.6, maxZ: -15.9, blocksCamera: false },
+  { id: "rear-lounge-display", minX: -4.25, maxX: -3.45, minY: 0.16, maxY: 1.85, minZ: -16.25, maxZ: -15.45, blocksCamera: false },
 
   // Left Wing Private Offices (L1, L3, L4 — expanded 6.00m wide)
   { id: "room-l1-desk", minX: -10.17, maxX: -8.65, minY: 0.16, maxY: 1.55, minZ: 5.9, maxZ: 7.8, blocksCamera: false },

@@ -21,6 +21,7 @@ export function buildCorporateOfficeZones({
   quality,
   furniture,
   screenBank: sharedScreenBank = null,
+  createSignTexture = null,
 }) {
   const group = new THREE.Group();
   group.name = "corporate-office-zones-5877sqft";
@@ -42,6 +43,17 @@ export function buildCorporateOfficeZones({
   const taupeLinenMat = wMats.taupeLinen || mats.ashAccent;
   const wovenRugMat = wMats.wovenRug || mats.loungeRug;
   const glassMat = wMats.glass || mats.glass;
+  const frostedGlassMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0xf4ede4,
+      roughness: 0.36,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }),
+  );
   const warmCoveMat = wMats.warmCove || mats.ceilingLight;
   const monBodyMat = wMats.monitorBody || mats.monitorBody;
 
@@ -88,6 +100,41 @@ export function buildCorporateOfficeZones({
     addBox(w, h, d, x, 0.16 + h / 2, z, glassMat, false, false);
     addBox(w + 0.04, 0.1, d + 0.04, x, 0.21, z, bronzeFrameMat, false, true);
     addBox(w + 0.04, 0.06, d + 0.04, x, 0.16 + h, z, bronzeFrameMat, false, false);
+    // Satin frosted mid-height privacy film + delicate champagne-gold architectural bands
+    const isEastWest = w >= d;
+    addBox(
+      isEastWest ? Math.max(0.06, w - 0.04) : 0.038,
+      0.34,
+      isEastWest ? 0.038 : Math.max(0.06, d - 0.04),
+      x,
+      1.18,
+      z,
+      frostedGlassMat,
+      false,
+      false,
+    );
+    addBox(
+      isEastWest ? Math.max(0.06, w - 0.04) : 0.044,
+      0.018,
+      isEastWest ? 0.044 : Math.max(0.06, d - 0.04),
+      x,
+      1.01,
+      z,
+      champagneMat,
+      false,
+      false,
+    );
+    addBox(
+      isEastWest ? Math.max(0.06, w - 0.04) : 0.044,
+      0.018,
+      isEastWest ? 0.044 : Math.max(0.06, d - 0.04),
+      x,
+      1.35,
+      z,
+      champagneMat,
+      false,
+      false,
+    );
   };
 
   const doorInteractiveMeshes = [];
@@ -111,6 +158,24 @@ export function buildCorporateOfficeZones({
       const glass = new THREE.Mesh(track(new THREE.BoxGeometry(0.032, height, width)), glassMat);
       glass.position.set(0, height / 2, 0);
 
+      const frostBand = new THREE.Mesh(
+        track(new THREE.BoxGeometry(0.036, 0.34, Math.max(0.1, width - 0.08))),
+        frostedGlassMat,
+      );
+      frostBand.position.set(0, 1.02, 0);
+
+      const champagneMidA = new THREE.Mesh(
+        track(new THREE.BoxGeometry(0.04, 0.016, Math.max(0.1, width - 0.08))),
+        champagneMat,
+      );
+      champagneMidA.position.set(0, 0.85, 0);
+
+      const champagneMidB = new THREE.Mesh(
+        track(new THREE.BoxGeometry(0.04, 0.016, Math.max(0.1, width - 0.08))),
+        champagneMat,
+      );
+      champagneMidB.position.set(0, 1.19, 0);
+
       const stileOuter = new THREE.Mesh(track(new THREE.BoxGeometry(0.052, height, 0.042)), bronzeFrameMat);
       stileOuter.position.set(0, height / 2, dirSign * (width * 0.5 - 0.02));
 
@@ -124,7 +189,7 @@ export function buildCorporateOfficeZones({
       railBot.position.set(0, 0.04, 0);
 
       const payload = { interactionType: "toggle_office_door", doorId: id };
-      [glass, stileOuter, stileInner, railTop, railBot].forEach((m) => {
+      [glass, frostBand, champagneMidA, champagneMidB, stileOuter, stileInner, railTop, railBot].forEach((m) => {
         m.userData = payload;
         doorInteractiveMeshes.push(m);
       });
@@ -140,7 +205,7 @@ export function buildCorporateOfficeZones({
         leafGroup.add(handle);
       });
 
-      leafGroup.add(glass, stileOuter, stileInner, railTop, railBot);
+      leafGroup.add(glass, frostBand, champagneMidA, champagneMidB, stileOuter, stileInner, railTop, railBot);
       group.add(leafGroup);
       return {
         leafGroup,
@@ -194,6 +259,8 @@ export function buildCorporateOfficeZones({
     return cg;
   };
 
+  const meetingPanelMeshes = [];
+
   const buildPrivateOfficeFurniture = ({
     deskX,
     deskZ,
@@ -205,8 +272,11 @@ export function buildCorporateOfficeZones({
     rugZ,
     monScreenMat,
     laptopScreenMat,
+    panelId = "about",
+    wallScreenMat = null,
   }) => {
     addBox(4.0, 0.022, 4.4, rugX, 0.174, rugZ, wovenRugMat, false, true);
+    addBox(4.06, 0.016, 4.46, rugX, 0.168, rugZ, champagneMat, false, true);
 
     const rotY = facingEast ? Math.PI / 2 : -Math.PI / 2;
     const execSign = facingEast ? -1 : 1; // executive sits on this X side of desk
@@ -298,6 +368,26 @@ export function buildCorporateOfficeZones({
 
     addOakCredenza(credX, credZ, credRotY);
     addBox(1.8, 0.04, 0.14, rugX, 3.45, rugZ, warmCoveMat, false, false);
+
+    // Architectural walnut & champagne wall presentation panel inside every glass cabin
+    const wallX = facingEast ? -11.68 : 11.76;
+    const faceSign = facingEast ? 1 : -1;
+    const wallDisplayFrame = addBox(0.05, 0.88, 1.48, wallX, 2.02, rugZ, walnutMat);
+    const wallDisplayRim = addBox(0.03, 0.92, 1.52, wallX - faceSign * 0.01, 2.02, rugZ, champagneMat);
+    const wallScr = new THREE.Mesh(
+      track(new THREE.PlaneGeometry(1.36, 0.76)),
+      wallScreenMat || monScreenMat,
+    );
+    wallScr.position.set(wallX + faceSign * 0.032, 2.02, rugZ);
+    wallScr.rotation.y = facingEast ? Math.PI / 2 : -Math.PI / 2;
+    const interactPayload = { interactionType: "panel", panelId };
+    wallDisplayFrame.userData = interactPayload;
+    wallDisplayRim.userData = interactPayload;
+    wallScr.userData = interactPayload;
+    meetingPanelMeshes.push(wallDisplayFrame, wallDisplayRim, wallScr);
+    group.add(wallScr);
+    addBox(0.04, 0.028, 1.32, wallX + faceSign * 0.02, 2.52, rugZ, warmCoveMat, false, false);
+
     return topMesh;
   };
 
@@ -350,7 +440,48 @@ export function buildCorporateOfficeZones({
     [5.6, -8.75, 2.56],
   ].forEach(([dx, dz, dw]) => {
     addBox(0.12, 0.08, dw, dx, 2.58, dz, bronzeFrameMat, false, false);
+    addBox(0.14, 0.024, dw + 0.04, dx, 2.63, dz, champagneMat, false, false);
   });
+
+  if (typeof createSignTexture === "function") {
+    const cabinPlaques = [
+      { x: -5.8, z: 6.95, corridorRotY: Math.PI / 2, title: "CABIN L1 · ENGINEERING", sub: "PRIVATE GLASS OFFICE", panelId: "skills" },
+      { x: -5.8, z: 0.0, corridorRotY: Math.PI / 2, title: "MEETING L2 · SKILLS LAB", sub: "TEAM HUDDLE & STACK", panelId: "skills" },
+      { x: -5.8, z: -7.0, corridorRotY: Math.PI / 2, title: "CABIN L3 · DESIGN STUDIO", sub: "UI/UX & CREATIVE SUITE", panelId: "services-experience" },
+      { x: -5.8, z: -14.0, corridorRotY: Math.PI / 2, title: "CABIN L4 · OPERATIONS", sub: "CLOUD & ARCHITECTURE", panelId: "about" },
+      { x: 5.6, z: 6.85, corridorRotY: -Math.PI / 2, title: "CABIN R1 · STRATEGY", sub: "ABOUT HET NARIYA", panelId: "about" },
+      { x: 5.6, z: 1.1, corridorRotY: -Math.PI / 2, title: "BOARDROOM R2", sub: "EXECUTIVE PROJECTS", panelId: null },
+      { x: 5.6, z: -8.75, corridorRotY: -Math.PI / 2, title: "CEO SUITE R3", sub: "EXECUTIVE OFFICE", panelId: "contact" },
+    ];
+    cabinPlaques.forEach((p) => {
+      const tex = createSignTexture(p.title, p.sub, "#1E1916", "#F3ECE1", "#C5A477");
+      const plaqueGroup = new THREE.Group();
+      plaqueGroup.position.set(p.x, 2.86, p.z);
+      const backing = new THREE.Mesh(track(new THREE.BoxGeometry(0.06, 0.3, 1.32)), walnutMat);
+      const trim = new THREE.Mesh(track(new THREE.BoxGeometry(0.04, 0.33, 1.36)), champagneMat);
+      const faceOut = new THREE.Mesh(
+        track(new THREE.PlaneGeometry(1.24, 0.24)),
+        track(new THREE.MeshBasicMaterial({ map: tex })),
+      );
+      faceOut.rotation.y = p.corridorRotY;
+      faceOut.position.x = p.corridorRotY > 0 ? 0.036 : -0.036;
+      const faceIn = new THREE.Mesh(
+        track(new THREE.PlaneGeometry(1.24, 0.24)),
+        track(new THREE.MeshBasicMaterial({ map: tex })),
+      );
+      faceIn.rotation.y = -p.corridorRotY;
+      faceIn.position.x = p.corridorRotY > 0 ? -0.036 : 0.036;
+      plaqueGroup.add(trim, backing, faceOut, faceIn);
+      if (p.panelId) {
+        const pay = { interactionType: "panel", panelId: p.panelId };
+        [backing, trim, faceOut, faceIn].forEach((m) => {
+          m.userData = pay;
+          meetingPanelMeshes.push(m);
+        });
+      }
+      group.add(plaqueGroup);
+    });
+  }
 
   // Build L1, L3, L4 Spacious 6.00m Private Offices with generous door clearance
   buildPrivateOfficeFurniture({
@@ -364,6 +495,8 @@ export function buildCorporateOfficeZones({
     rugZ: 6.85,
     monScreenMat: screens.devScreenMats[0],
     laptopScreenMat: screens.devScreenMats[6],
+    panelId: "skills",
+    wallScreenMat: screens.devScreenMats[1],
   });
   buildPrivateOfficeFurniture({
     deskX: -9.15,
@@ -376,6 +509,8 @@ export function buildCorporateOfficeZones({
     rugZ: -7.0,
     monScreenMat: screens.devScreenMats[2],
     laptopScreenMat: screens.devScreenMats[1],
+    panelId: "services-experience",
+    wallScreenMat: screens.meetingMat,
   });
   buildPrivateOfficeFurniture({
     deskX: -9.15,
@@ -388,6 +523,8 @@ export function buildCorporateOfficeZones({
     rugZ: -14.0,
     monScreenMat: screens.devScreenMats[3],
     laptopScreenMat: screens.devScreenMats[5],
+    panelId: "about",
+    wallScreenMat: screens.devScreenMats[4],
   });
 
   // L2 Dedicated Left-Wing Meeting Room (Expanded 478 sq ft: z in [-3.70..+3.70], x in [-11.80..-5.80],
@@ -412,7 +549,6 @@ export function buildCorporateOfficeZones({
   // Clickable Open Laptops on Left Meeting Room Table (surface y = 0.95, clear outside marble strip facing each row)
   const l2LaptopW = addOpenLaptop(group, -9.73, 0.95, 0.7, -Math.PI / 2 + 0.12, screens.meetingMat);
   const l2LaptopE = addOpenLaptop(group, -8.97, 0.95, -0.7, Math.PI / 2 - 0.12, screens.devScreenMats[4]);
-  const meetingPanelMeshes = [];
   [l2LaptopW, l2LaptopE].forEach((lap) => {
     (lap.userData?._laptopMeshes || []).forEach((m) => {
       m.userData = { interactionType: "panel", panelId: "skills" };
@@ -529,6 +665,8 @@ export function buildCorporateOfficeZones({
     rugZ: 6.85,
     monScreenMat: screens.devScreenMats[5],
     laptopScreenMat: screens.devScreenMats[7],
+    panelId: "about",
+    wallScreenMat: screens.devScreenMats[2],
   });
 
   // ========================
@@ -813,10 +951,60 @@ export function buildCorporateOfficeZones({
   });
 
   // ========================
-  // 5. FULL-SCALE REAR PANORAMIC SOFT LOUNGE PAVILION (Expanded into 6,989.9 sq ft north bay)
-  // (3-Seater Executive Sofa + Symmetrical One-Seater Sofas, zero office chairs)
+  // 5. FULL-SCALE REAR COLLABORATION LOUNGE PAVILION (Expanded into 6,989.9 sq ft north bay)
+  // (3-Seater Executive Sofa + Symmetrical One-Seater Sofas + Luxury Side Tables + Display Totem, zero plants)
   // ========================
+  addBox(6.22, 0.018, 4.12, -0.1, 0.168, -15.25, champagneMat, false, true);
   addBox(6.1, 0.024, 4.0, -0.1, 0.174, -15.25, wovenRugMat, false, true);
+  addBox(3.6, 0.04, 0.18, -0.1, 3.45, -15.25, warmCoveMat, false, false);
+
+  const buildLuxurySideTable = (sx, sz) => {
+    const stGroup = new THREE.Group();
+    stGroup.position.set(sx, 0.16, sz);
+    const plinth = new THREE.Mesh(track(new THREE.CylinderGeometry(0.18, 0.2, 0.036, 18)), champagneMat);
+    plinth.position.y = 0.018;
+    const ped = new THREE.Mesh(track(new THREE.CylinderGeometry(0.08, 0.11, 0.44, 16)), walnutMat);
+    ped.position.y = 0.24;
+    const neckRing = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.11, 0.022, 16)), champagneMat);
+    neckRing.position.y = 0.46;
+    const topSlab = new THREE.Mesh(track(new THREE.CylinderGeometry(0.28, 0.28, 0.038, 22)), travertineTopMat);
+    topSlab.position.y = 0.49;
+    const book = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 0.028, 0.15)), bronzeFrameMat);
+    book.position.set(-0.04, 0.523, 0.02);
+    book.rotation.y = 0.22;
+    const brassObj = new THREE.Mesh(track(new THREE.SphereGeometry(0.042, 12, 10)), champagneMat);
+    brassObj.position.set(0.08, 0.55, -0.04);
+    stGroup.add(plinth, ped, neckRing, topSlab, book, brassObj);
+    group.add(stGroup);
+    return stGroup;
+  };
+  buildLuxurySideTable(-2.28, -16.25);
+  buildLuxurySideTable(2.08, -16.25);
+
+  // Interactive Walnut & Champagne Collaboration Display Totem facing Rear Lounge seating
+  const collabScreenGroup = new THREE.Group();
+  collabScreenGroup.position.set(-3.85, 0.16, -15.85);
+  collabScreenGroup.rotation.y = Math.PI * 0.68;
+  const colBase = new THREE.Mesh(track(createRoundedSlabGeometry(1.16, 0.44, 0.06, 0.05, 0.012, 3, 1)), champagneMat);
+  colBase.position.y = 0.03;
+  const colPed = new THREE.Mesh(track(createRoundedSlabGeometry(0.96, 0.28, 0.68, 0.04, 0.012, 3, 1)), walnutMat);
+  colPed.position.y = 0.4;
+  const colBezel = new THREE.Mesh(track(new THREE.BoxGeometry(1.62, 0.96, 0.07)), monBodyMat);
+  colBezel.position.set(0, 1.24, 0.02);
+  const colRim = new THREE.Mesh(track(new THREE.BoxGeometry(1.67, 1.01, 0.045)), champagneMat);
+  colRim.position.set(0, 1.24, 0.01);
+  const colScr = new THREE.Mesh(track(new THREE.PlaneGeometry(1.52, 0.86)), screens.meetingMat);
+  colScr.position.set(0, 1.24, 0.06);
+  const colHeader = new THREE.Mesh(track(new THREE.BoxGeometry(1.3, 0.026, 0.04)), warmCoveMat);
+  colHeader.position.set(0, 1.78, 0.04);
+  const colPayload = { interactionType: "panel", panelId: "services-experience" };
+  [colPed, colBezel, colRim, colScr].forEach((m) => {
+    m.userData = colPayload;
+    meetingPanelMeshes.push(m);
+  });
+  collabScreenGroup.add(colBase, colPed, colBezel, colRim, colScr, colHeader);
+  group.add(collabScreenGroup);
+
   const { primaryMesh: rearLoungeSofa } = furniture.buildLuxuryExecutiveSofa({
     x: -0.1,
     y: 0.16,
@@ -877,8 +1065,8 @@ export function buildCorporateOfficeZones({
     parent: group,
   });
 
-  const OPEN_RADIUS = 1.95;
-  const CLOSE_RADIUS = 2.65;
+  const OPEN_RADIUS = 2.65;
+  const CLOSE_RADIUS = 3.15;
 
   const setDoorManualOverride = (doorId, openOrNull) => {
     const door = autoDoorControllers.find((d) => d.id === doorId);

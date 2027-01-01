@@ -861,10 +861,12 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   f5Receptionist.rightKneePivot.rotation.x = 1.46;
   f5Receptionist.bodyPivot.position.y = f5Receptionist.seatedY;
 
-  const updateFloor5Landing = (elapsed, dt, visitorPos, reducedMotion) => {
-    animateAmbientHuman(f5Receptionist, elapsed, dt, visitorPos, reducedMotion, {
-      greetRadius: 4.5,
-    });
+  const updateFloor5Landing = (elapsed, dt, visitorPos, reducedMotion, options = {}) => {
+    if (!options?.externalReceptionistControl) {
+      animateAmbientHuman(f5Receptionist, elapsed, dt, visitorPos, reducedMotion, {
+        greetRadius: 4.5,
+      });
+    }
     if (f5Receptionist.greetWeight < 0.12) {
       f5Receptionist.leftArmPivot.rotation.x += (-0.42 - f5Receptionist.leftArmPivot.rotation.x) * Math.min(1, dt * 6);
       f5Receptionist.leftForearmPivot.rotation.x += (-0.72 - f5Receptionist.leftForearmPivot.rotation.x) * Math.min(1, dt * 6);
@@ -964,6 +966,7 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
     updateFloorDisplay: syncFloorDisplay,
     updatePanelHighlight,
     updateLandingPlacard,
+    f5Receptionist,
     updateFloor5Landing,
     interactiveMeshes,
     floor5PortalMeshes,

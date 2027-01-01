@@ -10,6 +10,11 @@ import { HQ_CONFIG } from "./config/hqConfig";
 import { createHQScene } from "./scene/createHQScene";
 import { HQCameraController } from "./controllers/HQCameraController";
 import { HQMovementController } from "./controllers/HQMovementController";
+import { Floor5ArrivalController } from "./controllers/Floor5ArrivalController";
+import {
+  FLOOR5_DIRECTORY_ITEMS,
+  detectFloor5DirectoryLocation,
+} from "./config/floor5Directory";
 import {
   ELEVATOR_CONFIG,
   ELEVATOR_FLOORS,
@@ -53,7 +58,12 @@ export class HQEngine {
     this.floor5PresentationDismissedRoomId = null;
     this.activeFloorInstance = null;
     this.nearestStation = null;
-    this.pendingRestoreState = loadHQPlayerState() || { ...DEFAULT_FRESH_HQ_SPAWN };
+    const savedHQPlayerState = loadHQPlayerState();
+    this.isFreshFirstVisit = !savedHQPlayerState;
+    this.pendingRestoreState = savedHQPlayerState || { ...DEFAULT_FRESH_HQ_SPAWN };
+    this.floor5Arrival = null;
+    this.lastArrivalSig = "";
+    this.activeNavTarget = null;
     this.deferReadyUntilMounted = Boolean(
       this.pendingRestoreState && this.pendingRestoreState.floor > 1,
     );
@@ -70,6 +80,7 @@ export class HQEngine {
       insideVestibule: false,
       nearReception: false,
       inElevatorAlcove: false,
+      floor5Arrival: null,
       visitorPos: { x: HQ_CONFIG.visitorSpawn.x, z: HQ_CONFIG.visitorSpawn.z },
       activeHint: null,
       infoModalOpen: false,
@@ -78,6 +89,8 @@ export class HQEngine {
       floor5OfficePanel: null,
       floor5ProjectSlug: null,
       floor5MeetingContext: null,
+      floor5DirectoryLocation: null,
+      floor5ActiveNavigation: null,
       floorStations: [],
       elevator: {
         state: "IDLE",
@@ -135,6 +148,31 @@ export class HQEngine {
     this.lights = built.lights;
     this.disposeScene = built.dispose;
     this.shadowNeedsRefresh = true;
+
+    const navOuter = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.56, 36),
+      new THREE.MeshBasicMaterial({
+        color: 0xd8ba8d,
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+      }),
+    );
+    navOuter.rotation.x = -Math.PI / 2;
+    const navInner = new THREE.Mesh(
+      new THREE.RingGeometry(0.18, 0.25, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xfff0d4,
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide,
+      }),
+    );
+    navInner.rotation.x = -Math.PI / 2;
+    this.navBeacon = new THREE.Group();
+    this.navBeacon.add(navOuter, navInner);
+    this.navBeacon.visible = false;
+    this.scene.add(this.navBeacon);
     this.contextLost = false;
     this.qualityApplyRaf = null;
     this.qualityApplyTimer = null;
@@ -157,10 +195,32 @@ export class HQEngine {
         this.nearestStation = null;
         this.shadowNeedsRefresh = true;
         this.updateInteractiveTargets(floorNumber, floorInstance);
+        if (floorNumber === 5) {
+          this.floor5Arrival?.setReceptionist(this.elevator?.f5Receptionist || null);
+        }
+        const wasFreshVisit = this.isFreshFirstVisit;
         if (this.pendingRestoreState && this.pendingRestoreState.floor === floorNumber) {
           const restoreState = this.pendingRestoreState;
           this.pendingRestoreState = null;
           this.applyRestoredPositionOnMountedFloor(floorNumber, floorInstance, restoreState);
+          if (floorNumber === 5) {
+            if (wasFreshVisit) {
+              this.isFreshFirstVisit = false;
+              this.cameraController?.restoreCameraAngles?.({
+                viewMode: "upper_landing",
+                theta: 0.34,
+                phi: 1.25,
+                radius: 5.2,
+              });
+              this.floor5Arrival?.startFreshArrival({ repositionVisitor: false });
+            } else {
+              const vp = this.visitor?.root?.position;
+              const restoredInBoss = Boolean(vp && vp.x <= -5.55 && vp.z >= 16.9);
+              this.floor5Arrival?.reset({ restoreInBoss: restoredInBoss });
+            }
+          }
+        } else if (floorNumber === 5) {
+          this.floor5Arrival?.reset({ restoreInBoss: false });
         }
         this.emitState(true);
         if (this.deferReadyUntilMounted && !this.disposed) {
@@ -311,7 +371,19 @@ export class HQEngine {
       collisionSystem: this.collisionSystem,
       cameraController: this.cameraController,
       onInteract: () => this.triggerInteract(),
+      onManualMove: () => {
+        if (this.activeNavTarget) {
+          this.activeNavTarget = null;
+          if (this.navBeacon) this.navBeacon.visible = false;
+          this.emitState(true);
+        }
+        this.floor5Arrival?.handleManualMovementInput?.();
+      },
       onEscape: () => {
+        if (this.floor5Arrival?.popup) {
+          this.floor5Arrival.dismissPopup();
+          return true;
+        }
         if (this.floor5ProjectSlug) {
           this.setFloor5Project(null);
           return true;
@@ -361,6 +433,15 @@ export class HQEngine {
       this.elevatorController.cameraController = this.cameraController;
     }
 
+    this.floor5Arrival = new Floor5ArrivalController({
+      movementController: this.movementController,
+      cameraController: this.cameraController,
+      visitor: this.visitor.root,
+      onWalkFloor5Zone: (zoneId) => this.walkToFloor5Zone(zoneId, { fromArrival: true }),
+      onStateChange: () => this.emitState(true),
+    });
+    this.floor5Arrival.setReceptionist(this.elevator?.f5Receptionist || null);
+
     this.interactionManager = new InteractionManager(
       this.renderer.domElement,
       this.camera,
@@ -393,8 +474,12 @@ export class HQEngine {
           this.activeFloorInstance?.toggleDoorManualOverride?.(payload.doorId);
           this.emitState(true);
         } else if (payload.interactionType === "reception" && this.elevatorController?.currentFloor === 5) {
-          this.setFloor5OfficePanel("reception");
+          this.floor5Arrival?.openReceptionPopup();
         } else if (payload.interactionType === "panel" && payload.panelId && this.elevatorController?.currentFloor === 5) {
+          if (payload.panelId === "contact") {
+            this.floor5Arrival?.openBossMeetingPopup("menu");
+            return;
+          }
           if (payload.panelId === "skills") {
             this.floor5PresentationDismissedRoomId = null;
           }
@@ -545,6 +630,8 @@ export class HQEngine {
 
     this.interactionManager?.dispose();
     this.interactionManager = null;
+    this.floor5Arrival?.reset();
+    this.floor5Arrival = null;
     this.movementController?.dispose();
     this.movementController = null;
     this.cameraController?.dispose();
@@ -657,6 +744,7 @@ export class HQEngine {
       elevFsmState === "BOARDING" ||
       elevFsmState === "EXITING";
     this.movementController.setInputLocked(Boolean(lockMovement));
+    this.movementController.setGreetActive(Boolean(this.floor5Arrival?.isVisitorGreeting()));
 
     const moved = this.movementController.update(dt, elapsed, reducedMotion);
     this.elevatorController?.update(dt, elapsed, reducedMotion);
@@ -674,8 +762,9 @@ export class HQEngine {
         this.elevatorController.doors.setTargetOpen(visitorInOrAtElevator);
       }
 
+      const recNearPortal = Boolean(this.floor5Arrival?.isReceptionistNearLobbyPortal());
       const nearFloor5Portal =
-        Math.abs(vp.x) < 2.35 && vp.z > -2.55 && vp.z < 2.25;
+        (Math.abs(vp.x) < 2.35 && vp.z > -2.55 && vp.z < 2.25) || recNearPortal;
       const inFloor5Threshold =
         Math.abs(vp.x) < 1.55 && Math.abs(vp.z - -0.15) < 0.85;
       const crossedFloor5Portal =
@@ -793,18 +882,60 @@ export class HQEngine {
         reducedMotion,
       );
     } else {
-      if ((this.elevatorController?.currentFloor || 1) === 5 && this.elevator?.updateFloor5Landing) {
-        this.elevator.updateFloor5Landing(elapsed, dt, vp, reducedMotion);
+      if ((this.elevatorController?.currentFloor || 1) === 5) {
+        this.floor5Arrival?.update(elapsed, dt, reducedMotion);
+        if (
+          this.floor5Arrival?.isReceptionistExternallyControlled() ||
+          this.floor5Arrival?.recPhase !== "AT_DESK"
+        ) {
+          sceneAnimated = true;
+        }
+        if (this.elevator?.updateFloor5Landing) {
+          this.elevator.updateFloor5Landing(elapsed, dt, vp, reducedMotion, {
+            externalReceptionistControl: Boolean(
+              this.floor5Arrival?.isReceptionistExternallyControlled(),
+            ),
+          });
+        }
       }
       if (this.activeFloorInstance?.onUpdate) {
         const visitorAutoOpen = Boolean(
           this.movementController?.autoWalkTarget ||
           this.movementController?.autoWalkQueue?.length,
         );
+        const recActor =
+          (this.elevatorController?.currentFloor || 1) === 5
+            ? this.floor5Arrival?.getReceptionistDoorActor()
+            : null;
         this.activeFloorInstance.onUpdate(elapsed, dt, vp, reducedMotion, {
           visitorAutoOpen,
+          extraActors: recActor ? [recActor] : [],
+          forceCeoGreeting: Boolean(this.floor5Arrival?.popup === "boss"),
         });
       }
+    }
+
+    if (
+      (this.elevatorController?.currentFloor || 1) === 5 &&
+      this.activeNavTarget &&
+      this.navBeacon
+    ) {
+      const distNav = Math.hypot(
+        vp.x - this.activeNavTarget.x,
+        vp.z - this.activeNavTarget.z,
+      );
+      if (distNav < 0.72 || !this.movementController?.autoWalkTarget) {
+        this.activeNavTarget = null;
+        this.navBeacon.visible = false;
+      } else {
+        this.navBeacon.position.set(this.activeNavTarget.x, 0.13, this.activeNavTarget.z);
+        const pulse = reducedMotion ? 1 : 0.92 + Math.sin(elapsed * 4.5) * 0.12;
+        this.navBeacon.scale.set(pulse, 1, pulse);
+        this.navBeacon.visible = true;
+        sceneAnimated = true;
+      }
+    } else if (this.navBeacon) {
+      this.navBeacon.visible = false;
     }
 
     const viewMode = this.cameraController.viewMode;
@@ -877,6 +1008,9 @@ export class HQEngine {
     } else if (!isFloor1) {
       const floorInfo = ELEVATOR_FLOORS[curFloorNum - 1] || ELEVATOR_FLOORS[0];
       if (curFloorNum === 5) {
+        if (this.activeNavTarget) {
+          this.activeHint = null;
+        } else {
         const nearFloor5Glass =
           Math.abs(vp.x) < 2.35 && vp.z > -2.55 && vp.z < 2.25;
         const nearF5LobbyReception =
@@ -1005,6 +1139,7 @@ export class HQEngine {
             title: "Floor 5 — Main Portfolio Office Lobby",
             actionText: "Walk to Glass Doors (WASD / Arrows) to Enter Office or Board Elevator",
           };
+        }
         }
       } else {
         this.activeHint = {
@@ -1251,6 +1386,46 @@ export class HQEngine {
         projectSlug: activeProject?.slug || null,
       };
     }
+    if (vp.x <= -5.85 && vp.z <= 6.08) {
+      return {
+        id: "f5-zone-cabin-r1",
+        title: "Strategy Cabin R1 · About Het Nariya",
+        actionText: "Press E or Click Wall Screen / Door to Inspect",
+        panelId: "about",
+      };
+    }
+    if (vp.x >= 5.85 && vp.z <= 6.08) {
+      return {
+        id: "f5-zone-cabin-l1",
+        title: "Engineering Cabin L1 · Technical Stack",
+        actionText: "Press E or Click Wall Display for Skills",
+        panelId: "skills",
+      };
+    }
+    if (vp.x >= 5.85 && vp.z >= 13.48 && vp.z < 20.33) {
+      return {
+        id: "f5-zone-cabin-l3",
+        title: "Design Studio Cabin L3 · Capabilities",
+        actionText: "Press E or Click Wall Display for Services",
+        panelId: "services-experience",
+      };
+    }
+    if (vp.x >= 5.85 && vp.z >= 20.33) {
+      return {
+        id: "f5-zone-cabin-l4",
+        title: "Operations Lab Cabin L4 · Overview",
+        actionText: "Press E or Click Wall Display for About Details",
+        panelId: "about",
+      };
+    }
+    if (vp.x > -5.65 && vp.x < 5.85 && vp.z >= 21.8) {
+      return {
+        id: "f5-zone-lounge-collab",
+        title: "Collaboration Lounge · Services & Capabilities",
+        actionText: "Press E or Click Lounge Display · E Near Sofa to Sit",
+        panelId: "services-experience",
+      };
+    }
     if (vp.x >= 6.05 && vp.z >= 6.13 && vp.z <= 13.43) {
       return {
         id: "f5-zone-skills-l2",
@@ -1382,6 +1557,40 @@ export class HQEngine {
     );
     const elevSnap = this.elevatorController?.getSnapshot() || this.lastReportedState.elevator;
     const prev = this.lastReportedState;
+    const floor5DirectoryLocation = isFloor5
+      ? detectFloor5DirectoryLocation(vp)
+      : null;
+    const floor5ActiveNavigation =
+      isFloor5 && this.activeNavTarget
+        ? { zoneId: this.activeNavTarget.zoneId, label: this.activeNavTarget.label }
+        : null;
+    const dirLocId = floor5DirectoryLocation?.id || "";
+    const prevDirLocId = prev.floor5DirectoryLocation?.id || "";
+    const navKey = floor5ActiveNavigation
+      ? `${floor5ActiveNavigation.zoneId}:${floor5ActiveNavigation.label}`
+      : "";
+    const prevNavKey = prev.floor5ActiveNavigation
+      ? `${prev.floor5ActiveNavigation.zoneId}:${prev.floor5ActiveNavigation.label}`
+      : "";
+    const rawArrival = isFloor5 ? this.floor5Arrival?.getSnapshot() : null;
+    const anchorInfo =
+      rawArrival && this.floor5Arrival
+        ? this.floor5Arrival.computePopupAnchors(
+            this.camera,
+            this.renderer?.domElement?.clientWidth || this.container?.clientWidth || window.innerWidth,
+            this.renderer?.domElement?.clientHeight || this.container?.clientHeight || window.innerHeight,
+          )
+        : { receptionAnchor: null };
+    const floor5Arrival = rawArrival
+      ? { ...rawArrival, receptionAnchor: anchorInfo.receptionAnchor }
+      : null;
+    const anchorKey = floor5Arrival?.receptionAnchor
+      ? `${Math.round(floor5Arrival.receptionAnchor.x / 3)},${Math.round(floor5Arrival.receptionAnchor.y / 3)}`
+      : "";
+    const arrivalKey = floor5Arrival
+      ? `${floor5Arrival.phase}:${floor5Arrival.recPhase}:${floor5Arrival.popup || ""}:${floor5Arrival.bossMeetingView}:${floor5Arrival.bossEnquiryMode}:${floor5Arrival.bossProjectIndex}:${floor5Arrival.bossFeedbackSent}:${floor5Arrival.escortTargetLabel}:${anchorKey}`
+      : "";
+    const prevArrivalKey = this.lastArrivalSig || "";
     const meetingKey = floor5MeetingContext
       ? `${floor5MeetingContext.roomId}:${floor5MeetingContext.doorOpen}:${floor5MeetingContext.isSeated}:${floor5MeetingContext.slideIndex}:${floor5MeetingContext.detailsOpen}`
       : "";
@@ -1415,6 +1624,9 @@ export class HQEngine {
       prev.floor5OfficePanel === this.floor5OfficePanel &&
       prev.floor5ProjectSlug === this.floor5ProjectSlug &&
       meetingKey === prevMeetingKey &&
+      arrivalKey === prevArrivalKey &&
+      dirLocId === prevDirLocId &&
+      navKey === prevNavKey &&
       prev.activeHint?.id === this.activeHint?.id &&
       prev.activeHint?.title === this.activeHint?.title &&
       prev.activeHint?.actionText === this.activeHint?.actionText &&
@@ -1429,6 +1641,7 @@ export class HQEngine {
       return;
     }
 
+    this.lastArrivalSig = arrivalKey;
     this.lastReportedState = {
       viewMode: this.cameraController.viewMode,
       qualityTier: this.quality.tier,
@@ -1447,6 +1660,9 @@ export class HQEngine {
       floor5OfficePanel: this.floor5OfficePanel,
       floor5ProjectSlug: this.floor5ProjectSlug,
       floor5MeetingContext,
+      floor5Arrival,
+      floor5DirectoryLocation,
+      floor5ActiveNavigation,
       floorStations,
       elevator: elevSnap,
     };
@@ -1735,7 +1951,7 @@ export class HQEngine {
     this.emitState(true);
   }
 
-  walkToFloor5Zone(zoneId) {
+  walkToFloor5Zone(zoneId, opts = {}) {
     if (
       this.disposed ||
       this.suspended ||
@@ -1745,6 +1961,9 @@ export class HQEngine {
       return false;
     }
 
+    if (!opts?.fromArrival) {
+      this.floor5Arrival?.cancelJourney({ clearPopup: true });
+    }
     this.floorModal = null;
     this.floor5OfficePanel = null;
     this.floor5ProjectSlug = null;
@@ -1756,8 +1975,13 @@ export class HQEngine {
       lobby: { x: -1.05, z: -2.95 },
       entrance: { x: -0.25, z: 1.38 },
       reception: { x: -2.2, z: -3.35 },
+      workstations: { x: 4.35, z: 11.2 },
       about: { x: 6.75, z: 2.83 },
-      skills: { x: 2.45, z: 10.28 },
+      "cabin-l1": { x: 6.75, z: 2.83 },
+      skills: { x: 6.95, z: 9.78 },
+      "cabin-l3": { x: 6.75, z: 16.78 },
+      "cabin-l4": { x: 6.75, z: 23.78 },
+      "cabin-r1": { x: -6.75, z: 2.93 },
       projects: { x: -6.4, z: 8.68 },
       services: { x: 0.1, z: 22.58 },
       contact: { x: -6.85, z: 21.13 },
@@ -1765,13 +1989,27 @@ export class HQEngine {
     const faceTargets = {
       reception: { x: -3.4, z: -4.2 },
       entrance: { x: -1.55, z: 2.33 },
+      workstations: { x: 0.1, z: 11.2 },
       about: { x: 9.15, z: 2.93 },
-      skills: { x: 0.1, z: 10.28 },
+      "cabin-l1": { x: 9.15, z: 2.93 },
+      skills: { x: 11.68, z: 9.78 },
+      "cabin-l3": { x: 9.15, z: 16.78 },
+      "cabin-l4": { x: 9.15, z: 23.78 },
+      "cabin-r1": { x: -9.0, z: 2.93 },
       projects: { x: -11.62, z: 12.43 },
       services: { x: 0.1, z: 25.58 },
       contact: { x: -10.28, z: 21.13 },
     };
     const dest = zoneTargets[zoneId] || zoneTargets.entrance;
+    const dirItem = FLOOR5_DIRECTORY_ITEMS.find((d) => d.zoneId === zoneId);
+    this.activeNavTarget = opts?.fromArrival
+      ? null
+      : {
+          zoneId,
+          label: dirItem?.label || (zoneId === "lobby" ? "Floor 05 Lobby" : zoneId),
+          x: dest.x,
+          z: dest.z,
+        };
     const pts = [];
 
     // Clear longitudinal highways: East-HQ (-4.20), West-HQ (+4.35), Front spine (z = 1.38), Rear spine (z = 22.58)
@@ -1784,15 +2022,15 @@ export class HQEngine {
         pts.push({ x: -4.2, z: 18.53 });
       } else if (curXStart <= -5.45 && curZStart >= 6.08 && curZStart <= 15.88 && zoneId !== "projects") {
         pts.push({ x: -6.1, z: 8.68 }, { x: -4.2, z: 8.68 });
-      } else if (curXStart >= 5.65 && curZStart >= 20.33) {
+      } else if (curXStart >= 5.65 && curZStart >= 20.33 && zoneId !== "cabin-l4") {
         pts.push({ x: 4.35, z: 23.78 });
-      } else if (curXStart >= 5.65 && curZStart >= 13.48) {
+      } else if (curXStart >= 5.65 && curZStart >= 13.48 && zoneId !== "cabin-l3") {
         pts.push({ x: 4.35, z: 16.78 });
-      } else if (curXStart >= 5.65 && curZStart >= 6.08) {
+      } else if (curXStart >= 5.65 && curZStart >= 6.08 && zoneId !== "skills") {
         pts.push({ x: 4.35, z: 9.78 });
-      } else if (curXStart >= 5.65 && curZStart < 6.08 && zoneId !== "about") {
+      } else if (curXStart >= 5.65 && curZStart < 6.08 && zoneId !== "about" && zoneId !== "cabin-l1") {
         pts.push({ x: 4.35, z: 2.83 });
-      } else if (curXStart <= -5.45 && curZStart < 6.08) {
+      } else if (curXStart <= -5.45 && curZStart < 6.08 && zoneId !== "cabin-r1") {
         pts.push({ x: -4.2, z: 2.93 });
       } else if (Math.abs(curXStart - 0.1) < 1.9 && curZStart >= 7.8 && curZStart <= 20.6) {
         pts.push({ x: curXStart >= 0.1 ? 4.35 : -4.2, z: curZStart });
@@ -1820,7 +2058,9 @@ export class HQEngine {
     const afterPortal = pts.length > 0 ? pts[pts.length - 1] : { x: curXStart, z: curZStart };
     if (dest.z >= -0.15 && zoneId !== "entrance") {
       const targetSide =
-        zoneId === "projects" || zoneId === "contact" ? -4.2 : 4.35;
+        zoneId === "projects" || zoneId === "contact" || zoneId === "cabin-r1"
+          ? -4.2
+          : 4.35;
       const curLaneX = afterPortal.x >= 0 ? 4.35 : -4.2;
       const needsCross =
         Math.abs(afterPortal.x) < 2.2 ||
@@ -1838,6 +2078,8 @@ export class HQEngine {
 
       if (zoneId === "projects") {
         pts.push({ x: -4.2, z: 8.68 }, { x: -6.1, z: 8.68 });
+      } else if (zoneId === "cabin-r1") {
+        pts.push({ x: -4.2, z: 2.93 });
       } else if (zoneId === "contact") {
         pts.push({ x: -4.2, z: 18.53 }, { x: -6.85, z: 18.53 });
       } else if (zoneId === "services") {
@@ -1848,6 +2090,12 @@ export class HQEngine {
         }
       } else if (zoneId === "skills") {
         pts.push({ x: 4.35, z: 9.78 });
+      } else if (zoneId === "cabin-l3") {
+        pts.push({ x: 4.35, z: 16.78 });
+      } else if (zoneId === "cabin-l4") {
+        pts.push({ x: 4.35, z: 23.78 });
+      } else if (zoneId === "workstations") {
+        pts.push({ x: 4.35, z: 11.2 });
       } else {
         pts.push({ x: targetSide, z: dest.z });
       }
@@ -1857,6 +2105,7 @@ export class HQEngine {
 
     this.cameraController?.setViewMode("upper_landing");
     this.movementController?.walkPath(pts, {
+      speed: 2.8,
       faceTarget: faceTargets[zoneId] || null,
     });
     this.emitState(true);
@@ -1886,6 +2135,10 @@ export class HQEngine {
 
     if (!isFloor1) {
       if (curFloor === 5) {
+        if (this.floor5Arrival?.popup === "reception") {
+          this.floor5Arrival.startEscortToBoss();
+          return;
+        }
         if (this.movementController?.isSeatedOrSitting()) {
           this.movementController.standUp();
           return;
@@ -1901,6 +2154,14 @@ export class HQEngine {
             this.movementController?.startSit(seat);
             return;
           }
+        }
+        if (this.activeHint?.panelId === "reception") {
+          this.floor5Arrival?.openReceptionPopup();
+          return;
+        }
+        if (this.activeHint?.panelId === "contact") {
+          this.floor5Arrival?.openBossMeetingPopup("menu");
+          return;
         }
         if (this.activeHint?.panelId) {
           this.setFloor5OfficePanel(this.activeHint.panelId);
@@ -1922,6 +2183,10 @@ export class HQEngine {
           Math.abs(vp.x) < 2.35 && vp.z > -2.55 && vp.z < 2.25;
         if (vp.z >= -0.15) {
           const zoneHit = this.getFloor5OfficeZoneHint(vp);
+          if (zoneHit?.panelId === "contact") {
+            this.floor5Arrival?.openBossMeetingPopup("menu");
+            return;
+          }
           if (zoneHit?.panelId) {
             this.setFloor5OfficePanel(zoneHit.panelId);
             return;
@@ -1994,8 +2259,125 @@ export class HQEngine {
     this.cameraController?.zoomBy(delta);
   }
 
+  startFloor5ArrivalTour() {
+    if ((this.elevatorController?.currentFloor || 1) !== 5) return false;
+    this.floorModal = null;
+    this.floor5OfficePanel = null;
+    this.floor5ProjectSlug = null;
+    this.floor5Arrival?.startFreshArrival({ repositionVisitor: true });
+    this.emitState(true);
+    return true;
+  }
+
+  chooseFloor5ArrivalAction(action) {
+    if ((this.elevatorController?.currentFloor || 1) !== 5 || !this.floor5Arrival) {
+      return false;
+    }
+    if (action === "boss") {
+      this.floor5Arrival.startEscortToBoss();
+      return true;
+    }
+    if (action === "explore") {
+      this.floor5Arrival.cancelJourney({ clearPopup: true });
+      return true;
+    }
+    const zoneMap = {
+      offices: { zoneId: "about", label: "Private Offices (R1 / L1)" },
+      workstations: { zoneId: "entrance", label: "Workstations Bay" },
+      conference: { zoneId: "projects", label: "Conference Room (R2)" },
+      lounge: { zoneId: "services", label: "Rear Executive Lounge" },
+    };
+    const match = zoneMap[action];
+    if (match) {
+      this.floor5Arrival.startEscortToZone(match.zoneId, match.label);
+      return true;
+    }
+    return false;
+  }
+
+  dismissFloor5ArrivalPopup() {
+    this.floor5Arrival?.dismissPopup();
+  }
+
+  submitFloor5BossGreeting(message) {
+    this.floor5Arrival?.markBossFeedbackSent(message);
+  }
+
+  openFloor5BossContactFromGreeting() {
+    this.floor5Arrival?.dismissPopup();
+    this.setFloor5OfficePanel("contact");
+  }
+
+  setFloor5BossMeetingView(view, opts = {}) {
+    if ((this.elevatorController?.currentFloor || 1) !== 5 || !this.floor5Arrival) {
+      return false;
+    }
+    this.floor5Arrival.setBossMeetingView(view, opts);
+    if (view === "projects") {
+      const proj = projects[this.floor5Arrival.bossProjectIndex || 0];
+      if (proj?.slug) {
+        this.activeFloorInstance?.boardroom?.setSlideBySlug?.(proj.slug);
+      }
+    }
+    return true;
+  }
+
+  cycleFloor5BossProject(delta) {
+    if ((this.elevatorController?.currentFloor || 1) !== 5 || !this.floor5Arrival) {
+      return 0;
+    }
+    const nextIdx = this.floor5Arrival.cycleBossProject(delta, projects.length);
+    const proj = projects[nextIdx];
+    if (proj?.slug) {
+      this.activeFloorInstance?.boardroom?.setSlideBySlug?.(proj.slug);
+    }
+    return nextIdx;
+  }
+
+  exitFloor5BossMeeting() {
+    if ((this.elevatorController?.currentFloor || 1) !== 5 || !this.floor5Arrival) {
+      return false;
+    }
+    this.floor5Arrival.exitBossMeeting();
+    return true;
+  }
+
+  openFloor5ZoneFromBossMeeting(zoneId, opts = {}) {
+    if ((this.elevatorController?.currentFloor || 1) !== 5) return false;
+    this.floor5Arrival?.dismissPopup();
+    this.walkToFloor5Zone(zoneId);
+    if (opts?.projectSlug) {
+      this.activeFloorInstance?.boardroom?.setSlideBySlug?.(opts.projectSlug);
+    }
+    return true;
+  }
+
+  openFloor5PanelFromBossMeeting(panelId) {
+    if ((this.elevatorController?.currentFloor || 1) !== 5) return false;
+    this.floor5Arrival?.dismissPopup();
+    this.setFloor5OfficePanel(panelId);
+    return true;
+  }
+
+  cancelFloor5Navigation() {
+    this.activeNavTarget = null;
+    if (this.navBeacon) this.navBeacon.visible = false;
+    this.movementController?.clearAutoWalk?.();
+    this.emitState(true);
+  }
+
   dispose() {
     if (this.disposed) return;
+    if (this.navBeacon) {
+      this.navBeacon.traverse((obj) => {
+        obj.geometry?.dispose?.();
+        obj.material?.dispose?.();
+      });
+      this.scene.remove(this.navBeacon);
+      this.navBeacon = null;
+    }
+    this.floor5Arrival?.reset();
+    this.floor5Arrival = null;
     this.persistHQState(true);
     this.disposed = true;
 

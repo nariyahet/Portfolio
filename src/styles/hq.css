@@ -1393,3 +1393,915 @@
     font-size: 0.66rem;
   }
 }
+
+/* Luxury Client Arrival Popups (Receptionist Bubble + Boss Office Suite Greeting) */
+.lux-speech-bubble {
+  position: fixed;
+  left: 50%;
+  top: 26%;
+  transform: translate(-50%, -50%);
+  width: min(358px, calc(100vw - 24px));
+  padding: 15px 16px 14px;
+  border: 1px solid rgba(197, 164, 119, 0.56);
+  border-radius: 16px;
+  background: rgba(14, 15, 19, 0.94);
+  color: #f3ece1;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  pointer-events: auto;
+  z-index: 34;
+}
+
+.lux-speech-bubble.is-anchored {
+  transform: translate(-50%, 0);
+}
+
+.lux-speech-tail {
+  position: absolute;
+  left: -8px;
+  top: var(--tail-top, 56px);
+  width: 14px;
+  height: 14px;
+  background: rgba(14, 15, 19, 0.94);
+  border-left: 1px solid rgba(197, 164, 119, 0.56);
+  border-bottom: 1px solid rgba(197, 164, 119, 0.56);
+  transform: rotate(45deg);
+}
+
+.lux-speech-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.lux-speech-eyebrow {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #d8ba8d;
+  text-transform: uppercase;
+}
+
+.lux-speech-close {
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(197, 164, 119, 0.32);
+  border-radius: 999px;
+  background: rgba(28, 30, 37, 0.85);
+  color: #f3ece1;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lux-speech-close:hover {
+  border-color: rgba(197, 164, 119, 0.78);
+  background: rgba(45, 42, 46, 0.95);
+}
+
+.lux-speech-title,
+.lux-boss-title {
+  margin: 0 0 4px;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.lux-speech-copy {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  line-height: 1.42;
+  color: rgba(243, 236, 225, 0.84);
+}
+
+.lux-speech-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.lux-speech-opt {
+  padding: 7px 10px;
+  border: 1px solid rgba(197, 164, 119, 0.34);
+  border-radius: 9px;
+  background: rgba(25, 27, 34, 0.92);
+  color: #f3ece1;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.lux-speech-opt:hover {
+  border-color: rgba(197, 164, 119, 0.78);
+  background: rgba(42, 41, 48, 0.96);
+}
+
+.lux-speech-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lux-speech-cta {
+  width: 100%;
+  padding: 9px 13px;
+  border: 1px solid rgba(216, 186, 141, 0.82);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(197, 164, 119, 0.95), rgba(164, 128, 84, 0.95));
+  color: #111216;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: filter 140ms ease, transform 140ms ease;
+}
+
+.lux-speech-cta:hover {
+  filter: brightness(1.07);
+}
+
+.lux-speech-skip {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid rgba(243, 236, 225, 0.22);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(243, 236, 225, 0.88);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lux-speech-skip:hover {
+  border-color: rgba(243, 236, 225, 0.5);
+  color: #ffffff;
+}
+
+.lux-boss-dialog {
+  position: fixed;
+  right: 22px;
+  top: 76px;
+  width: min(372px, calc(100vw - 24px));
+  padding: 15px 16px;
+  border: 1px solid rgba(197, 164, 119, 0.54);
+  border-radius: 16px;
+  background: rgba(14, 15, 19, 0.94);
+  color: #f3ece1;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  pointer-events: auto;
+  z-index: 34;
+}
+
+.lux-boss-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+.lux-boss-chip {
+  padding: 4px 9px;
+  border: 1px solid rgba(197, 164, 119, 0.34);
+  border-radius: 999px;
+  background: rgba(28, 30, 38, 0.9);
+  color: #e6d3b7;
+  font-family: inherit;
+  font-size: 0.67rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lux-boss-chip:hover {
+  border-color: rgba(197, 164, 119, 0.78);
+  color: #ffffff;
+}
+
+.lux-boss-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lux-boss-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  padding: 9px 11px;
+  border: 1px solid rgba(197, 164, 119, 0.38);
+  border-radius: 10px;
+  background: rgba(20, 22, 28, 0.94);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.lux-boss-textarea:focus {
+  outline: none;
+  border-color: rgba(216, 186, 141, 0.85);
+}
+
+.lux-boss-confirmed {
+  padding: 7px 10px;
+  border: 1px solid rgba(125, 206, 160, 0.45);
+  border-radius: 9px;
+  background: rgba(34, 72, 52, 0.42);
+  color: #d8f8e4;
+  font-size: 0.73rem;
+  line-height: 1.35;
+}
+
+.lux-boss-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lux-boss-actions .lux-speech-cta {
+  flex: 1 1 100%;
+}
+
+.lux-boss-actions .lux-speech-opt,
+.lux-boss-actions .lux-speech-skip {
+  flex: 1 1 calc(50% - 3px);
+  text-align: center;
+}
+
+@media (max-width: 820px) {
+  .lux-speech-bubble,
+  .lux-speech-bubble.is-anchored,
+  .lux-boss-dialog {
+    left: 12px !important;
+    right: 12px !important;
+    top: auto !important;
+    bottom: 84px !important;
+    width: auto !important;
+    transform: none !important;
+    max-height: calc(100dvh - 150px);
+    overflow-y: auto;
+  }
+
+  .lux-speech-tail {
+    display: none;
+  }
+}
+
+/* Phase 2: Boss Office Meeting Conversation & Presentation Panels */
+.lux-meeting-card {
+  width: min(410px, calc(100vw - 24px));
+  max-height: calc(100dvh - 148px);
+  display: flex;
+  flex-direction: column;
+}
+
+.lux-meeting-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.lux-meeting-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lux-meeting-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid rgba(197, 164, 119, 0.36);
+  border-radius: 10px;
+  background: rgba(25, 27, 34, 0.94);
+  color: #f3ece1;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.lux-meeting-option:hover {
+  border-color: rgba(216, 186, 141, 0.85);
+  background: rgba(45, 42, 48, 0.96);
+  color: #ffffff;
+}
+
+.lux-meeting-footer-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.lux-meeting-footer-bar .lux-speech-opt,
+.lux-meeting-footer-bar .lux-speech-skip {
+  text-align: center;
+}
+
+.lux-meeting-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lux-back-btn {
+  padding: 4px 10px;
+  border: 1px solid rgba(197, 164, 119, 0.4);
+  border-radius: 999px;
+  background: rgba(25, 27, 34, 0.9);
+  color: #f5dfb9;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lux-back-btn:hover {
+  border-color: rgba(216, 186, 141, 0.85);
+}
+
+.lux-step-tag {
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: rgba(216, 186, 141, 0.88);
+  text-transform: uppercase;
+}
+
+.lux-meeting-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(46dvh, 360px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.lux-meeting-scroll > * {
+  flex-shrink: 0;
+}
+
+.lux-detail-para {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: rgba(243, 236, 225, 0.88);
+}
+
+.lux-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lux-kv-item {
+  padding: 6px 9px;
+  border: 1px solid rgba(197, 164, 119, 0.24);
+  border-radius: 8px;
+  background: rgba(22, 24, 30, 0.86);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lux-kv-item span {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(216, 186, 141, 0.78);
+}
+
+.lux-kv-item strong {
+  font-size: 0.72rem;
+  color: #ffffff;
+}
+
+.lux-pill-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.lux-mini-pill {
+  padding: 3px 8px;
+  border: 1px solid rgba(197, 164, 119, 0.3);
+  border-radius: 999px;
+  background: rgba(197, 164, 119, 0.12);
+  color: #f5dfb9;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.lux-pillar-list,
+.lux-services-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.lux-pillar-card,
+.lux-service-card {
+  padding: 8px 10px;
+  border: 1px solid rgba(197, 164, 119, 0.24);
+  border-radius: 10px;
+  background: rgba(22, 24, 30, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lux-service-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.77rem;
+  color: #f5dfb9;
+}
+
+.lux-pillar-card strong {
+  font-size: 0.75rem;
+  color: #f5dfb9;
+}
+
+.lux-pillar-card p,
+.lux-service-card p {
+  margin: 0;
+  font-size: 0.71rem;
+  line-height: 1.38;
+  color: rgba(243, 236, 225, 0.84);
+}
+
+.lux-proj-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lux-proj-step {
+  padding: 3px 8px;
+  border: 1px solid rgba(197, 164, 119, 0.36);
+  border-radius: 7px;
+  background: rgba(25, 27, 34, 0.9);
+  color: #f3ece1;
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+
+.lux-proj-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.lux-proj-tab {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border: 1px solid rgba(197, 164, 119, 0.26);
+  border-radius: 999px;
+  background: rgba(24, 26, 32, 0.85);
+  color: rgba(243, 236, 225, 0.78);
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lux-proj-tab.is-active {
+  border-color: rgba(216, 186, 141, 0.85);
+  background: rgba(197, 164, 119, 0.24);
+  color: #ffffff;
+}
+
+.lux-proj-type {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #d8ba8d;
+  text-transform: uppercase;
+}
+
+.lux-proj-preview {
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(197, 164, 119, 0.32);
+  background: #0d0e12;
+}
+
+.lux-proj-preview img {
+  display: block;
+  width: 100%;
+  max-height: 145px;
+  object-fit: cover;
+}
+
+.lux-feature-list {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 10px;
+  font-size: 0.69rem;
+  color: rgba(243, 236, 225, 0.88);
+}
+
+.lux-proj-links,
+.lux-notice-links,
+.lux-meeting-actions-row,
+.lux-complete-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lux-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.lux-meeting-actions-row .lux-speech-cta,
+.lux-meeting-actions-row .lux-speech-opt,
+.lux-meeting-actions-row .lux-speech-skip,
+.lux-proj-links .lux-speech-cta,
+.lux-proj-links .lux-speech-opt,
+.lux-notice-links .lux-speech-cta,
+.lux-notice-links .lux-speech-opt {
+  flex: 1 1 auto;
+  text-align: center;
+}
+
+.lux-complete-grid .lux-speech-cta,
+.lux-complete-grid .lux-speech-opt {
+  flex: 1 1 calc(50% - 3px);
+  text-align: center;
+}
+
+.lux-complete-grid .lux-speech-cta {
+  flex-basis: 100%;
+}
+
+.lux-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lux-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lux-field span {
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #d8ba8d;
+  text-transform: uppercase;
+}
+
+.lux-field-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px solid rgba(197, 164, 119, 0.36);
+  border-radius: 9px;
+  background: rgba(20, 22, 28, 0.94);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.75rem;
+}
+
+.lux-field-input:focus {
+  outline: none;
+  border-color: rgba(216, 186, 141, 0.85);
+}
+
+.lux-demo-notice,
+.lux-enquiry-warn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 0.71rem;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lux-demo-notice {
+  border: 1px solid rgba(197, 164, 119, 0.54);
+  background: rgba(197, 164, 119, 0.14);
+  color: #f6e7ce;
+}
+
+.lux-enquiry-warn {
+  border: 1px solid rgba(235, 140, 120, 0.52);
+  background: rgba(120, 48, 38, 0.36);
+  color: #ffdcd6;
+}
+
+.lux-demo-notice p,
+.lux-enquiry-warn p {
+  margin: 0;
+}
+
+@media (max-width: 820px) {
+  .lux-boss-dialog.lux-meeting-card {
+    max-height: calc(100dvh - 224px) !important;
+  }
+
+  .lux-field-grid,
+  .lux-kv-grid,
+  .lux-feature-list,
+  .lux-meeting-footer-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .lux-meeting-scroll {
+    max-height: 30dvh;
+  }
+}
+
+/* Phase 3: Smart Office Directory & Navigation Guidance */
+.lux-dir-wrap {
+  position: fixed;
+  left: 18px;
+  top: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.lux-dir-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.lux-dir-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px;
+  border: 1px solid rgba(197, 164, 119, 0.48);
+  border-radius: 999px;
+  background: rgba(14, 15, 19, 0.92);
+  color: #f3ece1;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.lux-dir-toggle:hover,
+.lux-dir-toggle.is-open {
+  border-color: rgba(216, 186, 141, 0.85);
+  background: rgba(24, 25, 31, 0.96);
+}
+
+.lux-dir-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #d8ba8d;
+  box-shadow: 0 0 8px rgba(216, 186, 141, 0.8);
+}
+
+.lux-dir-current {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+
+.lux-dir-current small {
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #d8ba8d;
+}
+
+.lux-dir-current strong {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.lux-dir-caret {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #f5dfb9;
+  padding-left: 4px;
+  border-left: 1px solid rgba(197, 164, 119, 0.28);
+}
+
+.lux-dir-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid rgba(216, 186, 141, 0.64);
+  border-radius: 999px;
+  background: rgba(26, 22, 18, 0.94);
+  color: #f6e7ce;
+  font-size: 0.73rem;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px);
+}
+
+.lux-dir-cancel {
+  padding: 3px 9px;
+  border: 1px solid rgba(240, 140, 130, 0.54);
+  border-radius: 999px;
+  background: rgba(110, 44, 40, 0.52);
+  color: #ffe2de;
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lux-dir-cancel:hover {
+  background: rgba(145, 52, 48, 0.78);
+  color: #ffffff;
+}
+
+.lux-dir-card {
+  pointer-events: auto;
+  width: min(338px, calc(100vw - 24px));
+  max-height: calc(100dvh - 228px);
+  padding: 13px 14px;
+  border: 1px solid rgba(197, 164, 119, 0.54);
+  border-radius: 16px;
+  background: rgba(14, 15, 19, 0.95);
+  color: #f3ece1;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lux-dir-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lux-dir-card-head h3 {
+  margin: 2px 0 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.lux-dir-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.lux-dir-item {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid rgba(197, 164, 119, 0.24);
+  border-radius: 10px;
+  background: rgba(24, 26, 32, 0.9);
+  color: #f3ece1;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.lux-dir-item:hover {
+  border-color: rgba(216, 186, 141, 0.78);
+  background: rgba(40, 38, 44, 0.96);
+}
+
+.lux-dir-item.is-here {
+  border-color: rgba(197, 164, 119, 0.72);
+  background: rgba(197, 164, 119, 0.16);
+}
+
+.lux-dir-item.is-target {
+  border-color: rgba(125, 206, 160, 0.68);
+  background: rgba(34, 72, 52, 0.34);
+}
+
+.lux-dir-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: rgba(197, 164, 119, 0.18);
+  color: #f5dfb9;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.lux-dir-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.lux-dir-meta strong {
+  font-size: 0.75rem;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lux-dir-meta small {
+  font-size: 0.63rem;
+  color: rgba(243, 236, 225, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lux-dir-badge {
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #d8ba8d;
+  white-space: nowrap;
+}
+
+.lux-dir-help {
+  margin: 0;
+  font-size: 0.62rem;
+  color: rgba(243, 236, 225, 0.68);
+  border-top: 1px solid rgba(197, 164, 119, 0.2);
+  padding-top: 6px;
+}
+
+@media (max-width: 820px) {
+  .lux-dir-wrap {
+    left: 10px;
+    right: 10px;
+    top: 146px;
+    bottom: auto;
+    width: auto;
+  }
+
+  .lux-dir-card {
+    width: 100%;
+    max-height: calc(100dvh - 292px);
+  }
+}
+
+@media (max-height: 830px) and (min-width: 821px) {
+  .lux-boss-dialog.lux-meeting-card {
+    max-height: calc(100dvh - 138px);
+    overflow-y: auto;
+  }
+
+  .lux-meeting-scroll {
+    max-height: min(38dvh, 285px);
+  }
+}
