@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "../../context/RouterContext";
 import projects from "../../data/projects";
 import {
@@ -42,6 +42,17 @@ function BossMeetingDialog({
   const [projectSummary, setProjectSummary] = useState("");
   const [enquirySubmitting, setEnquirySubmitting] = useState(false);
   const [enquiryResult, setEnquiryResult] = useState(null); // { state: "validation"|"sent"|"demo", text }
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onDismiss?.();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onDismiss]);
 
   const handleEnquirySubmit = async (e) => {
     e.preventDefault();
@@ -433,6 +444,15 @@ function BossMeetingDialog({
               </ul>
             )}
 
+            {activeProject.demoEmail && activeProject.demoPassword && (
+              <div className="lux-demo-creds" aria-label="Live demo login credentials">
+                <span className="lux-demo-creds-label">DEMO LOGIN</span>
+                <code>{activeProject.demoEmail}</code>
+                <span aria-hidden="true">·</span>
+                <code>{activeProject.demoPassword}</code>
+              </div>
+            )}
+
             <div className="lux-proj-links">
               {activeProject.liveDemo && (
                 <a
@@ -454,6 +474,12 @@ function BossMeetingDialog({
                   GitHub ↗
                 </a>
               )}
+              <Link
+                to={`/projects/${activeProject.slug}`}
+                className="lux-speech-opt lux-link-btn"
+              >
+                Full Case Study ↗
+              </Link>
               <button
                 type="button"
                 className="lux-speech-opt"
@@ -512,10 +538,13 @@ function BossMeetingDialog({
 
           <form className="lux-boss-form" onSubmit={handleEnquirySubmit}>
             <div className="lux-field-grid">
-              <label className="lux-field">
+              <label className="lux-field" htmlFor="boss-enquiry-name">
                 <span>Client Name</span>
                 <input
+                  id="boss-enquiry-name"
+                  name="clientName"
                   type="text"
+                  autoComplete="name"
                   className="lux-field-input"
                   placeholder="Your name"
                   value={clientName}
@@ -525,10 +554,13 @@ function BossMeetingDialog({
                   }}
                 />
               </label>
-              <label className="lux-field">
+              <label className="lux-field" htmlFor="boss-enquiry-email">
                 <span>Business Email</span>
                 <input
+                  id="boss-enquiry-email"
+                  name="clientEmail"
                   type="email"
+                  autoComplete="email"
                   className="lux-field-input"
                   placeholder="name@company.com"
                   value={clientEmail}
@@ -540,9 +572,11 @@ function BossMeetingDialog({
               </label>
             </div>
 
-            <label className="lux-field">
+            <label className="lux-field" htmlFor="boss-enquiry-type">
               <span>Project Type</span>
               <select
+                id="boss-enquiry-type"
+                name="projectType"
                 className="lux-field-input"
                 value={projectType}
                 onChange={(e) => setProjectType(e.target.value)}
@@ -555,9 +589,11 @@ function BossMeetingDialog({
               </select>
             </label>
 
-            <label className="lux-field">
+            <label className="lux-field" htmlFor="boss-enquiry-summary">
               <span>Short Project Description</span>
               <textarea
+                id="boss-enquiry-summary"
+                name="projectSummary"
                 className="lux-boss-textarea"
                 rows={2}
                 placeholder="Goals, core features, or timeline..."

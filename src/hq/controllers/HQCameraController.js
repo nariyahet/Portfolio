@@ -62,6 +62,8 @@ export class HQCameraController {
     this.manualPresetBlend = 0;
     this.customPresetActive = false;
     this.orbitCooldown = 0;
+    this.cinematicGoal = null;
+    this.currentTargetOffset = new THREE.Vector3();
 
     this.controls = new OrbitControls(camera, domElement);
     this.controls.enableDamping = !quality.prefersReducedMotion;
@@ -100,6 +102,7 @@ export class HQCameraController {
       this.isOrbitDragging = true;
       this.manualPresetBlend = 0;
       this.customPresetActive = false;
+      this.cinematicGoal = null;
       this.orbitCooldown = 1.35;
       if (this.viewMode === "overview") {
         this.userOrbitedOverview = true;
@@ -220,8 +223,33 @@ export class HQCameraController {
     this.manualPresetBlend = 1;
   }
 
+  setCinematicGoal(goal) {
+    if (!goal) {
+      this.cinematicGoal = null;
+      return;
+    }
+    this.cinematicGoal = {
+      theta: typeof goal.theta === "number" ? goal.theta : null,
+      phi: typeof goal.phi === "number" ? goal.phi : null,
+      radius: typeof goal.radius === "number" ? goal.radius : null,
+      targetOffset: goal.targetOffset
+        ? {
+            x: goal.targetOffset.x || 0,
+            y: goal.targetOffset.y || 0,
+            z: goal.targetOffset.z || 0,
+          }
+        : { x: 0, y: 0, z: 0 },
+      rate: goal.rate || 2.8,
+    };
+  }
+
+  clearCinematicGoal() {
+    this.cinematicGoal = null;
+  }
+
   setViewMode(mode, { preserveAngle = false, snap = false } = {}) {
     const prevMode = this.viewMode;
+    this.cinematicGoal = null;
     if (this.viewMode !== mode) {
       this.viewMode = mode;
       if (this.onModeChange) {
@@ -335,6 +363,7 @@ export class HQCameraController {
 
   zoomBy(delta) {
     this.manualPresetBlend = 0;
+    this.cinematicGoal = null;
     if (isFollowMode(this.viewMode) && !this.customPresetActive) {
       this.unobstructedRadius = clamp(
         this.unobstructedRadius + delta,
@@ -443,7 +472,16 @@ export class HQCameraController {
 
     // Unified Third-Person Follow System ("follow" | "lobby" | "upper_landing" | "upper_floor")
     const profile = this.getFollowProfile(this.viewMode);
-    this.desiredTarget.set(vp.x, vp.y + profile.lookAtHeight, vp.z);
+    const goalOffset = this.cinematicGoal?.targetOffset;
+    const offsetAlpha = reducedMotion ? 1 : 1 - Math.exp(-3.4 * dt);
+    this.currentTargetOffset.x += ((goalOffset?.x || 0) - this.currentTargetOffset.x) * offsetAlpha;
+    this.currentTargetOffset.y += ((goalOffset?.y || 0) - this.currentTargetOffset.y) * offsetAlpha;
+    this.currentTargetOffset.z += ((goalOffset?.z || 0) - this.currentTargetOffset.z) * offsetAlpha;
+    this.desiredTarget.set(
+      vp.x + this.currentTargetOffset.x,
+      vp.y + profile.lookAtHeight + this.currentTargetOffset.y,
+      vp.z + this.currentTargetOffset.z,
+    );
 
     if (this.manualPresetBlend > 0.005 && !this.isOrbitDragging) {
       this.controls.target.add(this.deltaVisitor);
@@ -496,8 +534,21 @@ export class HQCameraController {
     const targetCatchup = reducedMotion ? 1 : 1 - Math.exp(-16 * dt);
     this.controls.target.lerp(this.desiredTarget, targetCatchup);
 
-    // Smoothly adapt follow distance when crossing between exterior and interior
-    if (!this.userZoomedFollow && !this.isOrbitDragging) {
+    // Smoothly adapt follow distance or glide into an active cinematic interaction framing
+    if (this.cinematicGoal && !this.isOrbitDragging) {
+      const cAlpha = reducedMotion ? 1 : 1 - Math.exp(-(this.cinematicGoal.rate || 2.8) * dt);
+      if (this.cinematicGoal.theta !== null) {
+        this.followTheta = lerpAngle(this.followTheta, this.cinematicGoal.theta, cAlpha);
+      }
+      if (this.cinematicGoal.phi !== null) {
+        const targetPhi = clamp(this.cinematicGoal.phi, profile.minPhi, profile.maxPhi);
+        this.followPhi += (targetPhi - this.followPhi) * cAlpha;
+      }
+      if (this.cinematicGoal.radius !== null) {
+        const targetR = clamp(this.cinematicGoal.radius, profile.minDist, profile.maxDist);
+        this.unobstructedRadius += (targetR - this.unobstructedRadius) * cAlpha;
+      }
+    } else if (!this.userZoomedFollow && !this.isOrbitDragging) {
       const distAlpha = reducedMotion ? 1 : 1 - Math.exp(-4.5 * dt);
       this.unobstructedRadius +=
         (profile.radius - this.unobstructedRadius) * distAlpha;
@@ -514,7 +565,7 @@ export class HQCameraController {
     );
 
     // Gently follow behind the visitor when walking forward or auto-walking
-    if (!this.isOrbitDragging && this.orbitCooldown <= 0 && visitorMoved) {
+    if (!this.cinematicGoal && !this.isOrbitDragging && this.orbitCooldown <= 0 && visitorMoved) {
       const isAuto = Boolean(moveIntent?.isAutoWalking);
       const movingForward = (moveIntent?.forward ?? 0) > 0.1;
       if (isAuto || movingForward) {
@@ -545,7 +596,7 @@ export class HQCameraController {
       this.spherical.setFromVector3(this.offsetVec);
       this.followPhi = clamp(this.spherical.phi, profile.minPhi, profile.maxPhi);
       this.followTheta = this.spherical.theta;
-      if (Math.abs(this.spherical.radius - this.unobstructedRadius) > 0.003) {
+      if (!this.cinematicGoal && Math.abs(this.spherical.radius - this.unobstructedRadius) > 0.003) {
         this.unobstructedRadius = clamp(
           this.spherical.radius,
           profile.minDist,

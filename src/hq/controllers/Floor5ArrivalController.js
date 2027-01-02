@@ -119,6 +119,7 @@ export class Floor5ArrivalController {
     this.bossLastMessage = "";
     this.hasTriggeredBossInCurrentVisit = Boolean(restoreInBoss);
     this.wasOutsideBoss = !restoreInBoss;
+    this.cameraController?.clearCinematicGoal?.();
     this.resetReceptionistImmediate();
     this.emit();
   }
@@ -208,6 +209,26 @@ export class Floor5ArrivalController {
     this.emit();
   }
 
+  applyReceptionCameraFraming() {
+    this.cameraController?.setCinematicGoal?.({
+      theta: 1.46,
+      phi: 1.24,
+      radius: 4.55,
+      targetOffset: { x: -0.58, y: 0.06, z: 0 },
+      rate: 2.6,
+    });
+  }
+
+  applyBossMeetingCameraFraming() {
+    this.cameraController?.setCinematicGoal?.({
+      theta: 2.08,
+      phi: 1.18,
+      radius: 3.25,
+      targetOffset: { x: -0.45, y: 0.04, z: 0.35 },
+      rate: 2.4,
+    });
+  }
+
   openReceptionPopup() {
     if (this.movementController.isSeatedOrSitting()) {
       this.movementController.standUp();
@@ -220,6 +241,7 @@ export class Floor5ArrivalController {
     this.popup = "reception";
     this.phaseTimer = 0;
     this.escortTargetLabel = "";
+    this.applyReceptionCameraFraming();
     this.emit();
   }
 
@@ -230,6 +252,7 @@ export class Floor5ArrivalController {
     this.hasTriggeredBossInCurrentVisit = true;
     this.wasOutsideBoss = false;
     this.pendingExitWalk = false;
+    this.applyBossMeetingCameraFraming();
     this.emit();
   }
 
@@ -258,6 +281,7 @@ export class Floor5ArrivalController {
     this.popup = null;
     this.bossMeetingView = "menu";
     this.phase = "IDLE";
+    this.cameraController?.clearCinematicGoal?.();
     if (this.movementController.isSeatedOrSitting()) {
       this.movementController.standUp();
       this.pendingExitWalk = true;
@@ -278,6 +302,7 @@ export class Floor5ArrivalController {
   dismissPopup() {
     const prev = this.popup;
     this.popup = null;
+    this.cameraController?.clearCinematicGoal?.();
     if (prev === "reception" && this.phase === "AT_RECEPTION") {
       this.phase = "IDLE";
     }
@@ -285,6 +310,7 @@ export class Floor5ArrivalController {
   }
 
   cancelJourney({ clearPopup = true } = {}) {
+    this.cameraController?.clearCinematicGoal?.();
     const wasAuto =
       this.phase === "WALKING_TO_RECEPTION" ||
       this.phase === "ESCORT_STANDING" ||
@@ -335,6 +361,7 @@ export class Floor5ArrivalController {
 
   startEscortToBoss() {
     if (!this.visitor) return;
+    this.cameraController?.clearCinematicGoal?.();
     if (this.movementController.isSeatedOrSitting()) {
       this.movementController.standUp();
     }
@@ -462,6 +489,7 @@ export class Floor5ArrivalController {
           this.popup = "reception";
           this.phaseTimer = 0;
           this.escortTargetLabel = "";
+          this.applyReceptionCameraFraming();
           this.emit();
         }
       } else if (this.phase === "ESCORT_STANDING") {
@@ -523,6 +551,7 @@ export class Floor5ArrivalController {
           if (this.recPhase === "STEP_ASIDE") {
             this.beginReceptionistReturn();
           }
+          this.applyBossMeetingCameraFraming();
           this.emit();
         }
       }
@@ -709,7 +738,9 @@ export class Floor5ArrivalController {
       this.recStateTimer += dt;
       rec.sitBlend = 0;
       rec.walkWeight = damp(rec.walkWeight ?? 0, 0, 12, dt);
-      rec.root.position.set(CEO_DOOR_OUTSIDE.x, standingY, CEO_DOOR_OUTSIDE.z);
+      rec.root.position.x = damp(rec.root.position.x, CEO_DOOR_OUTSIDE.x, 10, dt);
+      rec.root.position.y = standingY;
+      rec.root.position.z = damp(rec.root.position.z, CEO_DOOR_OUTSIDE.z, 10, dt);
       // Face the glass door (-X) and raise right arm to knock twice
       rec.root.rotation.y = lerpAngle(rec.root.rotation.y, -Math.PI / 2, 1 - Math.exp(-12 * dt));
       rec.greetWeight = damp(rec.greetWeight ?? 0, 1, 12, dt);

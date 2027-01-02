@@ -661,7 +661,7 @@
     left: auto;
     transform: none;
     align-self: center;
-    margin: 0 auto;
+    margin: 50px auto 0;
   }
 
   .hq-zones-popover {
@@ -2056,7 +2056,7 @@
   align-items: flex-start;
   gap: 8px;
   pointer-events: none;
-  z-index: 30;
+  z-index: 33;
 }
 
 .lux-dir-bar {
@@ -2293,6 +2293,17 @@
     width: 100%;
     max-height: calc(100dvh - 292px);
   }
+
+  .hq-hud-middle {
+    position: fixed;
+    top: 196px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: none;
+    transform: none;
+    margin: 0;
+  }
 }
 
 @media (max-height: 830px) and (min-width: 821px) {
@@ -2304,4 +2315,93 @@
   .lux-meeting-scroll {
     max-height: min(38dvh, 285px);
   }
+}
+
+/* Phase 6: Dark luxury scrollbars, demo credential pill, and accessible focus rings */
+.lux-demo-creds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid rgba(197, 164, 119, 0.34);
+  border-radius: 9px;
+  background: rgba(197, 164, 119, 0.08);
+  color: rgba(243, 236, 225, 0.88);
+  font-size: 0.67rem;
+}
+
+.lux-demo-creds-label {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #d8ba8d;
+}
+
+.lux-demo-creds code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.66rem;
+  color: #fff6e6;
+}
+
+.lux-meeting-scroll,
+.lux-dir-list,
+.lux-proj-tabs,
+.hq-dialog-card {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(197, 164, 119, 0.45) rgba(18, 20, 26, 0.6);
+}
+
+.lux-meeting-scroll::-webkit-scrollbar,
+.lux-dir-list::-webkit-scrollbar,
+.hq-dialog-card::-webkit-scrollbar {
+  width: 6px;
+}
+
+.lux-proj-tabs::-webkit-scrollbar {
+  height: 5px;
+}
+
+.lux-meeting-scroll::-webkit-scrollbar-track,
+.lux-dir-list::-webkit-scrollbar-track,
+.lux-proj-tabs::-webkit-scrollbar-track,
+.hq-dialog-card::-webkit-scrollbar-track {
+  background: rgba(16, 18, 24, 0.6);
+  border-radius: 999px;
+}
+
+.lux-meeting-scroll::-webkit-scrollbar-thumb,
+.lux-dir-list::-webkit-scrollbar-thumb,
+.lux-proj-tabs::-webkit-scrollbar-thumb,
+.hq-dialog-card::-webkit-scrollbar-thumb {
+  background: rgba(197, 164, 119, 0.44);
+  border-radius: 999px;
+}
+
+.lux-meeting-scroll::-webkit-scrollbar-thumb:hover,
+.lux-dir-list::-webkit-scrollbar-thumb:hover,
+.lux-proj-tabs::-webkit-scrollbar-thumb:hover,
+.hq-dialog-card::-webkit-scrollbar-thumb:hover {
+  background: rgba(216, 186, 141, 0.72);
+}
+
+.hq-chip-btn:focus-visible,
+.hq-btn:focus-visible,
+.hq-zone-menu-btn:focus-visible,
+.hq-dpad-btn:focus-visible,
+.lux-speech-cta:focus-visible,
+.lux-speech-opt:focus-visible,
+.lux-speech-skip:focus-visible,
+.lux-speech-close:focus-visible,
+.lux-meeting-option:focus-visible,
+.lux-back-btn:focus-visible,
+.lux-proj-step:focus-visible,
+.lux-proj-tab:focus-visible,
+.lux-dir-toggle:focus-visible,
+.lux-dir-item:focus-visible,
+.lux-dir-cancel:focus-visible,
+.lux-field-input:focus-visible,
+.lux-boss-textarea:focus-visible {
+  outline: 2px solid #e7d3b5;
+  outline-offset: 2px;
 }

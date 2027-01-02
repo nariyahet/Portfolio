@@ -669,12 +669,24 @@ export function buildCorporateOfficeZones({
     wallScreenMat: screens.devScreenMats[2],
   });
 
+  const seatInteractiveMeshes = [];
+  const registerSofaInteractive = (sofaGroup, seatId) => {
+    if (!sofaGroup || !seatId) return;
+    const payload = { interactionType: "seat", seatId };
+    sofaGroup.traverse((child) => {
+      if (child.isMesh) {
+        child.userData = payload;
+        seatInteractiveMeshes.push(child);
+      }
+    });
+  };
+
   // ========================
   // 3. UNOBSTRUCTED ENTRANCE VISITOR WAITING LOUNGE
   // (3-Seater Executive Sofa + Symmetrical One-Seater Sofas, zero office chairs)
   // ========================
   addBox(3.55, 0.022, 4.9, -1.65, 0.174, 5.25, wovenRugMat, false, true);
-  const { primaryMesh: waitSofa } = furniture.buildLuxuryExecutiveSofa({
+  const { group: waitSofaGroup, primaryMesh: waitSofa } = furniture.buildLuxuryExecutiveSofa({
     x: -2.45,
     y: 0.16,
     z: 5.25,
@@ -685,10 +697,8 @@ export function buildCorporateOfficeZones({
     castShadow: false,
     parent: group,
   });
-  if (waitSofa) {
-    waitSofa.userData = { interactionType: "seat", seatId: "off-wait-sofa" };
-  }
-  const { primaryMesh: waitOneSeaterS } = furniture.buildLuxuryExecutiveSofa({
+  registerSofaInteractive(waitSofaGroup, "off-wait-sofa");
+  const { group: waitOneSeaterSGroup, primaryMesh: waitOneSeaterS } = furniture.buildLuxuryExecutiveSofa({
     x: -1.0,
     y: 0.16,
     z: 3.72,
@@ -700,10 +710,8 @@ export function buildCorporateOfficeZones({
     castShadow: false,
     parent: group,
   });
-  if (waitOneSeaterS) {
-    waitOneSeaterS.userData = { interactionType: "seat", seatId: "off-wait-chair" };
-  }
-  const { primaryMesh: waitOneSeaterN } = furniture.buildLuxuryExecutiveSofa({
+  registerSofaInteractive(waitOneSeaterSGroup, "off-wait-chair");
+  const { group: waitOneSeaterNGroup, primaryMesh: waitOneSeaterN } = furniture.buildLuxuryExecutiveSofa({
     x: -1.0,
     y: 0.16,
     z: 6.78,
@@ -715,9 +723,7 @@ export function buildCorporateOfficeZones({
     castShadow: false,
     parent: group,
   });
-  if (waitOneSeaterN) {
-    waitOneSeaterN.userData = { interactionType: "seat", seatId: "off-wait-sofa-n" };
-  }
+  registerSofaInteractive(waitOneSeaterNGroup, "off-wait-sofa-n");
   furniture.buildLuxuryCoffeeTable({
     x: -1.0,
     y: 0.16,
@@ -1005,7 +1011,7 @@ export function buildCorporateOfficeZones({
   collabScreenGroup.add(colBase, colPed, colBezel, colRim, colScr, colHeader);
   group.add(collabScreenGroup);
 
-  const { primaryMesh: rearLoungeSofa } = furniture.buildLuxuryExecutiveSofa({
+  const { group: rearLoungeSofaGroup, primaryMesh: rearLoungeSofa } = furniture.buildLuxuryExecutiveSofa({
     x: -0.1,
     y: 0.16,
     z: -16.25,
@@ -1016,10 +1022,8 @@ export function buildCorporateOfficeZones({
     castShadow: false,
     parent: group,
   });
-  if (rearLoungeSofa) {
-    rearLoungeSofa.userData = { interactionType: "seat", seatId: "off-rear-sofa" };
-  }
-  const { primaryMesh: rearLoungeChairL } = furniture.buildLuxuryExecutiveSofa({
+  registerSofaInteractive(rearLoungeSofaGroup, "off-rear-sofa");
+  const { group: rearLoungeChairLGroup, primaryMesh: rearLoungeChairL } = furniture.buildLuxuryExecutiveSofa({
     x: -2.18,
     y: 0.16,
     z: -14.65,
@@ -1031,10 +1035,8 @@ export function buildCorporateOfficeZones({
     castShadow: false,
     parent: group,
   });
-  if (rearLoungeChairL) {
-    rearLoungeChairL.userData = { interactionType: "seat", seatId: "off-rear-chair-l" };
-  }
-  const { primaryMesh: rearLoungeChairR } = furniture.buildLuxuryExecutiveSofa({
+  registerSofaInteractive(rearLoungeChairLGroup, "off-rear-chair-l");
+  const { group: rearLoungeChairRGroup, primaryMesh: rearLoungeChairR } = furniture.buildLuxuryExecutiveSofa({
     x: 1.98,
     y: 0.16,
     z: -14.65,
@@ -1046,9 +1048,7 @@ export function buildCorporateOfficeZones({
     castShadow: false,
     parent: group,
   });
-  if (rearLoungeChairR) {
-    rearLoungeChairR.userData = { interactionType: "seat", seatId: "off-rear-chair-r" };
-  }
+  registerSofaInteractive(rearLoungeChairRGroup, "off-rear-chair-r");
   const { primaryMesh: rearLoungeTable } = furniture.buildLuxuryCoffeeTable({
     x: -0.1,
     y: 0.16,
@@ -1170,6 +1170,7 @@ export function buildCorporateOfficeZones({
     group,
     receptionTargets: [waitSofa, waitOneSeaterS, waitOneSeaterN].filter(Boolean),
     loungeTargets: [rearLoungeSofa, rearLoungeChairL, rearLoungeChairR, rearLoungeTable].filter(Boolean),
+    seatInteractiveMeshes,
     meetingPanelMeshes,
     doorInteractiveMeshes,
     l2Board,

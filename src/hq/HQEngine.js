@@ -372,6 +372,7 @@ export class HQEngine {
       cameraController: this.cameraController,
       onInteract: () => this.triggerInteract(),
       onManualMove: () => {
+        this.cameraController?.clearCinematicGoal?.();
         if (this.activeNavTarget) {
           this.activeNavTarget = null;
           if (this.navBeacon) this.navBeacon.visible = false;

@@ -76,7 +76,7 @@ export const OFFICE_INTERIOR_BOXES = [
   { id: "right-front-r3-s", minX: 5.5, maxX: 5.7, minY: 0.16, maxY: 3.88, minZ: -17.4, maxZ: -10.0, isPartitionWall: true },
 
   // Grand Entrance Visitor Waiting Lounge (unwanted brown reception desk completely removed)
-  { id: "entrance-wait-sofa", minX: -2.96, maxX: -1.94, minY: 0.16, maxY: 1.05, minZ: 4.1, maxZ: 6.4, blocksCamera: false },
+  { id: "entrance-wait-sofa", seatId: "off-wait-sofa", minX: -2.96, maxX: -1.94, minY: 0.16, maxY: 1.05, minZ: 4.1, maxZ: 6.4, blocksCamera: false },
   { id: "entrance-wait-table", minX: -1.4, maxX: -0.6, minY: 0.16, maxY: 0.8, minZ: 4.62, maxZ: 5.88, blocksCamera: false },
   { id: "off-wait-chair", seatId: "off-wait-chair", minX: -1.54, maxX: -0.46, minY: 0.16, maxY: 1.05, minZ: 3.26, maxZ: 4.18, blocksCamera: false },
   { id: "off-wait-sofa-n", seatId: "off-wait-sofa-n", minX: -1.54, maxX: -0.46, minY: 0.16, maxY: 1.05, minZ: 6.32, maxZ: 7.24, blocksCamera: false },
@@ -86,7 +86,7 @@ export const OFFICE_INTERIOR_BOXES = [
   { id: "ws-island-2", minX: -1.5, maxX: 1.3, minY: 0.16, maxY: 1.55, minZ: -10.25, maxZ: -5.55, blocksCamera: false },
 
   // Enlarged Rear Center Soft Lounge Pavilion (3.10m Executive Sofa + Symmetrical One-Seater Sofas)
-  { id: "rear-lounge-sofa", minX: -1.68, maxX: 1.48, minY: 0.16, maxY: 1.05, minZ: -16.78, maxZ: -15.72, blocksCamera: false },
+  { id: "rear-lounge-sofa", seatId: "off-rear-sofa", minX: -1.68, maxX: 1.48, minY: 0.16, maxY: 1.05, minZ: -16.78, maxZ: -15.72, blocksCamera: false },
   { id: "rear-lounge-table", minX: -0.82, maxX: 0.62, minY: 0.16, maxY: 0.8, minZ: -15.04, maxZ: -14.16, blocksCamera: false },
   { id: "off-rear-chair-l", seatId: "off-rear-chair-l", minX: -2.68, maxX: -1.68, minY: 0.16, maxY: 1.05, minZ: -15.22, maxZ: -14.08, blocksCamera: false },
   { id: "off-rear-chair-r", seatId: "off-rear-chair-r", minX: 1.48, maxX: 2.48, minY: 0.16, maxY: 1.05, minZ: -15.22, maxZ: -14.08, blocksCamera: false },

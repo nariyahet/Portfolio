@@ -109,7 +109,12 @@ export function createVisitorAvatar(scene, ctx, quality, spawnPos) {
 
     headPivot.rotation.y = reducedMotion
       ? 0
-      : Math.sin(elapsed * 0.75) * (sitBlend > 0.5 ? 0.14 : 0.1 * (1 - walkWeight * 0.75)) * (1 - greetBlend * 0.6);
+      : Math.sin(elapsed * 0.75) * (sitBlend > 0.5 ? 0.1 : 0.1 * (1 - walkWeight * 0.75)) * (1 - greetBlend * 0.6);
+    headPivot.rotation.x = reducedMotion
+      ? 0
+      : sitBlend > 0.5
+        ? Math.sin(elapsed * 1.45) * 0.045
+        : 0;
   };
 
   return {

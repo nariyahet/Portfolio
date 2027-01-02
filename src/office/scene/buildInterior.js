@@ -57,6 +57,9 @@ export function buildInteriorOffice(scene, ctx, quality) {
   if (corp.doorInteractiveMeshes?.length) {
     panelMeshes.push(...corp.doorInteractiveMeshes);
   }
+  if (corp.seatInteractiveMeshes?.length) {
+    panelMeshes.push(...corp.seatInteractiveMeshes);
+  }
 
   // ========================
   // 5. MAIN EXECUTIVE CONFERENCE ROOM R2 (654 sq ft)

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FLOOR5_DIRECTORY_ITEMS } from "../../hq/config/floor5Directory";
 
 function OfficeDirectoryPanel({
@@ -8,18 +8,46 @@ function OfficeDirectoryPanel({
   onCancelNavigation,
 }) {
   const [expanded, setExpanded] = useState(false);
+  const wrapRef = useRef(null);
+  const toggleBtnRef = useRef(null);
+
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const handlePointerDown = (event) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target)) {
+        setExpanded(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setExpanded(false);
+        toggleBtnRef.current?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [expanded]);
 
   return (
     <div
+      ref={wrapRef}
       className="lux-dir-wrap hq-hud-input-guard"
       role="region"
       aria-label="Smart Office Directory"
     >
       <div className="lux-dir-bar">
         <button
+          ref={toggleBtnRef}
           type="button"
           className={`lux-dir-toggle ${expanded ? "is-open" : ""}`}
           aria-expanded={expanded}
+          aria-haspopup="menu"
+          aria-controls="hq-floor5-directory-card"
           onClick={() => setExpanded((prev) => !prev)}
         >
           <span className="lux-dir-dot" aria-hidden="true" />
@@ -48,6 +76,7 @@ function OfficeDirectoryPanel({
 
       {expanded && (
         <div
+          id="hq-floor5-directory-card"
           className="lux-dir-card"
           role="dialog"
           aria-label="Floor 05 Office Spaces Directory"

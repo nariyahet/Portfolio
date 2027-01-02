@@ -52,6 +52,7 @@ export class HQMovementController {
     this.autoWalkTarget = null;
     this.autoWalkQueue = [];
     this.autoWalkSpeed = null;
+    this.currentAutoSpeed = 0;
     this.greetActive = false;
     this.inputLocked = false;
     this.speed = 0;
@@ -139,6 +140,7 @@ export class HQMovementController {
     this.autoWalkTarget = null;
     this.autoWalkQueue = [];
     this.autoWalkSpeed = null;
+    this.currentAutoSpeed = 0;
     this.arrivalFaceTarget = null;
     this.arrivalAlignTimer = 0;
   }
@@ -196,6 +198,11 @@ export class HQMovementController {
     if (seat.id === "f5-lobby-sofa" && pos.x < 3.68) {
       const sideZ = pos.z >= -3.28 ? -2.18 : -4.38;
       waypoints.push({ x: 3.98, z: sideZ });
+    }
+    // Route smoothly around Collaboration Lounge Coffee Table when approaching Panoramic Sofa from South
+    if (seat.id === "off-rear-sofa" && pos.z < 24.95) {
+      const laneX = pos.x >= 0.1 ? 1.25 : -1.05;
+      waypoints.push({ x: laneX, z: 23.45 }, { x: laneX, z: 25.18 });
     }
     waypoints.push({ x: seat.approachPos.x, z: seat.approachPos.z });
     this.sitState.waypoints = waypoints;
@@ -446,7 +453,14 @@ export class HQMovementController {
         }
       } else {
         const defaultSpeed = reducedMotion ? 5.0 : 5.8;
-        const walkSpeed = this.autoWalkSpeed || defaultSpeed;
+        const maxSpeed = this.autoWalkSpeed || defaultSpeed;
+        const isFinalLeg = this.autoWalkQueue.length === 0;
+        const decelFactor =
+          isFinalLeg && dist < 0.95 ? Math.max(0.32, dist / 0.95) : 1;
+        const targetSpeed = maxSpeed * decelFactor;
+        const accelAlpha = reducedMotion ? 1 : 1 - Math.exp(-8.5 * dt);
+        this.currentAutoSpeed += (targetSpeed - this.currentAutoSpeed) * accelAlpha;
+        const walkSpeed = Math.max(0.45, this.currentAutoSpeed);
         const step = Math.min(dist, walkSpeed * dt);
         const resolved = this.collisionSystem.resolve(
           pos.x + (dx / dist) * step,
