@@ -601,6 +601,8 @@ export class HQEngine {
     if (this.disposed || this.suspended) return null;
     this.suspended = true;
     this.enteringFloor5Office = false;
+    this.activeNavTarget = null;
+    if (this.navBeacon) this.navBeacon.visible = false;
 
     if (this.qualityApplyRaf) {
       cancelAnimationFrame(this.qualityApplyRaf);
@@ -1370,8 +1372,8 @@ export class HQEngine {
     if (vp.x <= -5.85 && vp.z > 15.93) {
       return {
         id: "f5-zone-contact",
-        title: "Executive Office & Contact",
-        actionText: "Press E or Click CEO / Desk to Open Contact Panel",
+        title: "CEO Executive Suite · Boss Meeting",
+        actionText: "Press E or Click CEO / Desk to Start Executive Meeting",
         panelId: "contact",
       };
     }
@@ -2261,6 +2263,8 @@ export class HQEngine {
 
   startFloor5ArrivalTour() {
     if ((this.elevatorController?.currentFloor || 1) !== 5) return false;
+    this.activeNavTarget = null;
+    if (this.navBeacon) this.navBeacon.visible = false;
     this.floorModal = null;
     this.floor5OfficePanel = null;
     this.floor5ProjectSlug = null;

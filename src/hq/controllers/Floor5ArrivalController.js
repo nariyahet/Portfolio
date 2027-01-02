@@ -175,17 +175,21 @@ export class Floor5ArrivalController {
   }
 
   startFreshArrival({ repositionVisitor = false } = {}) {
+    this.pendingExitWalk = false;
     if (repositionVisitor && this.visitor) {
-      if (this.movementController.isSeatedOrSitting()) {
+      if (this.movementController.cancelSitIfNeeded) {
+        this.movementController.cancelSitIfNeeded();
+      } else if (this.movementController.isSeatedOrSitting()) {
         this.movementController.standUp();
       }
       this.movementController.clearAutoWalk();
       this.visitor.position.set(LOBBY_SPAWN.x, LOBBY_SPAWN.y, LOBBY_SPAWN.z);
       this.visitor.rotation.y = LOBBY_SPAWN.rotY;
       this.cameraController?.restoreCameraAngles?.({
-        yaw: 0.28,
-        pitch: 0.24,
-        distance: 5.2,
+        viewMode: "upper_landing",
+        theta: 0.34,
+        phi: 1.25,
+        radius: 5.2,
       });
     }
 
