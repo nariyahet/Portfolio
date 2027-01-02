@@ -10,9 +10,10 @@ export function createVisitorAvatar(scene, ctx, quality, spawnPos) {
   const { track } = ctx;
   const factory = createHumanRigFactory(quality, track);
 
-  // Reference-matched client attire: slate-blue crew/casual top, dark navy trousers, warm brown shoes
-  const shirtMat = factory.makeMat(0x4e7496, { roughness: 0.64, metalness: 0.04, cloth: true });
-  const pantsMat = factory.makeMat(0x1f2b3d, { roughness: 0.72, metalness: 0.04, cloth: true });
+  // Recording 2 matched cartoon client attire: medium-blue crewneck short-sleeve top, dark navy trousers, warm tan sneakers
+  const shirtMat = factory.makeMat(0x4779ab, { roughness: 0.78, cloth: true });
+  const pantsMat = factory.makeMat(0x1f2d45, { roughness: 0.8, cloth: true });
+  const shoeMat = factory.makeMat(0x9a5030, { roughness: 0.56 });
 
   const human = factory.createHuman({
     x: spawnPos.x,
@@ -21,15 +22,18 @@ export function createVisitorAvatar(scene, ctx, quality, spawnPos) {
     rotY: spawnPos.rotY,
     gender: "male",
     heightScale: 1.0,
-    faceTone: 0xe3b695,
-    hairColor: 0x221b18,
-    eyeColor: 0x3b2b22,
+    faceTone: 0xe8bc9b,
+    hairColor: 0x241c17,
+    eyeColor: 0x35251a,
     hairStyle: "sidePart",
     facialHair: "none",
-    rolledSleeves: true,
+    casualCrew: true,
+    shortSleeves: true,
+    sneakerSole: true,
     hasWatch: true,
     shirtMat,
     pantsMat,
+    shoeMat,
     beltTone: "cognac",
     seated: false,
     standingY: 0.8,
@@ -40,6 +44,7 @@ export function createVisitorAvatar(scene, ctx, quality, spawnPos) {
     root,
     bodyPivot,
     headPivot,
+    contactShadow,
     leftArmPivot,
     rightArmPivot,
     leftForearmPivot,
@@ -76,6 +81,9 @@ export function createVisitorAvatar(scene, ctx, quality, spawnPos) {
     const walkBob = reducedMotion ? 0 : Math.abs(Math.sin(walkPhase)) * 0.024 * walkWeight * (1 - sitBlend);
     const idleBreath = reducedMotion ? 0 : Math.sin(elapsed * 2.1) * 0.007 * (1 - walkWeight * (1 - sitBlend));
     bodyPivot.position.y = baseHeight + walkBob + idleBreath;
+    if (contactShadow) {
+      contactShadow.visible = sitBlend < 0.55;
+    }
 
     const legSwing = Math.sin(walkPhase) * 0.58 * walkWeight * (1 - sitBlend);
     leftLegPivot.rotation.x = -1.48 * sitBlend + legSwing;

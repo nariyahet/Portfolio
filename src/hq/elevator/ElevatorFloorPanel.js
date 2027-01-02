@@ -692,29 +692,31 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
   // Articulated Floor 05 Concierge Receptionist (Unique appearance from Floor 01 & Office)
   const f5HumanFactory = createHumanRigFactory(quality, track);
   const f5Receptionist = f5HumanFactory.createHuman({
-    x: -4.95,
+    x: -4.94,
     y: 0.1,
     z: -3.35,
     rotY: Math.PI / 2,
     gender: "female",
     heightScale: 0.97,
     jawWidth: 0.93,
-    faceTone: 0xe3b99b,
-    lipColor: 0xb96c60,
-    hairColor: 0x241c18,
-    eyeColor: 0x3b312a,
+    faceTone: 0xe6be9e,
+    lipColor: 0xc26e63,
+    hairColor: 0x221a16,
+    eyeColor: 0x352820,
     hairStyle: "classicBun",
     hasBlazer: true,
     hasBadge: true,
-    shirtMat: f5HumanFactory.makeMat(0x212329, { roughness: 0.56, cloth: true }),
-    pantsMat: f5HumanFactory.makeMat(0x16171b, { roughness: 0.72, cloth: true }),
+    shirtMat: f5HumanFactory.makeMat(0x23262e, { roughness: 0.74, cloth: true }),
+    pantsMat: f5HumanFactory.makeMat(0x181a20, { roughness: 0.78, cloth: true }),
     beltTone: "dark",
     seated: true,
-    seatedY: 0.615,
+    standingY: 0.8,
+    seatedY: 0.545,
     idlePhase: 1.4,
     interactionType: "reception",
     role: "receptionist",
   });
+  f5Receptionist.floorY = 0.1;
   landingGroup.add(f5Receptionist.root);
   f5Receptionist.interactiveParts.forEach((m) => {
     m.userData = { interactionType: "reception" };
@@ -863,15 +865,16 @@ export function buildElevatorAssembly(scene, ctx, quality, collisionSystem) {
 
   const updateFloor5Landing = (elapsed, dt, visitorPos, reducedMotion, options = {}) => {
     if (!options?.externalReceptionistControl) {
+      f5Receptionist.root.position.y = f5Receptionist.floorY ?? 0.1;
       animateAmbientHuman(f5Receptionist, elapsed, dt, visitorPos, reducedMotion, {
         greetRadius: 4.5,
       });
-    }
-    if (f5Receptionist.greetWeight < 0.12) {
-      f5Receptionist.leftArmPivot.rotation.x += (-0.42 - f5Receptionist.leftArmPivot.rotation.x) * Math.min(1, dt * 6);
-      f5Receptionist.leftForearmPivot.rotation.x += (-0.72 - f5Receptionist.leftForearmPivot.rotation.x) * Math.min(1, dt * 6);
-      f5Receptionist.rightArmPivot.rotation.x += (-0.42 - f5Receptionist.rightArmPivot.rotation.x) * Math.min(1, dt * 6);
-      f5Receptionist.rightForearmPivot.rotation.x += (-0.72 - f5Receptionist.rightForearmPivot.rotation.x) * Math.min(1, dt * 6);
+      if (f5Receptionist.greetWeight < 0.12) {
+        f5Receptionist.leftArmPivot.rotation.x += (-0.42 - f5Receptionist.leftArmPivot.rotation.x) * Math.min(1, dt * 6);
+        f5Receptionist.leftForearmPivot.rotation.x += (-0.72 - f5Receptionist.leftForearmPivot.rotation.x) * Math.min(1, dt * 6);
+        f5Receptionist.rightArmPivot.rotation.x += (-0.42 - f5Receptionist.rightArmPivot.rotation.x) * Math.min(1, dt * 6);
+        f5Receptionist.rightForearmPivot.rotation.x += (-0.72 - f5Receptionist.rightForearmPivot.rotation.x) * Math.min(1, dt * 6);
+      }
     }
   };
 

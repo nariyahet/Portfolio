@@ -10,13 +10,16 @@ const lerpAngle = (a, b, t) => {
   return a + wrapped * t;
 };
 
-const RECEPTION_SEAT_POS = { x: -4.95, z: -3.35 };
+const FLOOR_Y = 0.1;
+const RECEPTION_SEAT_POS = { x: -4.94, z: -3.35 };
+const RECEPTION_STAND_CLEAR = { x: -4.76, z: -3.12 };
+const RECEPTION_CHAIR_APPROACH = { x: -4.74, z: -2.58 };
 const RECEPTION_FACING = Math.PI / 2;
-const RECEPTION_CLEAR_DESK = { x: -4.95, z: -1.25 };
-const LOBBY_SPAWN = { x: 0.0, y: 0.1, z: -5.45, rotY: 0 };
+const RECEPTION_CLEAR_DESK = { x: -4.74, z: -1.3 };
+const LOBBY_SPAWN = { x: 0.0, y: FLOOR_Y, z: -5.45, rotY: 0 };
 const RECEPTION_STOP = { x: -2.25, z: -3.35 };
-const CEO_DOOR_OUTSIDE = { x: -5.05, z: 18.53 };
-const CEO_DOOR_STEP_ASIDE = { x: -4.85, z: 20.05 };
+const CEO_DOOR_OUTSIDE = { x: -4.85, z: 18.53 };
+const CEO_DOOR_STEP_ASIDE = { x: -4.72, z: 20.1 };
 const CEO_CHAIR_ID = "off-ceo-vchair-2";
 
 const ARRIVAL_PATH_TO_DESK = [
@@ -25,35 +28,40 @@ const ARRIVAL_PATH_TO_DESK = [
 ];
 
 const RECEPTION_STAND_TO_DOOR = [
-  { x: -4.95, z: -1.25 },
-  { x: -2.95, z: -1.25 },
-  { x: 0.0, z: -1.25 },
-  { x: 0.0, z: 1.38 },
-  { x: -4.2, z: 1.38 },
+  { x: RECEPTION_CHAIR_APPROACH.x, z: RECEPTION_CHAIR_APPROACH.z },
+  { x: RECEPTION_CLEAR_DESK.x, z: RECEPTION_CLEAR_DESK.z },
+  { x: -2.35, z: -1.3 },
+  { x: 0.0, z: -1.3 },
+  { x: 0.0, z: -0.15 },
+  { x: 0.0, z: 1.45 },
+  { x: -4.2, z: 1.45 },
   { x: -4.2, z: 18.53 },
   { x: CEO_DOOR_OUTSIDE.x, z: CEO_DOOR_OUTSIDE.z },
 ];
 
 const VISITOR_TO_CEO_DOOR = [
-  { x: 0.0, z: -1.25 },
-  { x: 0.0, z: 1.38 },
-  { x: -4.2, z: 1.38 },
+  { x: 0.0, z: -1.3 },
+  { x: 0.0, z: 1.45 },
+  { x: -4.2, z: 1.45 },
   { x: -4.2, z: 17.65 },
 ];
 
 const RECEPTION_RETURN_PATH = [
   { x: -4.2, z: 18.53 },
-  { x: -4.2, z: 1.38 },
-  { x: 0.0, z: 1.38 },
-  { x: 0.0, z: -1.25 },
-  { x: -4.95, z: -1.25 },
-  { x: RECEPTION_SEAT_POS.x, z: RECEPTION_SEAT_POS.z },
+  { x: -4.2, z: 1.45 },
+  { x: 0.0, z: 1.45 },
+  { x: 0.0, z: -0.15 },
+  { x: 0.0, z: -1.3 },
+  { x: RECEPTION_CLEAR_DESK.x, z: RECEPTION_CLEAR_DESK.z },
+  { x: RECEPTION_CHAIR_APPROACH.x, z: RECEPTION_CHAIR_APPROACH.z },
+  { x: RECEPTION_STAND_CLEAR.x, z: RECEPTION_STAND_CLEAR.z },
 ];
 
 const ZONE_GUIDE_WALK = [
-  { x: -4.95, z: -1.25 },
-  { x: -2.95, z: -1.25 },
-  { x: 0.0, z: -1.25 },
+  { x: RECEPTION_CHAIR_APPROACH.x, z: RECEPTION_CHAIR_APPROACH.z },
+  { x: RECEPTION_CLEAR_DESK.x, z: RECEPTION_CLEAR_DESK.z },
+  { x: -2.35, z: -1.3 },
+  { x: 0.0, z: -1.3 },
   { x: 0.0, z: 1.2 },
 ];
 
@@ -73,9 +81,10 @@ export class Floor5ArrivalController {
 
     this.receptionist = null;
     this.phase = "IDLE"; // IDLE | WALKING_TO_RECEPTION | AT_RECEPTION | ESCORT_STANDING | ESCORT_GUIDING | ESCORT_KNOCKING | ENTERING_BOSS | AT_BOSS
-    this.recPhase = "AT_DESK"; // AT_DESK | OUT_STANDING | WALKING_TO_BOSS | KNOCKING | STEP_ASIDE | GESTURING_ZONE | RETURNING | SITTING
+    this.recPhase = "AT_DESK"; // AT_DESK | OUT_STANDING | WALKING_TO_BOSS | KNOCKING | STEP_ASIDE | GESTURING_ZONE | RETURNING | TURNING_TO_SIT | SITTING
     this.recQueue = [];
     this.recWalkSpeed = 1.95;
+    this.recCurrentSpeed = 0;
     this.recStateTimer = 0;
 
     this.popup = null; // null | "reception" | "boss"
@@ -127,16 +136,20 @@ export class Floor5ArrivalController {
   resetReceptionistImmediate() {
     this.recPhase = "AT_DESK";
     this.recQueue = [];
+    this.recCurrentSpeed = 0;
     this.recStateTimer = 0;
     const rec = this.receptionist;
     if (!rec?.root) return;
-    const seatedY = rec.seatedY ?? 0.615;
-    rec.root.position.set(RECEPTION_SEAT_POS.x, seatedY, RECEPTION_SEAT_POS.z);
+    const floorY = rec.floorY ?? FLOOR_Y;
+    rec.root.position.set(RECEPTION_SEAT_POS.x, floorY, RECEPTION_SEAT_POS.z);
     rec.root.rotation.y = RECEPTION_FACING;
     rec.sitBlend = 1;
     rec.walkWeight = 0;
     rec.greetWeight = 0;
     rec.waveWeight = 0;
+    if (rec.bodyPivot) {
+      rec.bodyPivot.position.y = rec.seatedY ?? 0.545;
+    }
   }
 
   isVisitorGreeting() {
@@ -343,17 +356,22 @@ export class Floor5ArrivalController {
     const p = rec.root.position;
     if (p.z > 10.0) {
       this.recQueue = RECEPTION_RETURN_PATH.map((pt) => ({ ...pt }));
-    } else if (p.z > -0.25) {
+    } else if (p.z > -0.15) {
       this.recQueue = [
-        { x: 0.0, z: 1.38 },
-        { x: 0.0, z: -1.25 },
-        { x: -4.95, z: -1.25 },
-        { x: RECEPTION_SEAT_POS.x, z: RECEPTION_SEAT_POS.z },
+        ...(p.x < -1.2 ? [{ x: -4.2, z: Math.max(1.45, p.z) }, { x: -4.2, z: 1.45 }] : []),
+        { x: 0.0, z: 1.45 },
+        { x: 0.0, z: -0.15 },
+        { x: 0.0, z: -1.3 },
+        { x: RECEPTION_CLEAR_DESK.x, z: RECEPTION_CLEAR_DESK.z },
+        { x: RECEPTION_CHAIR_APPROACH.x, z: RECEPTION_CHAIR_APPROACH.z },
+        { x: RECEPTION_STAND_CLEAR.x, z: RECEPTION_STAND_CLEAR.z },
       ];
     } else {
       this.recQueue = [
+        ...(p.x > -3.1 ? [{ x: -2.35, z: -1.3 }] : []),
         { x: RECEPTION_CLEAR_DESK.x, z: RECEPTION_CLEAR_DESK.z },
-        { x: RECEPTION_SEAT_POS.x, z: RECEPTION_SEAT_POS.z },
+        { x: RECEPTION_CHAIR_APPROACH.x, z: RECEPTION_CHAIR_APPROACH.z },
+        { x: RECEPTION_STAND_CLEAR.x, z: RECEPTION_STAND_CLEAR.z },
       ];
     }
     this.recPhase = "RETURNING";
@@ -373,16 +391,41 @@ export class Floor5ArrivalController {
     this.bossFeedbackSent = false;
 
     const rec = this.receptionist;
-    if (rec?.root && (this.recPhase === "AT_DESK" || this.recPhase === "SITTING")) {
+    if (
+      rec?.root &&
+      (this.recPhase === "AT_DESK" ||
+        this.recPhase === "SITTING" ||
+        this.recPhase === "TURNING_TO_SIT")
+    ) {
       this.recPhase = "OUT_STANDING";
       this.recStateTimer = 0;
-    } else {
+      this.recCurrentSpeed = 0;
+    } else if (rec?.root) {
+      const p = rec.root.position;
       this.recPhase = "WALKING_TO_BOSS";
-      this.recQueue = [
-        { x: -4.2, z: 1.38 },
-        { x: -4.2, z: 18.53 },
-        { x: CEO_DOOR_OUTSIDE.x, z: CEO_DOOR_OUTSIDE.z },
-      ];
+      if (p.z < -0.15) {
+        // Still inside Lobby: always route cleanly around desk and dead-center through the glass doors
+        this.recQueue = [
+          ...(p.x < -3.2 && p.z < -1.5
+            ? [
+                { x: RECEPTION_CHAIR_APPROACH.x, z: RECEPTION_CHAIR_APPROACH.z },
+                { x: RECEPTION_CLEAR_DESK.x, z: RECEPTION_CLEAR_DESK.z },
+              ]
+            : []),
+          { x: 0.0, z: -1.3 },
+          { x: 0.0, z: -0.15 },
+          { x: 0.0, z: 1.45 },
+          { x: -4.2, z: 1.45 },
+          { x: -4.2, z: 18.53 },
+          { x: CEO_DOOR_OUTSIDE.x, z: CEO_DOOR_OUTSIDE.z },
+        ];
+      } else {
+        this.recQueue = [
+          ...(p.x > -3.5 ? [{ x: -4.2, z: Math.max(1.45, p.z) }] : []),
+          { x: -4.2, z: 18.53 },
+          { x: CEO_DOOR_OUTSIDE.x, z: CEO_DOOR_OUTSIDE.z },
+        ];
+      }
     }
 
     this._queuedVisitorToBoss = true;
@@ -493,27 +536,27 @@ export class Floor5ArrivalController {
           this.emit();
         }
       } else if (this.phase === "ESCORT_STANDING") {
-        // Hold visitor briefly while Receptionist stands from chair & clears counter (~1.3s lead)
+        // Hold visitor briefly while Receptionist stands smoothly from chair, clears desk & leads toward doorway
         const recPos = this.receptionist?.root?.position;
         const recClearedCounter =
-          this.recPhase === "WALKING_TO_BOSS" && recPos && recPos.x > -2.55;
-        if (recClearedCounter || this.phaseTimer > 1.55) {
+          this.recPhase === "WALKING_TO_BOSS" && recPos && recPos.x > -1.35;
+        if (recClearedCounter || this.phaseTimer > 2.35) {
           this.phase = "ESCORT_GUIDING";
           this.phaseTimer = 0;
           if (this._queuedVisitorToBoss) {
             this._queuedVisitorToBoss = false;
             if (vp.z < -0.15) {
               this.movementController.walkPath(VISITOR_TO_CEO_DOOR, {
-                speed: 2.02,
+                speed: 2.0,
                 faceTarget: { x: -10.28, z: 21.13 },
               });
             } else {
               this.movementController.walkPath(
                 [
-                  { x: -4.2, z: Math.min(16.8, Math.max(1.38, vp.z)) },
+                  { x: -4.2, z: Math.min(16.8, Math.max(1.45, vp.z)) },
                   { x: -4.2, z: 17.65 },
                 ],
-                { speed: 2.02, faceTarget: { x: -10.28, z: 21.13 } }
+                { speed: 2.0, faceTarget: { x: -10.28, z: 21.13 } }
               );
             }
           }
@@ -606,29 +649,21 @@ export class Floor5ArrivalController {
     if (!rec?.root) return;
 
     const vp = this.visitor?.position;
-    const seatedY = rec.seatedY ?? 0.615;
-    const standingY = rec.standingY ?? 0.1;
+    // Root Y ALWAYS sits on the true floor surface (0.10); bodyPivot.position.y handles standing vs seated height
+    const floorY = rec.floorY ?? FLOOR_Y;
 
     if (this.recPhase === "AT_DESK") {
+      this.recCurrentSpeed = 0;
       rec.sitBlend = damp(rec.sitBlend ?? 1, 1, 10, dt);
       rec.walkWeight = damp(rec.walkWeight ?? 0, 0, 12, dt);
       rec.waveWeight = damp(rec.waveWeight ?? 0, 0, 8, dt);
-      rec.root.position.set(RECEPTION_SEAT_POS.x, seatedY, RECEPTION_SEAT_POS.z);
+      rec.root.position.set(RECEPTION_SEAT_POS.x, floorY, RECEPTION_SEAT_POS.z);
 
       let greet = 0;
-      let lookYaw = 0;
       if (vp) {
-        const dx = vp.x - RECEPTION_SEAT_POS.x;
-        const dz = vp.z - RECEPTION_SEAT_POS.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist < 4.5 || this.phase === "AT_RECEPTION") {
+        const dist = Math.hypot(vp.x - RECEPTION_SEAT_POS.x, vp.z - RECEPTION_SEAT_POS.z);
+        if (dist < 4.6 || this.phase === "AT_RECEPTION") {
           greet = 1;
-          const worldAngle = Math.atan2(dx, dz);
-          lookYaw = clamp(
-            ((worldAngle - RECEPTION_FACING + Math.PI * 3) % (Math.PI * 2)) - Math.PI,
-            -0.62,
-            0.62
-          );
         }
       }
       rec.root.rotation.y = lerpAngle(rec.root.rotation.y, RECEPTION_FACING, 1 - Math.exp(-8 * dt));
@@ -637,23 +672,28 @@ export class Floor5ArrivalController {
         rec.waveWeight = damp(rec.waveWeight ?? 0, greet * 0.72, 6, dt);
       }
       applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion, {
-        headLookYaw: lookYaw,
+        lookTargetPos: greet > 0.1 && vp ? vp : null,
       });
       return;
     }
 
     if (this.recPhase === "OUT_STANDING") {
       this.recStateTimer += dt;
-      rec.sitBlend = damp(rec.sitBlend ?? 1, 0, 9.5, dt);
+      this.recCurrentSpeed = 0;
+      rec.sitBlend = damp(rec.sitBlend ?? 1, 0, 8.5, dt);
       rec.walkWeight = damp(rec.walkWeight ?? 0, 0, 10, dt);
       rec.greetWeight = damp(rec.greetWeight ?? 0, 0, 8, dt);
       rec.waveWeight = damp(rec.waveWeight ?? 0, 0, 8, dt);
-      rec.root.position.y = THREE.MathUtils.lerp(standingY, seatedY, clamp(rec.sitBlend, 0, 1));
+      const standProgress = 1 - clamp(rec.sitBlend, 0, 1);
+      rec.root.position.x = THREE.MathUtils.lerp(RECEPTION_SEAT_POS.x, RECEPTION_STAND_CLEAR.x, standProgress);
+      rec.root.position.y = floorY;
+      rec.root.position.z = THREE.MathUtils.lerp(RECEPTION_SEAT_POS.z, RECEPTION_STAND_CLEAR.z, standProgress);
+      rec.root.rotation.y = lerpAngle(rec.root.rotation.y, 0.35, 1 - Math.exp(-7 * dt));
       applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion);
 
-      if (rec.sitBlend < 0.14 || this.recStateTimer > 0.52) {
+      if (rec.sitBlend < 0.1 || this.recStateTimer > 0.56) {
         rec.sitBlend = 0;
-        rec.root.position.y = standingY;
+        rec.root.position.set(RECEPTION_STAND_CLEAR.x, floorY, RECEPTION_STAND_CLEAR.z);
         if (this._pendingZoneGuide) {
           this._pendingZoneGuide = false;
           this.recPhase = "GESTURING_ZONE";
@@ -668,12 +708,13 @@ export class Floor5ArrivalController {
 
     if (this.recPhase === "WALKING_TO_BOSS" || this.recPhase === "RETURNING" || this.recPhase === "GESTURING_ZONE") {
       rec.sitBlend = damp(rec.sitBlend ?? 0, 0, 12, dt);
-      rec.root.position.y = standingY;
+      rec.root.position.y = floorY;
       rec.greetWeight = damp(rec.greetWeight ?? 0, 0, 10, dt);
       rec.waveWeight = damp(rec.waveWeight ?? 0, 0, 10, dt);
 
       const target = this.recQueue[0];
       if (!target) {
+        this.recCurrentSpeed = damp(this.recCurrentSpeed, 0, 12, dt);
         if (this.recPhase === "WALKING_TO_BOSS") {
           this.recPhase = "KNOCKING";
           this.recStateTimer = 0;
@@ -688,13 +729,15 @@ export class Floor5ArrivalController {
             const lookBack = Math.atan2(vp.x - rec.root.position.x, vp.z - rec.root.position.z);
             rec.root.rotation.y = lerpAngle(rec.root.rotation.y, lookBack, 1 - Math.exp(-7 * dt));
           }
-          applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion);
+          applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion, {
+            lookTargetPos: vp || null,
+          });
           if (this.recStateTimer > 1.7) {
             this.beginReceptionistReturn();
           }
           return;
         } else {
-          this.recPhase = "SITTING";
+          this.recPhase = "TURNING_TO_SIT";
           this.recStateTimer = 0;
         }
         applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion);
@@ -711,43 +754,52 @@ export class Floor5ArrivalController {
         return;
       }
 
-      // Pace Receptionist slightly ahead of visitor when guiding to Boss Office
-      let speed = this.recPhase === "RETURNING" ? 1.85 : 2.18;
-      if (this.recPhase === "WALKING_TO_BOSS" && vp) {
+      // Pace Receptionist cleanly ~1.8-2.8m ahead of visitor with smooth acceleration & approach easing
+      let desiredSpeed = this.recPhase === "RETURNING" ? 1.92 : 2.28;
+      if (this.recPhase === "WALKING_TO_BOSS" && vp && rec.root.position.z > 0.2) {
         const distToClient = Math.hypot(vp.x - rec.root.position.x, vp.z - rec.root.position.z);
-        if (distToClient > 4.8 && rec.root.position.z > 0.5) {
-          speed = 0.85;
-        } else if (distToClient > 3.2 && rec.root.position.z > 2.0) {
-          speed = 1.45;
+        if (distToClient < 1.55) {
+          desiredSpeed = 2.65;
+        } else if (distToClient > 5.0) {
+          desiredSpeed = 0.85;
+        } else if (distToClient > 3.5) {
+          desiredSpeed = 1.45;
         }
       }
+      const isFinalLeg = this.recQueue.length === 1;
+      if (isFinalLeg && dist < 0.85) {
+        desiredSpeed *= Math.max(0.35, dist / 0.85);
+      }
 
-      const step = Math.min(dist, speed * dt);
+      this.recCurrentSpeed = reducedMotion
+        ? desiredSpeed
+        : damp(this.recCurrentSpeed, desiredSpeed, 8.5, dt);
+      const step = Math.min(dist, Math.max(0.35, this.recCurrentSpeed) * dt);
       rec.root.position.x += (dx / dist) * step;
       rec.root.position.z += (dz / dist) * step;
       const moveAngle = Math.atan2(dx, dz);
-      rec.root.rotation.y = lerpAngle(rec.root.rotation.y, moveAngle, 1 - Math.exp(-10 * dt));
+      rec.root.rotation.y = lerpAngle(rec.root.rotation.y, moveAngle, 1 - Math.exp(-11 * dt));
 
-      rec.walkWeight = damp(rec.walkWeight ?? 0, 1, 10, dt);
-      rec.walkPhase = (rec.walkPhase || 0) + step * 3.1;
+      const walkFactor = clamp(this.recCurrentSpeed / 1.75, 0.25, 1);
+      rec.walkWeight = damp(rec.walkWeight ?? 0, walkFactor, 10, dt);
+      rec.walkPhase = (rec.walkPhase || 0) + step * 4.25;
       applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion);
       return;
     }
 
     if (this.recPhase === "KNOCKING") {
       this.recStateTimer += dt;
+      this.recCurrentSpeed = 0;
       rec.sitBlend = 0;
       rec.walkWeight = damp(rec.walkWeight ?? 0, 0, 12, dt);
       rec.root.position.x = damp(rec.root.position.x, CEO_DOOR_OUTSIDE.x, 10, dt);
-      rec.root.position.y = standingY;
+      rec.root.position.y = floorY;
       rec.root.position.z = damp(rec.root.position.z, CEO_DOOR_OUTSIDE.z, 10, dt);
       // Face the glass door (-X) and raise right arm to knock twice
       rec.root.rotation.y = lerpAngle(rec.root.rotation.y, -Math.PI / 2, 1 - Math.exp(-12 * dt));
       rec.greetWeight = damp(rec.greetWeight ?? 0, 1, 12, dt);
       rec.waveWeight = 1;
-      applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion, {
-        headLookYaw: 0,
-      });
+      applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion);
 
       if (this.recStateTimer >= 0.78) {
         this.recPhase = "STEP_ASIDE";
@@ -759,22 +811,26 @@ export class Floor5ArrivalController {
 
     if (this.recPhase === "STEP_ASIDE") {
       this.recStateTimer += dt;
+      rec.root.position.y = floorY;
       const target = this.recQueue[0];
       if (target) {
         const dx = target.x - rec.root.position.x;
         const dz = target.z - rec.root.position.z;
         const dist = Math.hypot(dx, dz);
         if (dist > 0.1) {
-          const step = Math.min(dist, 1.85 * dt);
+          this.recCurrentSpeed = damp(this.recCurrentSpeed, 1.85, 9, dt);
+          const step = Math.min(dist, Math.max(0.35, this.recCurrentSpeed) * dt);
           rec.root.position.x += (dx / dist) * step;
           rec.root.position.z += (dz / dist) * step;
-          rec.walkWeight = damp(rec.walkWeight ?? 0, 1, 10, dt);
-          rec.walkPhase = (rec.walkPhase || 0) + step * 3.1;
+          rec.walkWeight = damp(rec.walkWeight ?? 0, 0.9, 10, dt);
+          rec.walkPhase = (rec.walkPhase || 0) + step * 4.25;
           rec.root.rotation.y = lerpAngle(rec.root.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-10 * dt));
         } else {
           this.recQueue.shift();
+          this.recCurrentSpeed = 0;
         }
       } else {
+        this.recCurrentSpeed = 0;
         rec.walkWeight = damp(rec.walkWeight ?? 0, 0, 10, dt);
         rec.greetWeight = damp(rec.greetWeight ?? 0, 1, 8, dt);
         rec.waveWeight = damp(rec.waveWeight ?? 0, 0.45, 7, dt);
@@ -783,7 +839,9 @@ export class Floor5ArrivalController {
           rec.root.rotation.y = lerpAngle(rec.root.rotation.y, faceVisitor, 1 - Math.exp(-8 * dt));
         }
       }
-      applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion);
+      applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion, {
+        lookTargetPos: !target && vp ? vp : null,
+      });
 
       if ((vp && vp.x <= -6.1) || this.recStateTimer > 5.0) {
         this.beginReceptionistReturn();
@@ -791,21 +849,46 @@ export class Floor5ArrivalController {
       return;
     }
 
-    if (this.recPhase === "SITTING") {
+    if (this.recPhase === "TURNING_TO_SIT") {
       this.recStateTimer += dt;
+      this.recCurrentSpeed = 0;
       rec.walkWeight = damp(rec.walkWeight ?? 0, 0, 12, dt);
       rec.greetWeight = damp(rec.greetWeight ?? 0, 0, 10, dt);
       rec.waveWeight = damp(rec.waveWeight ?? 0, 0, 10, dt);
-      rec.root.position.x = damp(rec.root.position.x, RECEPTION_SEAT_POS.x, 10, dt);
-      rec.root.position.z = damp(rec.root.position.z, RECEPTION_SEAT_POS.z, 10, dt);
-      rec.root.rotation.y = lerpAngle(rec.root.rotation.y, RECEPTION_FACING, 1 - Math.exp(-9 * dt));
-      rec.sitBlend = damp(rec.sitBlend ?? 0, 1, 9, dt);
-      rec.root.position.y = THREE.MathUtils.lerp(standingY, seatedY, clamp(rec.sitBlend, 0, 1));
+      rec.sitBlend = damp(rec.sitBlend ?? 0, 0, 12, dt);
+      rec.root.position.x = damp(rec.root.position.x, RECEPTION_STAND_CLEAR.x, 10, dt);
+      rec.root.position.y = floorY;
+      rec.root.position.z = damp(rec.root.position.z, RECEPTION_STAND_CLEAR.z, 10, dt);
+      rec.root.rotation.y = lerpAngle(rec.root.rotation.y, RECEPTION_FACING, 1 - Math.exp(-10 * dt));
       applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion);
 
-      if (rec.sitBlend > 0.96 || this.recStateTimer > 0.7) {
+      let yawDiff = RECEPTION_FACING - rec.root.rotation.y;
+      while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+      while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+      if (Math.abs(yawDiff) < 0.14 || this.recStateTimer > 0.42) {
+        this.recPhase = "SITTING";
+        this.recStateTimer = 0;
+      }
+      return;
+    }
+
+    if (this.recPhase === "SITTING") {
+      this.recStateTimer += dt;
+      this.recCurrentSpeed = 0;
+      rec.walkWeight = damp(rec.walkWeight ?? 0, 0, 12, dt);
+      rec.greetWeight = damp(rec.greetWeight ?? 0, 0, 10, dt);
+      rec.waveWeight = damp(rec.waveWeight ?? 0, 0, 10, dt);
+      rec.root.rotation.y = lerpAngle(rec.root.rotation.y, RECEPTION_FACING, 1 - Math.exp(-10 * dt));
+      rec.sitBlend = damp(rec.sitBlend ?? 0, 1, 8.5, dt);
+      const sitProgress = clamp(rec.sitBlend, 0, 1);
+      rec.root.position.x = THREE.MathUtils.lerp(RECEPTION_STAND_CLEAR.x, RECEPTION_SEAT_POS.x, sitProgress);
+      rec.root.position.y = floorY;
+      rec.root.position.z = THREE.MathUtils.lerp(RECEPTION_STAND_CLEAR.z, RECEPTION_SEAT_POS.z, sitProgress);
+      applyCharacterArticulatedPose(rec, elapsed, dt, reducedMotion);
+
+      if (rec.sitBlend > 0.96 || this.recStateTimer > 0.72) {
         rec.sitBlend = 1;
-        rec.root.position.set(RECEPTION_SEAT_POS.x, seatedY, RECEPTION_SEAT_POS.z);
+        rec.root.position.set(RECEPTION_SEAT_POS.x, floorY, RECEPTION_SEAT_POS.z);
         rec.root.rotation.y = RECEPTION_FACING;
         this.recPhase = "AT_DESK";
       }
@@ -820,8 +903,8 @@ export class Floor5ArrivalController {
       return { receptionAnchor: null };
     }
     const p = this.receptionist.root.position;
-    // Project Receptionist's head/upper shoulder so desktop bubble docks beside her right shoulder cleanly below top HUD bar
-    this.tempVec.set(p.x + 0.15, p.y + 1.42, p.z - 0.15);
+    // Project Receptionist's seated head/upper shoulder so desktop bubble docks beside her right shoulder cleanly below top HUD bar
+    this.tempVec.set(p.x + 0.15, p.y + 1.32, p.z - 0.15);
     this.tempVec.project(camera);
     if (this.tempVec.z < -1 || this.tempVec.z > 1) {
       return { receptionAnchor: null };

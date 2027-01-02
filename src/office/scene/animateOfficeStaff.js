@@ -40,6 +40,9 @@ export function applyCharacterArticulatedPose(char, t, dt, reducedMotion, option
     ? 0
     : Math.sin(t * 2.0 + char.idlePhase) * 0.007 * (1 - walk);
   char.bodyPivot.position.y = baseHeight + walkBob + idleBreath;
+  if (char.contactShadow) {
+    char.contactShadow.visible = sit < 0.55;
+  }
 
   const targetLean = typing && sit > 0.7 ? 0.045 : 0;
   char.bodyPivot.rotation.x = damp(char.bodyPivot.rotation.x, targetLean, 7, dt);
